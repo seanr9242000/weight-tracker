@@ -621,7 +621,13 @@ function renderWaterPanel(dateStr, item) {
   form.append(el("span", "water-panel-label", "I'm at"), input, el("span", "water-panel-label", "oz"), save);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
+    const before = waterTotal(waterLog(), dateStr);
     setWaterTotal(dateStr, parseFloat(input.value));
+    /* Already on pace: nothing to log, so Save just answers this check. */
+    if (waterTotal(waterLog(), dateStr) === before && !loadJSON(CHECKINS_KEY, {})[`${dateStr}|${item.id}`]) {
+      setCheckin(dateStr, item.id, { status: "done", at: Date.now() });
+      renderToday();
+    }
   });
   panel.appendChild(form);
   return panel;

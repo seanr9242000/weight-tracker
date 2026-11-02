@@ -213,5 +213,8 @@ Session total so far: step T built inline on branch batch1-stepT (native executi
 | 21:45 | Meal prices: Paid $ on the tray and entry panel, per meal group; tray Ate-at before midnight lands on yesterday (5871eb9) | 2 min |
 | 21:49 | Savings UI: Today chip and drawer, Progress Savings view with weekly bars and settings, Habits stats card on top (cfbc169) | 4 min |
 | 22:03 | Review fixes: energy line starts at first v37 day, typed meal price excludes the latte, blank coffee price restores default (8d58844) | 14 min |
+| 22:49 | Water checks: generation, pace text and auto check-off logic; v38 (ff01368) | 46 min |
+| 22:49 | Water checks on Today: panel with typed running total, auto check-off, one-shot pings, Targets interval and end time (6beabc9) | 0 min |
+| 23:05 | Review fix: Save at an unchanged total answers that water check; panel gets a full-width row | — |
 
-Session total so far: step C built inline on branch batch1-stepC (native execution, per-task commits approved by Sean, one final Opus review). 24 of 25 UI scripts pass light and dark; water-pouches fails 2 clock-dependent checks on clean main too. Not pushed yet.
+Step D (water reminders, v38) built on branch batch1-stepD the same way, not pushed. Session total so far: step C built inline on branch batch1-stepC (native execution, per-task commits approved by Sean, one final Opus review). 24 of 25 UI scripts pass light and dark; water-pouches fails 2 clock-dependent checks on clean main too. Not pushed yet.

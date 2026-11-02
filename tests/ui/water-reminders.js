@@ -113,6 +113,14 @@ tab("today-panel");
 eq("blank interval falls back to 120", water().slice(1).map((w, i) => mins(w.time) - mins(water()[i].time)), water().slice(1).map(() => 120));
 check("blank end time falls back to 20:00", water().at(-1).time <= "20:00" && mins(water().at(-1).time) > 20 * 60 - 120);
 
+// Already on pace: Save with the same total still answers the check.
+await reload({ ...seed, "coach-overrides": { [today]: { removed: [], moved: { wake: "00:10" }, added: [] } }, "water-log": [{ id: "p", at: Date.now(), date: today, oz: 40 }] });
+const early = water()[0].id;
+click(boxOf(early));
+$(".water-panel-form", rowFor(early)).requestSubmit();
+eq("Save at the same total ticks that check", doneWater(), [early]);
+eq("and logs nothing", waterSum(), 40);
+
 // End state for the screenshot: panel open on the first check.
 await reload(seed);
 click(boxOf(ids[0]));

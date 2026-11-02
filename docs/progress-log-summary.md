@@ -388,3 +388,21 @@ Dunkin' latte twice; and a blank coffee price restores its default. One bug
 caught along the way: a new function name in savings.js silently replaced a
 food.js one and emptied the food sheet's tabs; the UI test caught it. Built on
 branch batch1-stepC as v37, not pushed yet.
+
+## 2026-11-01 — Step D built: water reminders (v38)
+
+Today now has a "Water check" item an hour after Sean wakes and every two
+hours after that, the last by 8 PM (a 6:40 wake gives 7:40, 9:40 … 19:40).
+Each shows what he should be at by then ("Aim for ~56 oz by now", the day's
+goal spread from wake to the end time, rounded to 4 oz). Tapping one opens a
+small panel with that target and a field for what he is actually at; typing
+his running total logs the difference, a lower number corrects a mistake.
+Logging water ticks the latest due check, reaching the goal ticks the rest of
+the day's, and undoing water never un-ticks anything. Each check pings once
+and doesn't repeat. Water checks never show Missed and are left out of the
+day's score and streak. The interval and the last-check time are two new fields
+under Targets. The final review found that a due check couldn't be ticked once
+Sean was already on pace (Save did nothing), so Save at an unchanged total now
+answers the check, and the panel got a proper full-width row. Deferred: a moved
+check keeps its old oz figure, and a lower total has no Undo of its own. Built
+on branch batch1-stepD as v38, not pushed yet.

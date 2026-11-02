@@ -1903,6 +1903,10 @@ button[type="submit"]:active,
   margin-top: 10px;
 }
 
+.check-item > .water-panel {
+  flex-basis: 100%;
+}
+
 .water-panel {
   display: grid;
   gap: 8px;
