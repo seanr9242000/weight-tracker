@@ -145,6 +145,21 @@ function logPlannedWithUndo(planned, item) {
   });
 }
 
+/* The + sheet's Energy drink and Coffee tiles (step C2): one tap logs
+   the C4 or the homemade latte to Snacks, with Undo. */
+const HABIT_TILE_FOODS = { energy: "c4-energy", coffee: "latte-homemade" };
+function logHabitDrink(what) {
+  const food = foodLibrary().find((f) => f.id === HABIT_TILE_FOODS[what]);
+  if (!food) return;
+  logFood({ slot: "extra", name: food.name, n: foodNutrients(food), confidence: food.confidence, ref: { food: food.id }, meal: "snack" });
+  const id = foodLog().at(-1).id;
+  haptic();
+  showToast(`${food.name} logged`, () => {
+    saveJSON(FOOD_LOG_KEY, foodLog().filter((e) => e.id !== id));
+    refreshFood();
+  });
+}
+
 for (const tile of document.querySelectorAll(".qa-tile")) {
   tile.addEventListener("click", () => {
     const what = tile.dataset.qa;
@@ -159,6 +174,7 @@ for (const tile of document.querySelectorAll(".qa-tile")) {
     closeQuickAdd();
     if (what === "food") openFoodSheet({ title: "Log food" });
     else if (what === "pouch") logPouch();
+    else if (what === "energy" || what === "coffee") logHabitDrink(what);
     else if (what === "run") {
       activateTab("train-panel");
       if (!readActiveRun() && !timerBtn.hidden && timerBtn.textContent === "Start") timerBtn.click();

@@ -128,6 +128,7 @@ function closeFoodLog(dateStr, complete) {
 function refreshFood() {
   renderFood();
   renderToday();
+  if (typeof renderSavingsViews === "function") renderSavingsViews();
 }
 
 function logMeal(meal, slot, addonIds) {
@@ -1434,6 +1435,51 @@ function renderQuickAdd(body) {
 
 /* ---- Edit / delete a logged entry ---- */
 
+const NUTRITION_FIELDS = [["kcal", "kcal"], ["protein", "Protein g"], ["carbs", "Carbs g"], ["fat", "Fat g"], ["sugar", "Sugar g"], ["addedSugar", "Added sugar g"], ["sodium", "Sodium mg"]];
+
+function setFoodNutrition(foodId, patch) {
+  const lib = foodLibrary();
+  for (const f of lib) if (f.id === foodId) f.n = { ...f.n, ...patch };
+  saveJSON(FOOD_LIBRARY_KEY, lib);
+}
+
+/* The habit drinks (step C2) can be fixed to match what Sean actually
+   drinks: the change applies to this entry and to future logs. */
+function nutritionForm(entry, food) {
+  const form = el("form", "nutrition-form");
+  form.appendChild(el("div", "feel-label", "Nutrition per serving"));
+  const grid = el("div", "nutrition-grid");
+  for (const [key, label] of NUTRITION_FIELDS) {
+    const input = el("input");
+    input.type = "number";
+    input.inputMode = "decimal";
+    input.step = "any";
+    input.min = "0";
+    input.name = key;
+    input.value = food.n[key] ?? 0;
+    const field = el("label", "nutrition-field");
+    field.append(el("span", "", label), input);
+    grid.appendChild(field);
+  }
+  const save = el("button", "pill-btn dark", "Save nutrition");
+  save.type = "submit";
+  form.append(grid, save);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const patch = {};
+    for (const [key] of NUTRITION_FIELDS) {
+      const v = parseFloat(form.elements[key].value);
+      if (Number.isFinite(v) && v >= 0) patch[key] = v;
+    }
+    setFoodNutrition(food.id, patch);
+    updateEntry(entry.id, (x) => {
+      x.n = { ...x.n, ...patch };
+      if (x.n.upf > 0) x.n.upf = x.n.kcal;
+    });
+  });
+  return form;
+}
+
 function openEditEntry(entry) {
   sheetTray = null; // the editor shares the sheet; the slot's tray waits in `trays`
   renderTray();
@@ -1502,6 +1548,8 @@ function openEditEntry(entry) {
   } else if (entry.n.upf > 0) {
     body.appendChild(el("p", "hint", `${fmt(entry.n.upf)} of ${fmt(entry.n.kcal)} kcal per serving are from ultra-processed ingredients.`));
   }
+  const habitFood = foodId && foodLibrary().find((f) => f.id === foodId && f.habit);
+  if (habitFood) body.appendChild(nutritionForm(entry, habitFood));
   const del = el("button", "pill-btn danger", "Delete entry");
   del.type = "button";
   del.addEventListener("click", () => updateEntry(entry.id, null));

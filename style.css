@@ -1313,6 +1313,33 @@ button[type="submit"]:active,
   gap: 6px;
 }
 
+.energy-week li {
+  grid-template-columns: 40px 1fr 110px;
+}
+
+.energy-week .pouch-num {
+  white-space: nowrap;
+}
+
+.nutrition-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.nutrition-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.nutrition-field input {
+  width: 100%;
+}
+
 .pouch-week li {
   display: grid;
   grid-template-columns: 40px 1fr 48px;

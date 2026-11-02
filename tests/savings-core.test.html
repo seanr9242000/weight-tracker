@@ -122,6 +122,27 @@ run(() => {
   eq("lines: Zyn", savingsLines(savingsFor({ from: null, to: "2026-11-03" }, base({ taperStart: "2026-11-02", pouches: { "2026-11-02": 6, "2026-11-03": 10 }, today: "2026-11-03" }), null), null).zyn, "2 pouches avoided · $5.50 a can");
   eq("lines: meals over and coffees", [savingsLines(out, null).eatingOut, savingsLines(out, null).energy], ["4 meals out, 3.4 over baseline", "1 energy drink avoided · 2 coffees $10"]);
   eq("lines: no closed days", savingsLines(savingsFor(ALL, base({}), null), null).alcohol, "No closed food-log days yet");
+
+  // ---- step C2: seed foods ----
+  const seed = Object.fromEntries(FOOD_SEED_LIBRARY.map((f) => [f.id, f]));
+  const nums = (f) => ["kcal", "protein", "carbs", "fat", "fiber", "sugar", "addedSugar", "sodium"].map((k) => f.n[k]);
+  eq("C4 from the label", [seed["c4-energy"].habit, seed["c4-energy"].processing, seed["c4-energy"].confidence, nums(seed["c4-energy"])],
+    ["energy", "ultra", "exact", [5, 0, 0, 0, 0, 0, 0, 0]]);
+  eq("homemade latte estimate", [seed["latte-homemade"].habit, seed["latte-homemade"].price, seed["latte-homemade"].processing, seed["latte-homemade"].confidence, nums(seed["latte-homemade"])],
+    ["coffee", 1, "processed", "estimate", [180, 8, 24, 5, 0, 23, 11, 160]]);
+  const dd = seed["dunkin-caramel-latte-m"];
+  eq("Dunkin' latte from the guide", [dd.group, dd.habit, dd.price, dd.processing, dd.confidence, nums(dd)],
+    ["chain", "coffee", 5, "ultra", "exact", [340, 11, 53, 9, 0, 52, 35, 190]]);
+  eq("only these three have a habit", FOOD_SEED_LIBRARY.filter((f) => f.habit).map((f) => f.id).sort(), ["c4-energy", "dunkin-caramel-latte-m", "latte-homemade"]);
+
+  // ---- step C2: habit counts and streak ----
+  const hlog = [entry("2026-11-05", { food: "c4" }), entry("2026-11-06", { food: "home" }), entry("2026-11-07", { food: "dunkin" }, { servings: 2 }), entry("2026-11-07", { food: "cfa" })];
+  eq("habitCounts", habitCounts(hlog, LIB, weekDates("2026-11-08")), { energy: 1, coffee: 3 });
+  eq("energyWeek", energyWeek(hlog, LIB, "2026-11-08").map((d) => [d.date.slice(8), d.energy, d.coffee]),
+    [["02", 0, 0], ["03", 0, 0], ["04", 0, 0], ["05", 1, 0], ["06", 0, 1], ["07", 0, 2], ["08", 0, 0]]);
+  eq("streak: today counts, stops at the last C4", energyFreeStreak(hlog, LIB, "2026-11-08", "2026-11-01"), 3);
+  eq("streak stops at the start date", energyFreeStreak(hlog, LIB, "2026-11-08", "2026-11-07"), 2);
+  eq("streak: a C4 today = 0", energyFreeStreak([...hlog, entry("2026-11-08", { food: "c4" })], LIB, "2026-11-08", "2026-11-01"), 0);
 });
 </script>
 </body></html>

@@ -228,9 +228,39 @@ function savingsLines(result, settings) {
   };
 }
 
+/* Energy drinks and coffees logged on the given dates (servings). */
+function habitCounts(log, library, dates) {
+  const byId = indexById(library);
+  const want = new Set(dates);
+  const out = { energy: 0, coffee: 0 };
+  for (const e of log) {
+    if (!want.has(e.date)) continue;
+    const habit = entryHabit(e, byId);
+    if (habit) out[habit] += e.servings;
+  }
+  return out;
+}
+
+function energyWeek(log, library, todayStr) {
+  return Array.from({ length: 7 }, (_, i) => {
+    const date = shiftDate(todayStr, i - 6);
+    return { date, ...habitCounts(log, library, [date]) };
+  });
+}
+
+/* Days without an energy drink, counted back from today and no earlier
+   than the savings start. Today counts until one is logged. */
+function energyFreeStreak(log, library, todayStr, startStr) {
+  const byId = indexById(library);
+  const hit = new Set(log.filter((e) => entryHabit(e, byId) === "energy").map((e) => e.date));
+  let streak = 0;
+  for (let d = todayStr; d >= startStr && !hit.has(d); d = shiftDate(d, -1)) streak++;
+  return streak;
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     SAVINGS_DEFAULTS, savingsSettings, savingsStartDate, indexById, entryFood, entryHabit, isMealOutEntry, mealKey,
-    zynSavings, savingsFor, savingsRange, savingsByWeek, formatMoney, parseMoney, priceText, savingsLines,
+    zynSavings, savingsFor, habitCounts, energyWeek, energyFreeStreak, savingsRange, savingsByWeek, formatMoney, parseMoney, priceText, savingsLines,
   };
 }

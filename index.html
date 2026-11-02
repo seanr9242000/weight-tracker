@@ -316,6 +316,11 @@
       </div>
 
       <div id="habits-view" class="seg-view area-habits" hidden>
+        <section class="card area-habits" id="energy-card">
+          <h2>Energy drinks → coffee</h2>
+          <div class="stat-grid three" id="energy-stats"></div>
+          <ul class="pouch-week energy-week" id="energy-week"></ul>
+        </section>
         <section class="card glass-card hero" id="taper-setup">
           <h2>Quit Zyn</h2>
           <p class="lead">A 6-week taper: fewer pouches, then a lower strength, then a quit date. Each week starts on a Monday.</p>
@@ -523,6 +528,14 @@
           <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1-3.6 2-4.6.3 1.6 1.2 2.6 2 3 0-3 .2-5.6 1-8.4z"></path></svg></span>
           <span>Craving</span>
         </button>
+        <button type="button" class="qa-tile area-habits" data-qa="energy">
+          <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><polygon points="13,2 4,14 11,14 10,22 20,9 13,9"></polygon></svg></span>
+          <span>Energy drink</span>
+        </button>
+        <button type="button" class="qa-tile area-habits" data-qa="coffee">
+          <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8h11l-1.2 12a1 1 0 0 1-1 .9H8.2a1 1 0 0 1-1-.9z"></path><path d="M5 8h13"></path><path d="M12 8l1.5-5"></path></svg></span>
+          <span>Coffee</span>
+        </button>
         <button type="button" class="qa-tile area-train" data-qa="run">
           <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3,12 7,12 10,5 14,19 17,12 21,12"></polyline></svg></span>
           <span id="qa-run-label">Start run</span>
@@ -646,6 +659,7 @@
 <script src="quickadd.js"></script>
 <script src="injury.js"></script>
 <script src="lift.js"></script>
+<script src="savings.js"></script>
 <script src="updates.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
 <script defer src="reminders.js"></script>

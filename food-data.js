@@ -69,6 +69,14 @@ const FOOD_SEED_LIBRARY = [
   // Drinks (one-tap buttons on the Food tab)
   { id: "white-claw", name: "White Claw", serving: "12 oz can", n: nut(100, 0, 2, 0, 0, 2, 2, 20, 14), confidence: "exact", drink: true, processing: "ultra" },
   { id: "light-beer", name: "Light beer", serving: "12 oz", n: nut(95, 0.6, 2.6, 0, 0, 0, 0, 10, 11), confidence: "exact", drink: true, processing: "processed" },
+  // Energy drink -> coffee swap (step C2). C4 from the official 16 oz can
+  // label (cellucor.com product image, read 2026-11-01): 5 kcal and zero
+  // everything else; sucralose + acesulfame K make it ultra. The app
+  // doesn't track caffeine (200 mg a can).
+  { id: "c4-energy", habit: "energy", name: "C4 Energy (16 oz)", serving: "1 can (16 fl oz)", n: nut(5, 0, 0, 0, 0, 0, 0, 0), confidence: "exact", processing: "ultra" },
+  // Sean's recipe, about $1: 16 oz glass, ½ cup cold brew concentrate,
+  // ¾-1 cup 2% milk, 1 tbsp caramel sauce, ice.
+  { id: "latte-homemade", habit: "coffee", price: 1, name: "Caramel iced latte (homemade)", serving: "16 oz glass", n: nut(180, 8, 24, 5, 0, 23, 11, 160), confidence: "estimate", processing: "processed" },
 
   // Chains - published nutrition for a standard order
   // Bowls are processed (cooked in-store from simple ingredients); the
@@ -120,6 +128,10 @@ const FOOD_SEED_LIBRARY = [
   { id: "cfa-sweet-tea-s", group: "chain", name: "Chick-fil-A sweet tea, small", serving: "small (451 g)", n: nut(90, 0, 22, 0, 0, 22, 22, 0), confidence: "exact", processing: "processed" },
   { id: "cfa-sweet-tea-m", group: "chain", name: "Chick-fil-A sweet tea, medium", serving: "medium (604 g)", n: nut(120, 0, 31, 0, 0, 30, 30, 0), confidence: "exact", processing: "processed" },
   { id: "cfa-sweet-tea-l", group: "chain", name: "Chick-fil-A sweet tea, large", serving: "large (893 g)", n: nut(170, 0, 44, 0, 0, 44, 44, 0), confidence: "exact", processing: "processed" },
+  // Dunkin' Nutrition Guide PDF (linked from dunkindonuts.com, updated
+  // 2026-09-21): Caramel Swirl Iced Latte, medium, whole milk (the
+  // default). A chain item, but a coffee, so never a meal out.
+  { id: "dunkin-caramel-latte-m", group: "chain", habit: "coffee", price: 5, name: "Dunkin' caramel iced latte (medium)", serving: "medium, whole milk", n: nut(340, 11, 53, 9, 0, 52, 35, 190), confidence: "exact", processing: "ultra" },
   { id: "dominos-slice", group: "chain", name: "Domino's large cheese slice", serving: "1 of 8, hand tossed", n: nut(290, 12, 36, 11, 2, 3, 2, 590), confidence: "estimate", processing: "ultra" },
   { id: "bww-6", group: "chain", name: "BWW traditional wings, 6", serving: "6 wings, medium sauce", n: nut(480, 51, 2, 29, 0, 0, 0, 1400), confidence: "estimate", processing: "ultra" },
   { id: "bww-10", group: "chain", name: "BWW traditional wings, 10", serving: "10 wings, medium sauce", n: nut(800, 85, 3, 49, 0, 0, 0, 2300), confidence: "estimate", processing: "ultra" },

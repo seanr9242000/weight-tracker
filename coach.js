@@ -508,6 +508,8 @@ function renderHabits() {
   renderTaperPlan(start, today);
   renderPouchTimes();
   renderCravingTimes();
+  // savings.js loads after this file; the first render happens without it.
+  if (typeof renderEnergyCard === "function") renderEnergyCard();
 
   if (!start) return;
 
