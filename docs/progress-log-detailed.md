@@ -201,3 +201,17 @@ Session total so far: step B planned (Sean answered the plan's open calls), then
 | 23:08 | Make-up workouts: a workout finished on a day with no lift adds a checked-off Lift item and asks how it went (d34d82e) | — |
 
 Session total so far: step T built inline on branch batch1-stepT (native execution, per-task commits approved by Sean, one final Opus review). All 22 UI scripts pass light and dark. Not pushed yet.
+
+## Session: 2026-11-01 — Step C: savings and energy drinks → coffee (v37)
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|
+| 11-01 21:06 | Spec step C revised: honest savings lines, meal prices, first-closed-day start, C4 and caramel latte foods (9f518dd) | — |
+| 11-01 21:35 | Plan step C: savings and energy drinks -> coffee (97c0bb7) | — |
+| 21:39 | Savings core: savingsFor with closed-day gating and honest negatives; Zyn tile reads it; v37 (0c7dc3b) | 4 min |
+| 21:43 | Energy drinks -> coffee: C4 and caramel latte foods, + sheet tiles, Habits card, habit drink nutrition edits (8fe9887) | 4 min |
+| 21:45 | Meal prices: Paid $ on the tray and entry panel, per meal group; tray Ate-at before midnight lands on yesterday (5871eb9) | 2 min |
+| 21:49 | Savings UI: Today chip and drawer, Progress Savings view with weekly bars and settings, Habits stats card on top (cfbc169) | 4 min |
+| 22:03 | Review fixes: energy line starts at first v37 day, typed meal price excludes the latte, blank coffee price restores default (8d58844) | 14 min |
+
+Session total so far: step C built inline on branch batch1-stepC (native execution, per-task commits approved by Sean, one final Opus review). 24 of 25 UI scripts pass light and dark; water-pouches fails 2 clock-dependent checks on clean main too. Not pushed yet.

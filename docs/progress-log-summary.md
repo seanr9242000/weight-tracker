@@ -360,3 +360,31 @@ after iOS interrupts audio. A make-up workout (say Monday's done on
 Tuesday from the Train tab) now adds a Lift item to that day, checks it
 off and asks "How did it go?", so the ankle check-in isn't skipped.
 Built on branch batch1-stepT as v36, not pushed yet.
+
+## 2026-11-01 — Step C built: savings in dollars, energy drinks → coffee (v37)
+
+The app now shows what quitting Zyn and cutting back is worth against Sean's
+old habits, and it tells the truth: going over a baseline shows as a loss
+(−$X), never hidden. Zyn counts every day since the taper started (8 pouches
+a day, $5.50 a can). Drinks, meals out and energy drinks count only days Sean
+closed the food log, so a forgotten day isn't counted as spending nothing.
+Today has a "💵 $X saved this month" chip that opens a drawer with this week,
+this month and all time, four lines and the figures behind each. Progress has
+a new Savings view with 8 weeks of bars per line and a settings card for the
+baselines and prices. Habits now leads with its stats card, and its Saved tile
+reads the same Zyn math. A meal out is a chain item, a takeout preset or a
+saved meal with a chain item in it. The tray and the entry panel have a "Paid
+$" field for the real price (blank uses $13.50), kept per meal group and
+removed again by Undo. Energy drinks → coffee: C4 (5 kcal, from the can label),
+a homemade caramel iced latte ($1) and a Dunkin' medium caramel iced latte
+($5, 340 kcal from their nutrition guide) are new foods, the + sheet has
+Energy drink and Coffee one-tap tiles, and Habits has a card with this week's
+counts, an energy-free streak and 7 days. A habit drink's nutrition can be
+fixed from its entry. The step also fixed "Ate at" typed before midnight and
+logged after it, which now lands on yesterday. The final review led to three
+fixes: the energy line and streak start on the first v37 day, since energy
+drinks couldn't be logged before; a typed receipt total no longer charges a
+Dunkin' latte twice; and a blank coffee price restores its default. One bug
+caught along the way: a new function name in savings.js silently replaced a
+food.js one and emptied the food sheet's tabs; the UI test caught it. Built on
+branch batch1-stepC as v37, not pushed yet.
