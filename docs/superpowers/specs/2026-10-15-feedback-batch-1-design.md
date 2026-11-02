@@ -500,67 +500,105 @@ The deferred step B minors are fixed only if step T touches that code.
 - Full suite in light and dark at the end. Version 36: bump `CACHE_NAME`
   and `version.js` together.
 
-### C1. Savings
+### C1. Savings (revised in Q&A 2026-11-01)
+**Purpose:** show in dollars what quitting or cutting back is saving
+compared with Sean's old habits, so the progress feels real. Every money
+line tells the truth: going over a habit's baseline costs money in the
+tracker instead of being hidden.
+
 - **New pure module `savings-core.js`** (DOM-free, tested):
   - `savingsFor(range, data, settings)` returns
     `{ zyn, alcohol, eatingOut, energy, total }` in dollars.
-  - It also returns the counts behind each number (avoided units,
-    baseline, actual), so the UI can show how each figure is worked out.
-- **Settings** (localStorage, editable on a Savings settings card):
+  - It also returns the counts behind each number (baseline, actual,
+    avoided or extra units, and dollars), so the UI can show how each
+    figure is worked out.
+- **Settings** (`savings-settings`, editable on a Savings settings card):
   - Zyn: 8 pouches/day, 15 per can, $5.50 a can. Replaces the
     hard-coded `BASELINE_POUCHES_PER_DAY = 7.5`, `POUCHES_PER_CAN` and
-    `COST_PER_CAN`.
+    `COST_PER_CAN`. Moving 7.5 → 8 raises the Zyn figure slightly,
+    past days included (Sean confirmed the baselines 2026-11-01).
   - Drinks: 13.5 a week at $9.
-  - Meals out: 4.5 a week at $13.50.
+  - Meals out: 4.5 a week at $13.50 (the default meal price).
   - Energy drinks: 7 a week at $2.50.
-  - Coffee: $0.50.
+  - Coffee prices are per food: homemade caramel iced latte $1.00,
+    Dunkin' caramel iced latte (medium) $5.00. Both editable.
 - **Which days count:**
-  - **Zyn:** every day from the taper start date (same rule as now):
-    max(0, baseline − pouches) / per-can × can price.
+  - **Zyn:** every day from the taper start date (same rule as now).
   - **Alcohol, eating out, energy drinks:** only days whose food log is
     closed (`food-days[date].complete`). A day Sean forgot to log must
     not count as spending nothing.
-  - Counting starts on the savings start date. That date is set the
-    first time this ships, and Sean can edit it.
+  - Counting starts on the savings start date (`savings-start`). When
+    it's absent, it defaults to the earliest closed food-log day (today
+    if there is none). Sean can edit it on the settings card.
   - Daily baseline = weekly baseline ÷ 7.
-- **Alcohol:** drinks = sum of servings of entries with `n.alcohol > 0`.
-  Saved = max(0, baseline − drinks) × price.
-- **Eating out:** count the number of distinct `mealGroup`s that contain
-  a chain or takeout item. An entry without a group counts as its own
-  group. Saved = max(0, baseline − meals) × price.
-- **Energy drinks:** energy-drink entries and coffee entries come from
-  the food log (new library foods, C2).
-  Saved = max(0, baseline − energy) × $2.50 − coffees × $0.50.
-  This line can be negative on a day, but the total for any range is
-  floored at 0.
-- **Per-day clamping:** each category is clamped at ≥ 0 per day, except
-  energy as noted. Going over the baseline on one day doesn't wipe out
-  savings from earlier days. The over-baseline days are shown in the
-  breakdown instead.
+- **Per day, by category:**
+  - **Zyn:** max(0, baseline − pouches) / per-can × can price. Clamped
+    at ≥ 0 per day, as now.
+  - **Alcohol:** drinks = sum of servings of entries with
+    `n.alcohol > 0`. Saved = (daily baseline − drinks) × $9. Not
+    clamped: every drink counts, even past 13.5 a week, so a heavy day
+    or week shows this line negative.
+  - **Eating out:** a meal out is a distinct `mealGroup` that contains a
+    chain item (`group: "chain"`) or a takeout preset (`ref.takeout`). An
+    entry without a group is its own meal. Entries tagged
+    `habit: "energy"` or `habit: "coffee"` never make a meal out (a
+    Dunkin' latte is not a restaurant meal). Saved = daily baseline ×
+    $13.50 − the sum of each meal out's cost that day. A meal's cost is
+    the price Sean entered for it, else the default $13.50. Not clamped:
+    every meal out counts, even past 4.5 a week.
+  - **Energy drinks:** energy-drink and coffee entries come from the food
+    log (C2). Saved = (daily baseline − energy drinks) × $2.50 − the
+    cost of each coffee (its food's price). Not clamped: a café latte
+    day is negative, a homemade one usually saves.
+- **Totals:** a range's figure for a category is the sum of its days.
+  Category figures and the total can be negative and are shown as
+  "−$X", never floored.
+- **Meal price entry:**
+  - When the tray holds a chain or takeout item, an optional **"Paid $"**
+    field shows next to "Log N items". A typed price becomes that meal
+    group's cost. Blank means the default.
+  - Tapping a chain or takeout entry in the Food log (the existing entry
+    panel) shows the same field, to add or fix the price later.
+  - One meal group has one price. Prices live in `food-meal-costs`
+    (`{ [mealGroup or entry id]: dollars }`), so they're backed up with
+    the other `food-` keys.
 - **UI:**
   - **Today chip:** "$X saved this month", under the rings. Tapping it
     opens a drawer with:
     - this week / this month / all time
     - a row per category showing $ and the figures it came from (e.g.
-      "38 drinks avoided × $9")
+      "38 drinks avoided × $9", "6 meals out, 2 over baseline")
     - a short note on which days count
   - **Progress:** the segmented control gets a third view, **Savings**,
-    with the same breakdown, a weekly bar for each category, and the
-    settings card.
+    with the same breakdown, a weekly bar for each category (bars can
+    dip below zero), and the settings card.
   - **Progress → Habits:** the stats card moves to the top. Its "Saved"
     tile now reads from `savings-core`.
 
-### C2. Energy drinks → coffee
+### C2. Energy drinks → coffee (revised in Q&A 2026-11-01)
+Sean drinks C4s and wants to swap them for caramel iced lattes, mostly
+made at home for about $1 (recipe below), sometimes from Dunkin'.
+
 - **New library foods:**
-  - "Energy drink (typical 16 oz)", tagged ultra, with
-    `habit: "energy"` and editable nutrition.
-  - "Coffee (black)", tagged whole, with `habit: "coffee"`.
-  - Sean can change either food's nutrition to match his actual brands.
-- **+ sheet:** one-tap **Energy drink** and **Coffee** tiles, logged to
-  meal "snack" by default.
+  - "C4 Energy (16 oz)", `habit: "energy"`, tagged ultra (sucralose).
+    Nutrition copied from the official C4 label at planning time
+    (expected 0 kcal, 0 g sugar). The app doesn't track caffeine.
+  - "Caramel iced latte (homemade)", `habit: "coffee"`, tagged
+    processed, confidence "estimate": about 180 kcal, 8 g protein, 24 g
+    carbs, 5 g fat, 23 g sugar of which 11 g added, 160 mg sodium (16 oz
+    glass: ½ cup cold brew concentrate, ¾–1 cup 2% milk, 1 tbsp caramel
+    sauce, ice).
+  - "Dunkin' caramel iced latte (medium)", `group: "chain"`,
+    `habit: "coffee"`, tagged ultra. Nutrition copied from Dunkin's
+    official nutrition page at planning time (like the Chick-fil-A
+    items).
+  - Sean can edit any of their nutrition to match what he actually has.
+- **+ sheet:** one-tap **Energy drink** (C4) and **Coffee** (homemade
+  latte) tiles, logged to meal "snack" by default. The Dunkin' latte is
+  logged through search or the tray.
 - **Progress → Habits** gets an "Energy drinks → coffee" card showing:
   - energy drinks this week against a goal of 0
-  - coffees this week
+  - coffees this week (homemade and Dunkin' together)
   - a streak of energy-drink-free days (counted back from today; today
     counts if none has been logged yet)
   - the last 7 days as small bars, like the pouch week
@@ -626,7 +664,8 @@ The deferred step B minors are fixed only if step T touches that code.
 - Weight entries gain an optional `at`.
 - New localStorage keys:
   - `savings-settings`
-  - `savings-start`
+  - `savings-start` (defaults to the earliest closed food-log day)
+  - `food-meal-costs` (step C: the price paid per meal out)
   - water reminder settings (stored with the food settings)
 - `BASELINE_POUCHES_PER_DAY`, `POUCHES_PER_CAN` and `COST_PER_CAN` move
   into the savings settings, with defaults of 8 / 15 / 5.5.
@@ -667,7 +706,8 @@ Sean checks each step on his phone before the next one starts:
 For every step:
 - **Logic tests:** `python tests/run.py`, with new checks for
   `mealForEntry`, the time-of-day default, `savingsFor` (including
-  closed-day gating, per-day clamping and meal-group counting), water
+  closed-day gating, Zyn-only clamping, negative alcohol / meals-out /
+  energy lines, meal-group counting and entered meal prices), water
   item generation, and water auto check-off.
 - **UI tests:** a new or extended `tests/ui/` script run with
   `preview.py --interact` (light and `--dark`):
