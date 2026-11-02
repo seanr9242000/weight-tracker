@@ -114,5 +114,50 @@ run(() => {
   eq("atOnDate undefined", atOnDate("2026-10-24", undefined), null);
   eq("atOnDate out of range", atOnDate("2026-10-24", "25:00"), null);
   eq("time round trip", atOnDate("2026-10-24", timeInputValue(tAt("2026-10-24", "17:45"))), tAt("2026-10-24", "17:45"));
+  // ---- step D: water checks ----
+  const wIds = (items) => items.filter((i) => i.kind === "water").map((i) => i.time);
+  const tue = itemsForDate("2026-10-13", {}); // wake 06:40
+  const tueW = withWaterChecks(tue, undefined, 104);
+  eq("water: 6:40 wake gives the spec's seven times", wIds(tueW), ["07:40", "09:40", "11:40", "13:40", "15:40", "17:40", "19:40"]);
+  eq("water: item shape", tueW.find((i) => i.id === "water-0740"), { id: "water-0740", time: "07:40", title: "Water check", kind: "water", note: "Aim for ~8 oz by now", oz: 8 });
+  eq("water: pace text at 13:40 and 19:40", [tueW.find((i) => i.id === "water-1340").note, tueW.find((i) => i.id === "water-1940").note], ["Aim for ~56 oz by now", "Aim for ~100 oz by now"]);
+  eq("water: oz field matches the note", [tueW.find((i) => i.id === "water-1340").oz, tueW.find((i) => i.id === "water-1940").oz], [56, 100]);
+  eq("water: items stay sorted by time", tueW.map((i) => i.time), [...tueW.map((i) => i.time)].sort());
+  eq("water: original items all still there", tue.every((i) => tueW.some((w) => w.id === i.id)), true);
+  eq("water: Mon 7:40 wake gives six", wIds(withWaterChecks(itemsForDate("2026-10-12", {}), undefined, 132)), ["08:40", "10:40", "12:40", "14:40", "16:40", "18:40"]);
+  eq("water: Sat 9:00 wake", wIds(withWaterChecks(itemsForDate("2026-10-17", {}), undefined, 104)), ["10:00", "12:00", "14:00", "16:00", "18:00", "20:00"]);
+  eq("water: a check exactly at the end time is kept", wIds(withWaterChecks([{ id: "wake", time: "07:00", kind: "sleep" }], undefined, 100)).at(-1), "20:00");
+  eq("water: late wake: none", wIds(withWaterChecks([{ id: "wake", time: "19:30", kind: "sleep" }], undefined, 100)), []);
+  const noWake = tue.filter((i) => i.id !== "wake");
+  eq("water: no wake item: unchanged", withWaterChecks(noWake, undefined, 104), noWake);
+  eq("water: pace never rounds below 4 oz", withWaterChecks([{ id: "wake", time: "06:00", kind: "sleep" }], undefined, 20).find((i) => i.kind === "water").note, "Aim for ~4 oz by now");
+  eq("water: settings cleaned", [
+    waterCheckSettings(undefined), waterCheckSettings({}), waterCheckSettings({ every: "", until: "" }),
+    waterCheckSettings({ every: 0, until: "25:00" }), waterCheckSettings({ every: 10 }), waterCheckSettings({ every: "abc", until: "x" }),
+    waterCheckSettings({ every: 90.4, until: "18:30" }), waterCheckSettings({ every: 9999 }),
+  ], [
+    { first: 60, every: 120, until: "20:00" }, { first: 60, every: 120, until: "20:00" }, { first: 60, every: 120, until: "20:00" },
+    { first: 60, every: 120, until: "20:00" }, { first: 60, every: 120, until: "20:00" }, { first: 60, every: 120, until: "20:00" },
+    { first: 60, every: 90, until: "18:30" }, { first: 60, every: 120, until: "20:00" },
+  ]);
+  eq("water: every 0 terminates", wIds(withWaterChecks(tue, { every: 0 }, 104)).length, 7);
+  eq("water: custom interval and end", wIds(withWaterChecks(tue, { every: 180, until: "16:00" }, 104)), ["07:40", "10:40", "13:40"]);
+  const ovr = withWaterChecks(tue, undefined, 104, { removed: ["water-0940"], moved: { "water-1140": "11:55" } });
+  eq("water: override removed and moved", [ovr.some((i) => i.id === "water-0940"), ovr.find((i) => i.id === "water-1140").time], [false, "11:55"]);
+  eq("water: moved check re-sorts", ovr.map((i) => i.time), [...ovr.map((i) => i.time)].sort());
+
+  const day = "2026-10-13";
+  const wItems = tueW.filter((i) => i.kind === "water");
+  eq("water auto: no water drunk: none", waterAutoCheckIds(tueW, {}, day, 24 * 60, 0, 104), []);
+  eq("water auto: nothing due yet: none", waterAutoCheckIds(tueW, {}, day, 6 * 60, 8, 104), []);
+  eq("water auto: ticks only the latest due check", waterAutoCheckIds(tueW, {}, day, 12 * 60, 8, 104), ["water-1140"]);
+  eq("water auto: a second log ticks the next-latest", waterAutoCheckIds(tueW, ({ [`${day}|water-1140`]: { status: "done", at: 1 } }), day, 12 * 60, 16, 104), ["water-0940"]);
+  eq("water auto: skipped item untouched", waterAutoCheckIds(tueW, ({ [`${day}|water-1140`]: { status: "skipped", reason: "Busy", at: 1 } }), day, 12 * 60, 8, 104), ["water-0940"]);
+  eq("water auto: goal reached ticks every open check, due or not", waterAutoCheckIds(tueW, ({ [`${day}|water-0740`]: { status: "done", at: 1 } }), day, 8 * 60, 104, 104), wItems.map((i) => i.id).filter((id) => id !== "water-0740"));
+  eq("water auto: non-water items are never ticked", waterAutoCheckIds(tueW, {}, day, 24 * 60, 104, 104).every((id) => id.startsWith("water-")), true);
+
+  const dayCk = { [`${day}|wake`]: { status: "done", at: 1 } };
+  eq("dayCompletion ignores water", dayCompletion(tueW, dayCk), dayCompletion(tue, dayCk));
+  eq("dayCompletion ignores water at 12:00", dayCompletion(tueW, dayCk, day, 12 * 60), dayCompletion(tue, dayCk, day, 12 * 60));
 });
 </script></body></html>

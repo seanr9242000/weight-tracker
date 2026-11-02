@@ -251,6 +251,61 @@ function itemsForDate(dateStr, overrides, injuries) {
   return items.sort((a, b) => a.time.localeCompare(b.time));
 }
 
+/* ---- Water checks (step D) ----
+   "Water check" items are generated from the day's Wake item, not stored
+   in WEEK_TEMPLATE, so the interval and end time can be edited. The
+   checklist (scheduleFor) and the ping sync both read the merged list. */
+
+const WATER_CHECK_DEFAULTS = { first: 60, every: 120, until: "20:00" };
+
+/* Blank or junk falls back to the defaults. The interval floor also
+   guarantees withWaterChecks terminates (an interval of 0 would loop). */
+function waterCheckSettings(water) {
+  const w = water || {};
+  const every = Number(w.every);
+  const m = /^(\d{2}):(\d{2})$/.exec(w.until || "");
+  const untilOk = m && Number(m[1]) <= 23 && Number(m[2]) <= 59;
+  return {
+    first: WATER_CHECK_DEFAULTS.first,
+    every: Number.isFinite(every) && every >= 30 && every <= 480 ? Math.round(every) : WATER_CHECK_DEFAULTS.every,
+    until: untilOk ? w.until : WATER_CHECK_DEFAULTS.until,
+  };
+}
+
+/* `items` already has the day's overrides applied (so a moved Wake moves
+   the checks); `dayOverride` is that day's { removed, moved } so a
+   removed or moved check stays that way. */
+function withWaterChecks(items, water, goalOz, dayOverride) {
+  const wake = items.find((i) => i.id === "wake");
+  if (!wake) return items;
+  const cfg = waterCheckSettings(water);
+  const toMin = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const hhmm = (n) => `${String(Math.floor(n / 60)).padStart(2, "0")}:${String(n % 60).padStart(2, "0")}`;
+  const start = toMin(wake.time);
+  const end = toMin(cfg.until);
+  const removed = new Set((dayOverride && dayOverride.removed) || []);
+  const moved = (dayOverride && dayOverride.moved) || {};
+  const out = [];
+  for (let t = start + cfg.first; t <= end && t < 24 * 60; t += cfg.every) {
+    const id = `water-${hhmm(t).replace(":", "")}`;
+    if (removed.has(id)) continue;
+    const oz = Math.max(4, Math.round((goalOz * ((t - start) / (end - start))) / 4) * 4);
+    out.push({ id, time: moved[id] || hhmm(t), title: "Water check", kind: "water", note: `Aim for ~${oz} oz by now`, oz });
+  }
+  return [...items, ...out].sort((a, b) => a.time.localeCompare(b.time));
+}
+
+/* Which water checks logging water ticks off. Any water ticks the latest
+   due, still-open check; reaching the goal ticks every open one. A
+   skipped check has a check-in, so it is never overwritten. */
+function waterAutoCheckIds(items, checkins, dateStr, nowMinutes, drankOz, goalOz) {
+  if (!(drankOz > 0)) return [];
+  const open = items.filter((i) => i.kind === "water" && !checkins[`${dateStr}|${i.id}`]);
+  if (drankOz >= goalOz) return open.map((i) => i.id);
+  const due = open.filter((i) => Number(i.time.slice(0, 2)) * 60 + Number(i.time.slice(3, 5)) <= nowMinutes);
+  return due.length ? [due[due.length - 1].id] : [];
+}
+
 /* ---- Zyn taper ---- */
 
 const TAPER_WEEKS = [
@@ -366,10 +421,10 @@ function atOnDate(dateStr, hhmm) {
 /* An item is "due" once its time has passed. A day's score is the share
    of due items checked off as done; skips with a reason still count
    against the score, so the number stays honest. Optional items (Injury
-   mode walks) never count either way. */
+   mode walks) never count either way, and neither do water checks. */
 function dayCompletion(items, checkins, dateStr, nowMinutes) {
   const due = items.filter((item) => {
-    if (item.optional) return false;
+    if (item.optional || item.kind === "water") return false;
     if (nowMinutes === undefined) return true;
     const [h, m] = item.time.split(":").map(Number);
     return h * 60 + m <= nowMinutes;
@@ -416,6 +471,7 @@ if (typeof module !== "undefined") {
     WEEK_TEMPLATE, TAPER_WEEKS, TRIGGER_TIPS, MISS_REASONS,
     addMinutes, shiftDate, daysBetween, itemsForDate, nextMonday, taperStepFor,
     quitDate, nicotineFreeStreak, pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, dayCompletion, completionStreak, sleepHours,
+    WATER_CHECK_DEFAULTS, waterCheckSettings, withWaterChecks, waterAutoCheckIds,
     INJURY_LIFT_NOTE, INJURY_LIFT_AVOID, INJURY_WALK_TITLE, PAIN_WARNING, capitalize, injuryActive, injuryDays, endInjury, injuryPainFlag, injuryOn,
   };
 }
