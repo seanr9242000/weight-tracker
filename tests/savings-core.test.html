@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../coach-core.js"></script>
+<script src="../food-data.js"></script>
+<script src="../food-core.js"></script>
+<script src="../savings-core.js"></script>
+<script>
+run(() => {
+  const LIB = [
+    { id: "cfa", group: "chain" },
+    { id: "dunkin", group: "chain", habit: "coffee", price: 5 },
+    { id: "home", habit: "coffee", price: 1 },
+    { id: "c4", habit: "energy" },
+    { id: "banana" },
+    { id: "beer" },
+  ];
+  const MEALS = [
+    { id: "meal-chipotle", items: [{ foodId: "cfa", servings: 1 }] },
+    { id: "meal-shake", items: [{ foodId: "banana", servings: 1 }] },
+  ];
+  let nid = 0;
+  const entry = (date, ref, extra = {}) => ({ id: `e${++nid}`, date, servings: 1, n: { kcal: 100, alcohol: 0 }, ref, ...extra });
+  const beer = (date, servings) => entry(date, { food: "beer" }, { servings, n: { kcal: 95, alcohol: 11 } });
+  const closed = (...dates) => Object.fromEntries(dates.map((d) => [d, { complete: true, at: 0 }]));
+  const base = (over) => ({ log: [], days: {}, library: LIB, meals: MEALS, costs: {}, pouches: {}, taperStart: null, savingsStart: "2026-11-02", today: "2026-11-08", ...over });
+  const ALL = { from: null, to: "2026-11-08" };
+  const byId = indexById(LIB);
+  const mealsById = indexById(MEALS);
+
+  // ---- settings ----
+  eq("defaults", savingsSettings(null), {
+    zyn: { perDay: 8, perCan: 15, canPrice: 5.5 }, alcohol: { perWeek: 13.5, price: 9 },
+    mealsOut: { perWeek: 4.5, price: 13.5 }, energy: { perWeek: 7, price: 2.5 } });
+  eq("settings cleaned: strings, clamps, blanks, junk", savingsSettings({ zyn: { perDay: "10", perCan: 0, canPrice: -2 }, alcohol: { perWeek: "", price: "abc" }, energy: { perWeek: 500 } }), {
+    zyn: { perDay: 10, perCan: 1, canPrice: 0 }, alcohol: { perWeek: 13.5, price: 9 },
+    mealsOut: { perWeek: 4.5, price: 13.5 }, energy: { perWeek: 100, price: 2.5 } });
+  eq("cleaning is stable", savingsSettings(savingsSettings({ zyn: { perDay: 3 } })), savingsSettings({ zyn: { perDay: 3 } }));
+
+  // ---- start date ----
+  const days = { "2026-11-04": { complete: true }, "2026-11-02": { complete: true }, "2026-10-01": { complete: false } };
+  eq("stored start wins", savingsStartDate("2026-11-03", days, "2026-11-08"), "2026-11-03");
+  eq("default = earliest closed day", savingsStartDate(null, days, "2026-11-08"), "2026-11-02");
+  eq("junk stored start ignored", savingsStartDate("soon", days, "2026-11-08"), "2026-11-02");
+  eq("no closed days: today", savingsStartDate(null, {}, "2026-11-08"), "2026-11-08");
+
+  // ---- Zyn ----
+  const zyn = zynSavings({ from: null, to: "2026-11-03" }, "2026-11-02", { "2026-11-02": 6, "2026-11-03": 10 }, null);
+  eq("Zyn counts", [zyn.days, zyn.baseline, zyn.actual, zyn.avoided], [2, 16, 16, 2]);
+  near("Zyn dollars: clamped per day, 8/day, $5.50 per 15", zyn.dollars, 2 / 15 * 5.5, 1e-9);
+  near("Zyn ignores closed days and the savings start", savingsFor({ from: null, to: "2026-11-03" }, base({ taperStart: "2026-11-02", pouches: { "2026-11-02": 6, "2026-11-03": 10 }, savingsStart: "2026-11-05", today: "2026-11-03" }), null).zyn, 2 / 15 * 5.5, 1e-9);
+  eq("no taper: 0", zynSavings(ALL, null, {}, null).dollars, 0);
+  eq("taper in the future: 0", zynSavings({ from: null, to: "2026-11-03" }, "2026-11-09", {}, null).days, 0);
+  eq("range start trims Zyn", zynSavings({ from: "2026-11-03", to: "2026-11-03" }, "2026-11-02", {}, null).avoided, 8);
+
+  // ---- alcohol + closed-day gating ----
+  const drinks = base({ days: closed("2026-11-02", "2026-11-09"), log: [beer("2026-11-02", 2), beer("2026-11-02", 1), beer("2026-11-03", 4), beer("2026-11-09", 5)] });
+  const a = savingsFor(ALL, drinks, null);
+  eq("open day not counted, future day not counted", [a.detail.alcohol.days, a.detail.alcohol.actual], [1, 3]);
+  near("alcohol over baseline is negative", a.alcohol, (13.5 / 7 - 3) * 9, 1e-9);
+  near("empty closed day: meals-out baseline saved", a.eatingOut, 4.5 / 7 * 13.5, 1e-9);
+  near("empty closed day: energy baseline saved", a.energy, 2.5, 1e-9);
+  near("total is the sum, not floored", a.total, (13.5 / 7 - 3) * 9 + 4.5 / 7 * 13.5 + 2.5, 1e-9);
+  eq("days before the savings start don't count", savingsFor(ALL, { ...drinks, savingsStart: "2026-11-03" }, null).detail.alcohol.days, 0);
+  eq("range start trims food days", savingsFor({ from: "2026-11-03", to: "2026-11-08" }, drinks, null).detail.alcohol.days, 0);
+  near("settings apply", savingsFor(ALL, drinks, { alcohol: { price: 10 } }).alcohol, (13.5 / 7 - 3) * 10, 1e-9);
+
+  // ---- eating out ----
+  const d4 = "2026-11-04";
+  const outLog = [
+    entry(d4, { food: "cfa" }, { mealGroup: "g1" }), entry(d4, { food: "banana" }, { mealGroup: "g1" }),
+    entry(d4, { takeout: "pizza", size: "M" }),
+    entry(d4, { meal: "meal-chipotle", addons: [] }),
+    entry(d4, { meal: "meal-shake", addons: [] }),
+    entry(d4, { food: "dunkin" }, { mealGroup: "g3" }),
+    entry(d4, { food: "dunkin" }, { mealGroup: "g2" }), entry(d4, { food: "cfa" }, { mealGroup: "g2" }),
+  ];
+  const out = savingsFor(ALL, base({ days: closed(d4), log: outLog, costs: { g1: 20 }, savingsStart: d4 }), null);
+  eq("meal groups counted once; latte alone isn't a meal out; latte + sandwich is one meal", out.detail.eatingOut.actual, 4);
+  near("entered price + default for the rest", out.detail.eatingOut.spent, 20 + 13.5 * 3, 1e-9);
+  near("meals out over baseline is negative", out.eatingOut, 4.5 / 7 * 13.5 - 60.5, 1e-9);
+  near("over baseline count", out.detail.eatingOut.over, 4 - 4.5 / 7, 1e-9);
+  near("a $0 price counts", savingsFor(ALL, base({ days: closed(d4), log: outLog, costs: { g1: 0 }, savingsStart: d4 }), null).detail.eatingOut.spent, 40.5, 1e-9);
+  near("Dunkin' lattes cost on the energy line", out.energy, 2.5 - 10, 1e-9);
+
+  // ---- energy drinks and coffee ----
+  const d5 = "2026-11-05";
+  const d6 = "2026-11-06";
+  const en = savingsFor(ALL, base({ days: closed(d5, d6), savingsStart: d5, log: [
+    entry(d5, { food: "c4" }, { servings: 2 }), entry(d5, { food: "home" }), entry(d5, { food: "dunkin" }, { mealGroup: "g9" }),
+    entry(d6, { food: "home" }),
+  ] }), null);
+  eq("energy counts", [en.detail.energy.actual, en.detail.energy.coffees, en.detail.energy.coffeeCost], [2, 3, 7]);
+  near("C4 day negative, homemade day saves", en.energy, ((1 - 2) * 2.5 - 6) + (2.5 - 1), 1e-9);
+  near("coffee with no price costs 0", savingsFor(ALL, base({ days: closed(d5), savingsStart: d5, library: [{ id: "home", habit: "coffee" }], log: [entry(d5, { food: "home" })] }), null).energy, 2.5, 1e-9);
+
+  // ---- meal-out detection on its own (tray items have no id or date) ----
+  eq("isMealOutEntry", [
+    { ref: { food: "cfa" } }, { ref: { food: "dunkin" } }, { ref: { takeout: "pizza", size: "S" } },
+    { ref: undefined }, { ref: { meal: "meal-chipotle" } }, { ref: { meal: "meal-shake" } }, { ref: { food: "gone" } },
+  ].map((x) => isMealOutEntry(x, byId, mealsById)), [true, false, true, false, true, false, false]);
+  eq("mealKey", [mealKey({ id: "e1", mealGroup: "g1" }), mealKey({ id: "e2" })], ["g1", "e2"]);
+  eq("entryHabit", [entryHabit({ ref: { food: "c4" } }, byId), entryHabit({ ref: { food: "cfa" } }, byId), entryHabit({ ref: { takeout: "x" } }, byId)], ["energy", null, null]);
+
+  // ---- ranges and weeks ----
+  eq("ranges", ["week", "month", "all"].map((k) => savingsRange(k, "2026-11-08")), [
+    { from: "2026-11-02", to: "2026-11-08" }, { from: "2026-11-01", to: "2026-11-08" }, { from: null, to: "2026-11-08" }]);
+  const weeks = savingsByWeek(2, drinks, null);
+  eq("weeks start on Mondays, oldest first", weeks.map((w) => w.from), ["2026-10-26", "2026-11-02"]);
+  eq("a week only holds its own days", [weeks[0].alcohol, weeks[1].alcohol < 0], [0, true]);
+
+  // ---- money text ----
+  eq("formatMoney", [12.4, -3.6, -0.4, 1234, 0].map(formatMoney), ["$12", "−$4", "$0", "$1,234", "$0"]);
+  eq("parseMoney", ["", " 12.346 ", "-1", "abc", "0", "2000", "18.5"].map(parseMoney), [null, 12.35, null, null, 0, null, 18.5]);
+  eq("priceText", [9, 5.5, 13.5, 0].map(priceText), ["$9", "$5.50", "$13.50", "$0"]);
+  eq("lines: drinks over, no meals, energy saved", savingsLines(a, null), {
+    zyn: "Starts with your taper",
+    alcohol: "1.1 drinks over baseline × $9",
+    eatingOut: "0 meals out · baseline 0.6",
+    energy: "1 energy drink avoided",
+  });
+  eq("lines: Zyn", savingsLines(savingsFor({ from: null, to: "2026-11-03" }, base({ taperStart: "2026-11-02", pouches: { "2026-11-02": 6, "2026-11-03": 10 }, today: "2026-11-03" }), null), null).zyn, "2 pouches avoided · $5.50 a can");
+  eq("lines: meals over and coffees", [savingsLines(out, null).eatingOut, savingsLines(out, null).energy], ["4 meals out, 3.4 over baseline", "1 energy drink avoided · 2 coffees $10"]);
+  eq("lines: no closed days", savingsLines(savingsFor(ALL, base({}), null), null).alcohol, "No closed food-log days yet");
+});
+</script>
+</body></html>

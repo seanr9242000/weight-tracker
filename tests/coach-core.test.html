@@ -45,7 +45,6 @@ run(() => {
   eq("streak before quit", nicotineFreeStreak("2026-10-12", {}, "2026-11-10"), 0);
   eq("streak 3 days", nicotineFreeStreak("2026-10-12", {}, "2026-11-18"), 3);
   eq("streak broken by slip", nicotineFreeStreak("2026-10-12", { "2026-11-17": 1 }, "2026-11-18"), 1);
-  eq("avoided 2 days", pouchesAvoided("2026-10-12", { "2026-10-12": 6, "2026-10-13": 5 }, "2026-10-13"), 4);
 
   // ---- pouch timestamps ----
   const at = (date, hm) => new Date(`${date}T${hm}`).getTime();

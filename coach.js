@@ -31,8 +31,6 @@ if (localStorage.getItem(INJURY_KEY) === null) {
 }
 
 const MISSED_AFTER_MINUTES = 60;
-const COST_PER_CAN = 5.5;
-const POUCHES_PER_CAN = 15;
 
 function loadJSON(key, fallback) {
   try {
@@ -536,15 +534,15 @@ function renderHabits() {
   counter.classList.toggle("over", Boolean(step) && used > step.allowance);
 
   const streak = nicotineFreeStreak(start, counts, today);
-  const avoided = pouchesAvoided(start, counts, today);
+  // Same baseline and can price as the Savings view (savings-core).
+  const zyn = zynSavings({ from: null, to: today }, start, counts, loadJSON(SAVINGS_SETTINGS_KEY, null));
   const resisted = logs.filter((l) => l.type === "craving" && l.resisted).length;
-  const saved = (avoided / POUCHES_PER_CAN) * COST_PER_CAN;
   const grid = document.getElementById("habit-stats");
   grid.innerHTML = "";
   for (const tile of [
     { label: "Nicotine-free days", value: `${streak}` },
-    { label: "Pouches avoided", value: `${Math.round(avoided)}` },
-    { label: "Saved", value: `$${saved.toFixed(0)}` },
+    { label: "Pouches avoided", value: `${Math.round(zyn.avoided)}` },
+    { label: "Saved", value: formatMoney(zyn.dollars) },
     { label: "Cravings resisted", value: `${resisted}` },
   ]) {
     const t = el("div", "stat-tile");

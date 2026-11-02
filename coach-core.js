@@ -262,8 +262,6 @@ const TAPER_WEEKS = [
   { week: 6, allowance: 0, mg: 0 },
 ];
 
-const BASELINE_POUCHES_PER_DAY = 7.5;
-
 /* Next Monday on or after the given date (the taper starts on a Monday
    so each week lines up with a calendar week). */
 function nextMonday(dateStr) {
@@ -300,15 +298,6 @@ function nicotineFreeStreak(startStr, pouchesByDate, todayStr) {
     d = shiftDate(d, -1);
   }
   return streak;
-}
-
-function pouchesAvoided(startStr, pouchesByDate, todayStr) {
-  if (!startStr || todayStr < startStr) return 0;
-  let total = 0;
-  for (let d = startStr; d <= todayStr; d = shiftDate(d, 1)) {
-    total += Math.max(0, BASELINE_POUCHES_PER_DAY - (pouchesByDate[d] || 0));
-  }
-  return total;
 }
 
 /* One day's pouches in time order, each with the minutes since the
@@ -426,7 +415,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     WEEK_TEMPLATE, TAPER_WEEKS, TRIGGER_TIPS, MISS_REASONS,
     addMinutes, shiftDate, daysBetween, itemsForDate, nextMonday, taperStepFor,
-    quitDate, nicotineFreeStreak, pouchesAvoided, pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, dayCompletion, completionStreak, sleepHours,
+    quitDate, nicotineFreeStreak, pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, dayCompletion, completionStreak, sleepHours,
     INJURY_LIFT_NOTE, INJURY_LIFT_AVOID, INJURY_WALK_TITLE, PAIN_WARNING, capitalize, injuryActive, injuryDays, endInjury, injuryPainFlag, injuryOn,
   };
 }
