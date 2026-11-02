@@ -420,6 +420,17 @@ function trayTotals(items) {
   return { count: items.length, kcal: t.kcal, protein: t.protein };
 }
 
+/* Where a tray logged now lands: today at the "Ate at" time, or
+   yesterday when that time is more than 12 h ahead (typed before
+   midnight, logged after). A blank time means now. */
+function trayLogTime(todayStr, hhmm, now) {
+  const at = atOnDate(todayStr, hhmm);
+  if (at === null) return { date: todayStr, at: now };
+  if (at <= now + 12 * 3600000) return { date: todayStr, at };
+  const date = shiftDate(todayStr, -1);
+  return { date, at: atOnDate(date, hhmm) };
+}
+
 /* A USDA FoodData Central result (as slimmed by the food-search Edge
    Function: nutrients per 100 g) -> a library food. Branded foods use
    their label serving; generic foods (Foundation, SR Legacy, FNDDS)
@@ -548,7 +559,7 @@ if (typeof module !== "undefined") {
     NUTRIENT_KEYS, emptyNutrients, scaleNutrients, sumNutrients, foodNutrients, mealNutrients, takeoutNutrients, upfShare, classifyProcessing,
     entryTotal, dayTotals, weekDates, targetCalories, mifflinStJeor, startingMaintenance,
     defaultSettings, dailyGuide, inDiscovery, signalStatus, plannedMealFor, estimatedShare,
-    MEALS, MEAL_LABELS, mealForTime, mealForSlot, mealForEntry, trayKey, trayAdd, trayStep, trayRemove, trayTotals,
+    MEALS, MEAL_LABELS, mealForTime, mealForSlot, mealForEntry, trayKey, trayAdd, trayStep, trayRemove, trayTotals, trayLogTime,
     recentFoods, searchFoods, usdaToFood, WATER_DEFAULTS, WATER_BUTTONS, waterSettings, waterGoal, waterTotal, dayType, snackIdeasFor, snackTip, fmtQty, portionText, foodsBefore, fuelVsFeel, weekAlcohol, weightSlope, proposeMaintenance,
   };
 }

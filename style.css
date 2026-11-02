@@ -2233,6 +2233,29 @@ button[type="submit"]:active,
   font-size: 15px;
 }
 
+.tray-log-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tray-log-row .primary-btn {
+  flex: 1;
+}
+
+.tray-paid {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.tray-paid input {
+  width: 84px;
+}
+
 .tray-at {
   display: flex;
   align-items: center;

@@ -638,7 +638,10 @@
         <div class="chip-row tray-meals" id="food-tray-meals"></div>
         <label class="tray-at"><span>Ate at</span><input type="time" id="food-tray-at"></label>
       </div>
-      <button type="button" class="primary-btn" id="food-tray-log"></button>
+      <div class="tray-log-row">
+        <label class="tray-paid" id="food-tray-paid-row" hidden><span>Paid $</span><input type="number" inputmode="decimal" step="0.01" min="0" id="food-tray-paid"></label>
+        <button type="button" class="primary-btn" id="food-tray-log"></button>
+      </div>
     </div>
     <button type="button" id="food-sheet-cancel" class="link-btn">Close</button>
   </div>

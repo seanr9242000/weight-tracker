@@ -12,6 +12,7 @@ const FOOD_SETTINGS_KEY = "food-settings";
 const FOOD_HISTORY_KEY = "food-target-history";
 const FOOD_CHECKIN_KEY = "food-checkin-seen";
 const FOOD_IDEAS_KEY = "food-ideas";
+const FOOD_MEAL_COSTS_KEY = "food-meal-costs";
 const FEEL_LOG_KEY = "coach-feel-log";
 const SHAKE_NOTE_KEY = "food-shake-note-dismissed";
 const WATER_LOG_KEY = "water-log";
@@ -90,6 +91,7 @@ const foodMeals = () => loadJSON(FOOD_MEALS_KEY, []);
 const foodLog = () => loadJSON(FOOD_LOG_KEY, []);
 const foodDays = () => loadJSON(FOOD_DAYS_KEY, {});
 const foodIdeas = () => loadJSON(FOOD_IDEAS_KEY, []);
+const foodMealCosts = () => loadJSON(FOOD_MEAL_COSTS_KEY, {});
 const feelLog = () => loadJSON(FEEL_LOG_KEY, []);
 const waterLog = () => loadJSON(WATER_LOG_KEY, []);
 
@@ -129,6 +131,24 @@ function refreshFood() {
   renderFood();
   renderToday();
   if (typeof renderSavingsViews === "function") renderSavingsViews();
+}
+
+/* One price per meal out (step C1), keyed by meal group, or entry id
+   for something logged on its own. null clears it, so the default
+   meal price applies. */
+function setMealCost(key, dollars) {
+  const costs = foodMealCosts();
+  if (dollars === null) delete costs[key];
+  else costs[key] = dollars;
+  saveJSON(FOOD_MEAL_COSTS_KEY, costs);
+}
+
+const defaultMealPrice = () => savingsSettings(loadJSON(SAVINGS_SETTINGS_KEY, null)).mealsOut.price;
+
+function trayIsMealOut(items) {
+  const byId = indexById(foodLibrary());
+  const mealsById = indexById(foodMeals());
+  return items.some((it) => isMealOutEntry(it, byId, mealsById));
 }
 
 function logMeal(meal, slot, addonIds) {
@@ -1136,6 +1156,10 @@ function renderTray() {
   const empty = !items.length;
   document.getElementById("food-tray-hint").hidden = !empty;
   for (const id of ["food-tray-summary", "food-tray-details", "food-tray-log"]) document.getElementById(id).hidden = empty;
+  const paidInput = document.getElementById("food-tray-paid");
+  document.getElementById("food-tray-paid-row").hidden = empty || !trayIsMealOut(items);
+  if (document.activeElement !== paidInput) paidInput.value = sheetTray.paid || "";
+  paidInput.placeholder = defaultMealPrice().toFixed(2);
   if (empty) return;
   const t = trayTotals(items);
   const count = `${t.count} item${t.count === 1 ? "" : "s"}`;
@@ -1167,14 +1191,16 @@ function logTray() {
   const tray = sheetTray;
   const slot = sheetSlot;
   if (!tray || !tray.items.length) return;
-  const date = todayLocalDateString();
-  const at = atOnDate(date, tray.at) ?? Date.now();
+  const { date, at } = trayLogTime(todayLocalDateString(), tray.at, Date.now());
   const group = newId();
   const log = foodLog();
   for (const it of tray.items) {
     log.push({ id: newId(), date, at, slot, name: it.name, servings: it.servings, n: it.n, confidence: it.confidence, ref: it.ref, meal: tray.meal, mealGroup: group });
   }
   saveJSON(FOOD_LOG_KEY, log);
+  // A typed price belongs to this meal out; blank means the default.
+  const paid = trayIsMealOut(tray.items) ? parseMoney(tray.paid) : null;
+  if (paid !== null) setMealCost(group, paid);
   const prev = loadJSON(CHECKINS_KEY, {})[`${date}|${slot}`] || null;
   if (slot !== "extra") setCheckin(date, slot, { status: "done", at: Date.now() });
   const t = trayTotals(tray.items);
@@ -1187,6 +1213,7 @@ function logTray() {
   haptic();
   showToast(`Logged ${t.count} item${t.count === 1 ? "" : "s"} · ${fmt(t.kcal)} kcal`, () => {
     saveJSON(FOOD_LOG_KEY, foodLog().filter((e) => e.mealGroup !== group));
+    if (paid !== null) setMealCost(group, null);
     if (slot !== "extra") setCheckin(date, slot, prev);
     refreshFood();
   });
@@ -1206,6 +1233,12 @@ for (const meal of MEALS) {
 for (const type of ["input", "change"]) {
   document.getElementById("food-tray-at").addEventListener(type, (e) => {
     if (sheetTray) sheetTray.at = e.target.value || null;
+  });
+}
+
+for (const type of ["input", "change"]) {
+  document.getElementById("food-tray-paid").addEventListener(type, (e) => {
+    if (sheetTray) sheetTray.paid = e.target.value;
   });
 }
 
@@ -1435,6 +1468,41 @@ function renderQuickAdd(body) {
 
 /* ---- Edit / delete a logged entry ---- */
 
+/* "Paid for this meal" on a meal-out entry: adds or fixes the price of
+   its whole meal group later. Blank clears it; an invalid number is
+   ignored. */
+function mealPriceForm(entry) {
+  const key = mealKey(entry);
+  const count = foodLog().filter((x) => mealKey(x) === key).length;
+  const form = el("form", "weigh-inline meal-price-form");
+  const input = el("input");
+  input.type = "number";
+  input.inputMode = "decimal";
+  input.step = "0.01";
+  input.min = "0";
+  input.name = "paid";
+  input.setAttribute("aria-label", "Paid for this meal");
+  const cost = foodMealCosts()[key];
+  input.value = cost ?? "";
+  input.placeholder = defaultMealPrice().toFixed(2);
+  const save = el("button", "pill-btn dark", "Save");
+  save.type = "submit";
+  form.append(input, save);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const typed = input.value.trim();
+    const dollars = parseMoney(typed);
+    if (typed && dollars === null) return;
+    setMealCost(key, dollars);
+    closeFoodSheet();
+    refreshFood();
+  });
+  const wrap = el("div", "meal-price");
+  wrap.append(el("div", "feel-label", "Paid for this meal"), form);
+  if (count > 1) wrap.appendChild(el("p", "hint", `One price for the whole meal (${count} items).`));
+  return wrap;
+}
+
 const NUTRITION_FIELDS = [["kcal", "kcal"], ["protein", "Protein g"], ["carbs", "Carbs g"], ["fat", "Fat g"], ["sugar", "Sugar g"], ["addedSugar", "Added sugar g"], ["sodium", "Sodium mg"]];
 
 function setFoodNutrition(foodId, patch) {
@@ -1536,6 +1604,7 @@ function openEditEntry(entry) {
     meals.appendChild(chip);
   }
   body.appendChild(meals);
+  if (isMealOutEntry(entry, indexById(foodLibrary()), indexById(foodMeals()))) body.appendChild(mealPriceForm(entry));
   // A single food can be retagged; the tag sticks for future logs too.
   const foodId = entry.ref && entry.ref.food;
   if (foodId || !entry.ref) {

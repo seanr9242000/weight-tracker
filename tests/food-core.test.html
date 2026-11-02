@@ -368,5 +368,13 @@ run(() => {
   eq("remove", trayRemove(tray, "food:banana").map((i) => i.name), ["Trail mix"]);
   eq("totals", trayTotals(tray), { count: 2, kcal: 585, protein: 12.6 });
   eq("empty totals", trayTotals([]), { count: 0, kcal: 0, protein: 0 });
+
+  // ---- trayLogTime (step C: "Ate at" typed before midnight) ----
+  const noon = new Date(2026, 10, 1, 12, 0).getTime();
+  eq("blank time = now", trayLogTime("2026-11-01", null, noon), { date: "2026-11-01", at: noon });
+  eq("earlier today", trayLogTime("2026-11-01", "08:30", noon), { date: "2026-11-01", at: new Date(2026, 10, 1, 8, 30).getTime() });
+  eq("a little ahead stays today", trayLogTime("2026-11-01", "13:00", noon), { date: "2026-11-01", at: new Date(2026, 10, 1, 13, 0).getTime() });
+  const late = new Date(2026, 10, 2, 0, 10).getTime();
+  eq("typed before midnight, logged after: yesterday", trayLogTime("2026-11-02", "23:30", late), { date: "2026-11-01", at: new Date(2026, 10, 1, 23, 30).getTime() });
 });
 </script></body></html>
