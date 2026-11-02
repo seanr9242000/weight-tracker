@@ -984,6 +984,7 @@ button[type="submit"]:active,
 .check-item[data-kind="habit"] { --kind: var(--habits); }
 .check-item[data-kind="weigh"] { --kind: var(--weight); }
 .check-item[data-kind="sleep"] { --kind: var(--sleep); }
+.check-item[data-kind="water"] { --kind: var(--water); }
 
 .check-item {
   display: flex;
@@ -1900,6 +1901,61 @@ button[type="submit"]:active,
 
 .water-times {
   margin-top: 10px;
+}
+
+.water-panel {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.water-panel-line {
+  font-size: 0.9rem;
+  font-weight: 650;
+  color: var(--water);
+}
+
+.water-panel-sub {
+  font-size: 0.8rem;
+  color: var(--text-2);
+}
+
+.water-panel-form {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.water-panel-form input {
+  width: 5.5rem;
+  min-width: 0;
+  height: 38px;
+  border-radius: 12px;
+  border: 1.5px solid transparent;
+  background: var(--surface-2);
+  padding: 0 12px;
+  font-size: 16px;
+  font-family: inherit;
+  color: var(--text);
+}
+
+.water-panel-form input:focus {
+  outline: none;
+  border-color: var(--water);
+}
+
+.water-panel-label {
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+/* The global button[type="submit"] is full width; size it to fit the row. */
+.water-panel-form button[type="submit"] {
+  width: auto;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 8px 16px;
+  font-size: 15px;
 }
 
 .fuel-head {

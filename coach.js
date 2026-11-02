@@ -55,10 +55,17 @@ function loadInjuries() {
   return [loadInjury(), ...loadJSON(INJURY_PAST_KEY, []).slice().reverse()].filter(Boolean);
 }
 
-/* A day's checklist: the weekly plan, Injury mode, then that day's edits.
-   Everything that reads the schedule goes through here. */
+/* A day's checklist: the weekly plan, Injury mode, that day's edits, then
+   the generated water checks (step D). Everything that reads the schedule
+   goes through here. food.js loads after this file, so the goal's weight
+   is read only once it exists, and settings come straight from storage. */
 function scheduleFor(dateStr) {
-  return itemsForDate(dateStr, loadJSON(OVERRIDES_KEY, {}), loadInjuries());
+  const overrides = loadJSON(OVERRIDES_KEY, {});
+  const items = itemsForDate(dateStr, overrides, loadInjuries());
+  const food = loadJSON("food-settings", null) || {};
+  const weight = typeof latestWeight === "function" ? latestWeight() : null;
+  const goal = waterGoal(food, weight, dayType(items));
+  return withWaterChecks(items, food.water, goal, overrides[dateStr]);
 }
 
 function newId() {
@@ -101,6 +108,7 @@ function pouchesByDate() {
 let editingDay = false;
 let weighOpenFor = null;
 let mealOpenFor = null; // item id whose food panel (food.js) is open
+let waterOpenFor = null; // water check id whose log panel (food.js) is open
 let feelOpenFor = null; // game/lift item id whose "how did it go?" card is open
 let recheckOpenFor = null; // injury recheck item whose "Cleared?" panel (injury.js) is open
 
@@ -108,6 +116,11 @@ let recheckOpenFor = null; // injury recheck item whose "Cleared?" panel (injury
    Meal prep is cooking, not eating, so it stays a plain checkbox. */
 function hasMealPanel(item) {
   return item.kind === "meal" && item.id !== "meal-prep" && typeof renderMealPanel === "function";
+}
+
+/* Water checks open a log-water panel instead of a bare checkbox. */
+function hasWaterPanel(item) {
+  return item.kind === "water" && typeof renderWaterPanel === "function";
 }
 
 /* Games and lifts get a quick "how did it go?" check-in once done. */
@@ -159,8 +172,9 @@ function renderTodaySummary(dateStr, items, checkins, overrides) {
     pill.textContent = { game: "Game day", lift: "Lift day", rest: "Rest day" }[type];
     pill.className = `day-pill ${type === "rest" ? "area-sleep-pill" : "area-train"}`;
   }
+  const total = items.filter((i) => i.kind !== "water").length;
   document.getElementById("today-sub").textContent =
-    due === 0 ? `${items.length} items today` : `${done} of ${due} due done · ${items.length} total`;
+    due === 0 ? `${total} items today` : `${done} of ${due} due done · ${total} total`;
   document.getElementById("today-score").textContent = `${pct}%`;
   document.getElementById("today-progress").style.width = `${pct}%`;
 
@@ -191,7 +205,7 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   li.dataset.kind = item.kind || "routine";
   const isDue = timeToMinutes(item.time) <= now;
   const scheduledAt = new Date(`${dateStr}T${item.time}`).getTime();
-  const isMissed = !checkin && !item.optional && timeToMinutes(item.time) + MISSED_AFTER_MINUTES <= now && scheduledAt >= coachStartedAt;
+  const isMissed = !checkin && !item.optional && timeToMinutes(item.time) + MISSED_AFTER_MINUTES <= now && scheduledAt >= coachStartedAt && item.kind !== "water";
   if (checkin) li.classList.add(checkin.status);
   else if (isMissed) li.classList.add("missed");
   else if (isDue) li.classList.add("due");
@@ -228,6 +242,8 @@ function renderChecklistItem(dateStr, item, checkin, now) {
       if (feelOpenFor === item.id) feelOpenFor = null;
     } else if (hasMealPanel(item)) {
       mealOpenFor = mealOpenFor === item.id ? null : item.id;
+    } else if (hasWaterPanel(item)) {
+      waterOpenFor = waterOpenFor === item.id ? null : item.id;
     } else if (hasRecheckPanel(item)) {
       recheckOpenFor = recheckOpenFor === item.id ? null : item.id;
       recheckExtending = false; // reopen at "Cleared?", not a stale date picker
@@ -309,6 +325,10 @@ function renderChecklistItem(dateStr, item, checkin, now) {
     li.classList.add("has-panel");
     li.appendChild(renderMealPanel(dateStr, item));
   }
+  if (waterOpenFor === item.id && !checkin && hasWaterPanel(item)) {
+    li.classList.add("has-panel");
+    li.appendChild(renderWaterPanel(dateStr, item));
+  }
   if (feelOpenFor === item.id && done && hasFeelPanel(item)) {
     li.classList.add("has-panel");
     li.appendChild(renderFeelPanel(dateStr, item));
@@ -376,6 +396,7 @@ function openChecklistItem(id) {
   activateTab("today-panel");
   const item = scheduleFor(todayLocalDateString()).find((i) => i.id === id);
   if (item && hasMealPanel(item)) mealOpenFor = id;
+  if (item && hasWaterPanel(item)) waterOpenFor = id;
   if (item && hasRecheckPanel(item)) recheckOpenFor = id;
   renderToday();
   const li = document.querySelector(`#checklist li[data-item-id="${CSS.escape(id)}"]`);

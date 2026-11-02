@@ -557,6 +557,7 @@ function addWater(dateStr, oz) {
   const id = newId();
   log.push({ id, at: Date.now(), date: dateStr, oz });
   saveJSON(WATER_LOG_KEY, log);
+  applyWaterAutoChecks(dateStr);
   haptic();
   showToast(`+${oz} oz water · ${fmt(waterTotal(log, dateStr))} of ${fmt(waterGoalFor(dateStr))}`, () => {
     saveJSON(WATER_LOG_KEY, waterLog().filter((e) => e.id !== id));
@@ -572,6 +573,58 @@ function undoWater(dateStr) {
   log.splice(i, 1);
   saveJSON(WATER_LOG_KEY, log);
   renderToday();
+}
+
+/* Logging water ticks off water checks (see waterAutoCheckIds). */
+function applyWaterAutoChecks(dateStr) {
+  const now = dateStr === todayLocalDateString() ? minutesNow() : 24 * 60;
+  const ids = waterAutoCheckIds(scheduleFor(dateStr), loadJSON(CHECKINS_KEY, {}), dateStr, now, waterTotal(waterLog(), dateStr), waterGoalFor(dateStr));
+  for (const id of ids) setCheckin(dateStr, id, { status: "done", at: Date.now() });
+}
+
+/* Sets today's running water total (the Water check panel). A higher
+   total logs the difference through addWater, so the toast, Undo and
+   auto check-off all apply; a lower one logs a negative correction and
+   ticks nothing. Blank, NaN and anything outside 0-500 oz is ignored. */
+function setWaterTotal(dateStr, totalOz) {
+  if (!Number.isFinite(totalOz) || totalOz < 0 || totalOz > 500) return;
+  const delta = Math.round((totalOz - waterTotal(waterLog(), dateStr)) * 10) / 10;
+  if (delta > 0) {
+    addWater(dateStr, delta);
+  } else if (delta < 0) {
+    const log = waterLog();
+    log.push({ id: newId(), at: Date.now(), date: dateStr, oz: delta });
+    saveJSON(WATER_LOG_KEY, log);
+    showToast(`Water set to ${fmt(totalOz)} of ${fmt(waterGoalFor(dateStr))} oz`);
+    renderToday();
+  }
+}
+
+/* The panel under a Water check: the pace figure for that time, and a
+   field for what Sean is actually at. */
+function renderWaterPanel(dateStr, item) {
+  const drank = waterTotal(waterLog(), dateStr);
+  const panel = el("div", "water-panel");
+  panel.appendChild(el("div", "water-panel-line", `Should be at ~${fmt(item.oz)} oz by now`));
+  panel.appendChild(el("div", "water-panel-sub", `Logged so far: ${fmt(drank)} of ${fmt(waterGoalFor(dateStr))} oz`));
+  const form = el("form", "water-panel-form");
+  const input = el("input");
+  input.type = "number";
+  input.inputMode = "decimal";
+  input.min = "0";
+  input.max = "500";
+  input.step = "any";
+  input.value = String(drank);
+  input.setAttribute("aria-label", "Ounces of water so far today");
+  const save = el("button", "pill-btn dark", "Save");
+  save.type = "submit";
+  form.append(el("span", "water-panel-label", "I'm at"), input, el("span", "water-panel-label", "oz"), save);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    setWaterTotal(dateStr, parseFloat(input.value));
+  });
+  panel.appendChild(form);
+  return panel;
 }
 
 function bar(fraction, status) {
@@ -934,6 +987,7 @@ function renderTargets(s) {
     "fs-bank-sun": s.bank[0] || 0, "fs-upf": s.limits.upfPct ?? UPF_LIMIT_PCT, "fs-age": s.profile.age, "fs-height": s.profile.heightCm,
     "fs-activity": s.profile.activity, "fs-water-base": waterSettings(s).base ?? "",
     "fs-water-lift": waterSettings(s).lift, "fs-water-game": waterSettings(s).game,
+    "fs-water-every": waterCheckSettings(s.water).every, "fs-water-until": waterCheckSettings(s.water).until,
   };
   for (const [id, value] of Object.entries(fields)) document.getElementById(id).value = value;
 
@@ -1016,7 +1070,10 @@ document.getElementById("food-settings-form").addEventListener("submit", (e) => 
     },
     bank: { 6: num("fs-bank-sat", s.bank[6] || 0), 0: num("fs-bank-sun", s.bank[0] || 0) },
     // Blank base = half bodyweight (waterGoal).
-    water: { base: num("fs-water-base", null), lift: num("fs-water-lift", waterSettings(s).lift), game: num("fs-water-game", waterSettings(s).game) },
+    water: {
+      base: num("fs-water-base", null), lift: num("fs-water-lift", waterSettings(s).lift), game: num("fs-water-game", waterSettings(s).game),
+      every: num("fs-water-every", WATER_CHECK_DEFAULTS.every), until: document.getElementById("fs-water-until").value || WATER_CHECK_DEFAULTS.until,
+    },
   };
   settingsOpen = false;
   saveSettings(next, "Edited in settings");

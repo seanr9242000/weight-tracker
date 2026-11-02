@@ -54,9 +54,12 @@ function pingRows(fromStr) {
     for (const item of scheduleFor(day)) {
       const due = new Date(`${day}T${item.time}`).getTime();
       // Optional items (Injury mode walks) ping once; no repeats.
-      const stop = due < quiet && !item.optional
-        ? Math.min(due + REPEAT_WINDOW_MINUTES * 60000, quiet)
-        : due + LATE_ITEM_WINDOW_MINUTES * 60000;
+      // Water checks ping once (spec D1); optional items likewise.
+      const stop = item.kind === "water"
+        ? due + 60000
+        : due < quiet && !item.optional
+          ? Math.min(due + REPEAT_WINDOW_MINUTES * 60000, quiet)
+          : due + LATE_ITEM_WINDOW_MINUTES * 60000;
       const checkin = checkins[`${day}|${item.id}`];
       rows.push({
         day,
@@ -197,7 +200,7 @@ function renderReminders() {
   } else if (on && Notification.permission !== "granted") {
     setReminderStatus("Notifications were turned off in Settings. Allow them again, or turn reminders off here.");
   } else if (on) {
-    setReminderStatus("On. Each item pings at its time and repeats every 15 min for up to an hour until you check it off or skip it. Nothing after 10:45 PM.");
+    setReminderStatus("On. Each item pings at its time and repeats every 15 min for up to an hour until you check it off or skip it. Water checks ping once. Nothing after 10:45 PM.");
   } else {
     setReminderStatus("Get a push for each item at its time, repeating until you check it off.");
   }

@@ -27,7 +27,7 @@ eq("base field blank = auto", $("#fs-water-base").value, "");
 fill("#fs-water-base", "120");
 fill("#fs-water-lift", "24");
 $("#food-settings-form").requestSubmit();
-eq("water settings saved", ls("food-settings").water, { base: 120, lift: 24, game: 32 });
+eq("water settings saved", ls("food-settings").water, { base: 120, lift: 24, game: 32, every: 120, until: "20:00" });
 tab("today-panel");
 eq("goal follows Targets", waterValue(), `40 / ${120 + { game: 32, lift: 24, rest: 0 }[kind]} oz`);
 
