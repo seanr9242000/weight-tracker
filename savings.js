@@ -7,7 +7,7 @@ function renderEnergyCard() {
   const log = foodLog();
   const lib = foodLibrary();
   const week = habitCounts(log, lib, weekDates(today).filter((d) => d <= today));
-  const start = savingsStartDate(localStorage.getItem(SAVINGS_START_KEY), foodDays(), today);
+  const start = laterDate(localStorage.getItem(SAVINGS_ENERGY_START_KEY), savingsStartDate(localStorage.getItem(SAVINGS_START_KEY), foodDays(), today));
   const grid = document.getElementById("energy-stats");
   grid.innerHTML = "";
   for (const [value, label] of [
@@ -58,7 +58,8 @@ function savingsData(todayStr) {
   return {
     log: foodLog(), days, library: foodLibrary(), meals: foodMeals(), costs: foodMealCosts(),
     pouches: pouchesByDate(), taperStart: localStorage.getItem(TAPER_START_KEY),
-    savingsStart: savingsStartDate(localStorage.getItem(SAVINGS_START_KEY), days, todayStr), today: todayStr,
+    savingsStart: savingsStartDate(localStorage.getItem(SAVINGS_START_KEY), days, todayStr),
+    energyStart: localStorage.getItem(SAVINGS_ENERGY_START_KEY), today: todayStr,
   };
 }
 
@@ -200,7 +201,8 @@ function renderSavingsSettings() {
       () => String(Number((foodLibrary().find((f) => f.id === food.id) || {}).price) || 0),
       (raw) => {
         const price = parseMoney(raw);
-        if (price !== null || raw === "") setFoodPrice(food.id, price ?? 0);
+        // Blank goes back to the built-in price, like the other fields.
+        if (price !== null || raw === "") setFoodPrice(food.id, price ?? (FOOD_SEED_LIBRARY.find((f) => f.id === food.id) || {}).price ?? 0);
       });
   }
   settingsField(wrap, "Count food-log days from", "savings-start", "date", null,
@@ -234,6 +236,10 @@ function afterSavingsChange() {
   renderToday();
   renderHabits();
 }
+
+/* Energy drinks couldn't be logged before v37, so days before the first
+   run say nothing about them: the energy line and streak start here. */
+if (!localStorage.getItem(SAVINGS_ENERGY_START_KEY)) localStorage.setItem(SAVINGS_ENERGY_START_KEY, todayLocalDateString());
 
 document.getElementById("savings-sheet-close").addEventListener("click", closeSavingsSheet);
 attachSwipeClose(savingsSheet, { close: closeSavingsSheet });

@@ -59,7 +59,10 @@ check("no NaN anywhere", !$("#savings-view").textContent.includes("NaN"));
 eq("homemade latte price", field("coffee-latte-homemade").value, "1");
 fill(field("coffee-latte-homemade"), "1.5");
 eq("coffee price saved on the food", ls("food-library").find((f) => f.id === "latte-homemade").price, 1.5);
+fill(field("coffee-latte-homemade"), "");
+eq("blank coffee price restores the seed price", [field("coffee-latte-homemade").value, ls("food-library").find((f) => f.id === "latte-homemade").price], ["1", 1]);
 eq("start date shown", field("savings-start").value, today);
+eq("energy line starts on the first v37 day", app().localStorage.getItem("savings-energy-start"), today);
 
 // The segment survives a reload.
 await reload({ ...seed, "weight-tracker-progress-seg": "savings-view", "weight-tracker-active-tab": "progress-panel" }, "progress-panel");

@@ -143,6 +143,20 @@ run(() => {
   eq("streak: today counts, stops at the last C4", energyFreeStreak(hlog, LIB, "2026-11-08", "2026-11-01"), 3);
   eq("streak stops at the start date", energyFreeStreak(hlog, LIB, "2026-11-08", "2026-11-07"), 2);
   eq("streak: a C4 today = 0", energyFreeStreak([...hlog, entry("2026-11-08", { food: "c4" })], LIB, "2026-11-08", "2026-11-01"), 0);
+
+  // ---- final review fixes ----
+  const early = base({ days: closed(d5, d6), savingsStart: d5, energyStart: d6 });
+  eq("energy line starts at energyStart, other lines at the savings start", [savingsFor(ALL, early, null).detail.energy.days, savingsFor(ALL, early, null).detail.alcohol.days], [1, 2]);
+  eq("no energyStart: energy follows the savings start", savingsFor(ALL, { ...early, energyStart: null }, null).detail.energy.days, 2);
+  // a typed receipt total includes the latte, which the energy line already charges
+  const receipt = savingsFor(ALL, base({ days: closed(d4), savingsStart: d4, costs: { g2: 30 }, log: [
+    entry(d4, { food: "dunkin" }, { mealGroup: "g2" }), entry(d4, { food: "cfa" }, { mealGroup: "g2" })] }), null);
+  near("typed price has the latte taken out", receipt.detail.eatingOut.spent, 25, 1e-9);
+  near("the latte is still charged once, on the energy line", receipt.detail.energy.coffeeCost, 5, 1e-9);
+  near("typed price below the latte floors at 0", savingsFor(ALL, base({ days: closed(d4), savingsStart: d4, costs: { g2: 3 }, log: [
+    entry(d4, { food: "dunkin" }, { mealGroup: "g2" }), entry(d4, { food: "cfa" }, { mealGroup: "g2" })] }), null).detail.eatingOut.spent, 0, 1e-9);
+  near("default price is not reduced", savingsFor(ALL, base({ days: closed(d4), savingsStart: d4, log: [
+    entry(d4, { food: "dunkin" }, { mealGroup: "g2" }), entry(d4, { food: "cfa" }, { mealGroup: "g2" })] }), null).detail.eatingOut.spent, 13.5, 1e-9);
 });
 </script>
 </body></html>

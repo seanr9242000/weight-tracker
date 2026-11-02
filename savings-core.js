@@ -7,6 +7,7 @@
 
 const SAVINGS_SETTINGS_KEY = "savings-settings";
 const SAVINGS_START_KEY = "savings-start";
+const SAVINGS_ENERGY_START_KEY = "savings-energy-start";
 const SAVINGS_DEFAULTS = {
   zyn: { perDay: 8, perCan: 15, canPrice: 5.5 },
   alcohol: { perWeek: 13.5, price: 9 },
@@ -98,13 +99,16 @@ function foodDaySavings(entries, byId, mealsById, costs, s) {
   let coffees = 0;
   let coffeeCost = 0;
   const meals = new Map(); // meal key -> what it cost
+  const coffeeByMeal = {}; // meal key -> coffee prices inside it
   for (const e of entries) {
     if (e.n && e.n.alcohol > 0) drinks += e.servings;
     const habit = entryHabit(e, byId);
     if (habit === "energy") energy += e.servings;
     if (habit === "coffee") {
+      const cost = e.servings * (Number(entryFood(e, byId).price) || 0);
       coffees += e.servings;
-      coffeeCost += e.servings * (Number(entryFood(e, byId).price) || 0);
+      coffeeCost += cost;
+      coffeeByMeal[mealKey(e)] = (coffeeByMeal[mealKey(e)] || 0) + cost;
     }
     if (isMealOutEntry(e, byId, mealsById)) {
       const key = mealKey(e);
@@ -112,7 +116,11 @@ function foodDaySavings(entries, byId, mealsById, costs, s) {
     }
   }
   let spent = 0;
-  for (const cost of meals.values()) spent += cost;
+  for (const [key, cost] of meals) {
+    // A typed receipt total includes the latte, which the energy line
+    // already charges; a default price is food only.
+    spent += Number.isFinite(costs[key]) ? Math.max(0, cost - (coffeeByMeal[key] || 0)) : cost;
+  }
   return { drinks, energy, coffees, coffeeCost, mealsOut: meals.size, spent };
 }
 
@@ -126,6 +134,8 @@ function savingsFor(range, data, settings) {
   const byId = indexById(data.library);
   const mealsById = indexById(data.meals);
   const start = laterDate(range.from, data.savingsStart);
+  // Energy drinks weren't loggable before v37, so earlier days say nothing.
+  const energyFrom = laterDate(data.energyStart, start);
   const byDate = {};
   for (const e of data.log) {
     if (e.date >= start && e.date <= to) (byDate[e.date] = byDate[e.date] || []).push(e);
@@ -144,6 +154,7 @@ function savingsFor(range, data, settings) {
     eatingOut.baseline += s.mealsOut.perWeek / 7;
     eatingOut.actual += f.mealsOut;
     eatingOut.spent += f.spent;
+    if (d < energyFrom) continue;
     energy.days++;
     energy.baseline += s.energy.perWeek / 7;
     energy.actual += f.energy;
