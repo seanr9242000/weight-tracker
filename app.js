@@ -421,6 +421,8 @@ function activateSeg(segId) {
   localStorage.setItem(PROGRESS_SEG_KEY, segId);
   // The canvas can't size itself while hidden.
   if (segId === "weight-view") render();
+  // savings.js loads after this file; it renders the view itself on load.
+  if (segId === "savings-view" && typeof renderSavingsView === "function") renderSavingsView();
 }
 
 for (const btn of segButtons) {
@@ -428,7 +430,7 @@ for (const btn of segButtons) {
 }
 
 const savedSeg = localStorage.getItem(PROGRESS_SEG_KEY);
-activateSeg(savedSeg === "habits-view" ? "habits-view" : "weight-view");
+activateSeg(["habits-view", "savings-view"].includes(savedSeg) ? savedSeg : "weight-view");
 
 const savedTab = localStorage.getItem(ACTIVE_TAB_KEY);
 activateTab(tabIds.includes(savedTab) || LEGACY_TABS[savedTab] ? savedTab : "today-panel");

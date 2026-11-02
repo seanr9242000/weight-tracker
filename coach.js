@@ -179,6 +179,8 @@ function renderTodaySummary(dateStr, items, checkins, overrides) {
   // injury.js loads after this file; the first render happens without it.
   const injuryTag = typeof injuryChip === "function" ? injuryChip(dateStr) : null;
   if (injuryTag) stats.appendChild(injuryTag);
+  // savings.js loads after this file; the first render happens without it.
+  if (typeof savingsChip === "function") stats.appendChild(savingsChip());
   // food.js loads after this file; the first render happens without it.
   if (typeof renderFuelRow === "function") renderFuelRow(dateStr);
 }

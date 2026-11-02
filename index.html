@@ -265,6 +265,7 @@
       <div class="segmented" id="progress-seg" role="tablist">
         <button type="button" class="seg-btn active" data-seg="weight-view" role="tab">Weight</button>
         <button type="button" class="seg-btn" data-seg="habits-view" role="tab">Habits</button>
+        <button type="button" class="seg-btn" data-seg="savings-view" role="tab">Savings</button>
       </div>
 
       <div id="weight-view" class="seg-view area-weight">
@@ -316,6 +317,11 @@
       </div>
 
       <div id="habits-view" class="seg-view area-habits" hidden>
+        <section class="card area-habits" id="habit-progress" hidden>
+          <h2>Progress</h2>
+          <div class="stat-grid" id="habit-stats"></div>
+          <ul class="pouch-week" id="pouch-week"></ul>
+        </section>
         <section class="card area-habits" id="energy-card">
           <h2>Energy drinks → coffee</h2>
           <div class="stat-grid three" id="energy-stats"></div>
@@ -355,12 +361,6 @@
           <ul class="pouch-times craving-times" id="craving-times" hidden></ul>
         </section>
 
-        <section class="card area-habits" id="habit-progress" hidden>
-          <h2>Progress</h2>
-          <div class="stat-grid" id="habit-stats"></div>
-          <ul class="pouch-week" id="pouch-week"></ul>
-        </section>
-
         <section class="card area-habits">
           <h2>Plan</h2>
           <ul class="taper-plan" id="taper-plan"></ul>
@@ -371,6 +371,23 @@
           <h2>Worth a call</h2>
           <p class="hint">Talk to your doctor about quitting. Nicotine replacement or prescription options can make a taper much easier, and they can set the right dose. This app tracks your plan; it doesn't give medical advice.</p>
           <button type="button" id="doctor-note-dismiss" class="link-btn">Got it</button>
+        </section>
+      </div>
+
+      <div id="savings-view" class="seg-view area-habits" hidden>
+        <section class="card glass-card hero">
+          <div class="segmented savings-range" id="savings-view-range"></div>
+          <div class="savings-breakdown" id="savings-view-breakdown"></div>
+          <p class="hint savings-note" id="savings-view-note"></p>
+        </section>
+        <section class="card area-habits">
+          <h2>By week</h2>
+          <div class="savings-weeks" id="savings-weeks"></div>
+        </section>
+        <section class="card area-habits">
+          <h2>Savings settings</h2>
+          <p class="hint">Your old habits and prices. Changing one recalculates past days too.</p>
+          <div class="savings-settings" id="savings-settings"></div>
         </section>
       </div>
     </div>
@@ -623,6 +640,15 @@
     <p class="hint">What got in the way? Patterns show up in your weekly review.</p>
     <div class="chip-row" id="reason-options"></div>
     <button type="button" id="reason-cancel" class="link-btn">Cancel</button>
+  </div>
+
+  <div id="savings-sheet" class="sheet glass" role="dialog" aria-label="Savings" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Savings</div>
+    <div class="segmented savings-range" id="savings-sheet-range"></div>
+    <div class="savings-breakdown" id="savings-sheet-breakdown"></div>
+    <p class="hint savings-note" id="savings-sheet-note"></p>
+    <button type="button" id="savings-sheet-close" class="link-btn">Close</button>
   </div>
 
   <div id="food-sheet" class="sheet glass food-sheet" hidden>

@@ -851,6 +851,17 @@ button[type="submit"]:active,
   font-variant-numeric: tabular-nums;
 }
 
+.savings-chip {
+  border: 0;
+  color: inherit;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.savings-chip.neg b {
+  color: var(--danger);
+}
+
 /* ---- Today: schedule ---- */
 
 .sched-progress {
@@ -1313,6 +1324,131 @@ button[type="submit"]:active,
   gap: 6px;
 }
 
+.savings-range {
+  margin-bottom: 12px;
+}
+
+.savings-total {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.savings-total-num {
+  font-size: 32px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--area);
+}
+
+.savings-total-label {
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--text-2);
+}
+
+.savings-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+}
+
+.savings-row-name {
+  font-weight: 700;
+}
+
+.savings-row-line {
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.savings-row-num {
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.savings-total.neg .savings-total-num,
+.savings-row.neg .savings-row-num {
+  color: var(--danger);
+}
+
+.savings-week-row {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.savings-bars {
+  display: flex;
+  gap: 4px;
+}
+
+.savings-bar {
+  position: relative;
+  flex: 1;
+  height: 48px;
+}
+
+.savings-bar::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px solid var(--line);
+}
+
+.savings-bar-fill {
+  position: absolute;
+  left: 15%;
+  right: 15%;
+  bottom: 50%;
+  background: var(--habits);
+  border-radius: 3px 3px 0 0;
+}
+
+.savings-bar-fill.neg {
+  bottom: auto;
+  top: 50%;
+  background: var(--danger);
+  border-radius: 0 0 3px 3px;
+}
+
+.savings-week-axis {
+  display: flex;
+  justify-content: space-between;
+  margin: 6px 0 0 104px;
+  font-size: 12px;
+  color: var(--text-2);
+}
+
+.savings-settings {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+}
+
+.savings-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+.savings-field input {
+  width: 100%;
+}
+
 .energy-week li {
   grid-template-columns: 40px 1fr 110px;
 }
@@ -1453,7 +1589,8 @@ button[type="submit"]:active,
 .sheet-handle,
 .food-sheet > .sheet-title,
 #food-sheet-tabs,
-#reason-sheet > .sheet-title {
+#reason-sheet > .sheet-title,
+#savings-sheet > .sheet-title {
   touch-action: none;
 }
 
