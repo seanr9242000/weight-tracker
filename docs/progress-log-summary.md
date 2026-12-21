@@ -1,8 +1,10 @@
 # Progress Log (Summary)
 
 A readable rollup of [progress-log-detailed.md](progress-log-detailed.md).
-Read this first for the big picture; go to the detailed log for exact
-timestamps and per-commit elapsed time.
+This is the archive: chats don't read it at startup (they read
+[current-state.md](current-state.md)). Open it only when a task needs
+the history, and jump to the dated entry you need. Go to the detailed
+log for exact timestamps and per-commit elapsed time.
 
 ## 2026-08-27 — Built the app
 Weight Tracker PWA built from scratch: log a weight entry with a date,

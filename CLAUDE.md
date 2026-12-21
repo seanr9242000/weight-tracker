@@ -6,12 +6,22 @@ how to run it locally.
 
 ## Start here on a fresh/resumed session
 
-Before doing anything else, read `docs/progress-log-summary.md` for
-the big picture, and `docs/progress-log-detailed.md` if you need exact
-timestamps or elapsed time on a specific change. These exist so a
-session that starts with no memory of prior conversations (e.g. after
-`/clear` or a context compact) can re-orient from the repo itself
-instead of needing the old conversation.
+Before doing anything else, read `docs/current-state.md` (one page:
+what the app does now, branch and version, what's in progress and
+next, open questions). That is the whole startup reading list.
+
+Open these only when the task needs them, and then only the section
+you need (search for its heading or date):
+
+- `docs/progress-log-summary.md` — the archive: a dated entry per
+  chunk of work, for why something was built the way it was.
+- `docs/progress-log-detailed.md` — exact timestamps and elapsed time
+  per commit.
+- The spec for the current step in `docs/superpowers/specs/`.
+
+These exist so a session that starts with no memory of prior
+conversations (e.g. after `/clear` or a context compact) can re-orient
+from the repo itself instead of needing the old conversation.
 
 ## Chats, handoffs and sidebar sections
 
@@ -40,6 +50,9 @@ After any approved commit:
    single commit), add or update a entry in
    `docs/progress-log-summary.md` — a short paragraph a human would
    actually want to read, not a restatement of the detailed log.
+3. At the same point, update `docs/current-state.md` so it matches:
+   rewrite the parts that changed (version, branch, in progress, next,
+   open questions) rather than appending. It must stay one page.
 
 ## Before a context clear/compact
 

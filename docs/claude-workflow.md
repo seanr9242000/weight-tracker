@@ -25,8 +25,24 @@ every Claude chat working on Weight & Save.
 - **The brief** for the new chat says: the one task, what's done, what's
   left, uncommitted files, decisions made and open questions. The
   progress logs stay the long-term record.
+- **Point at sections, not whole files.** A brief never says "read the
+  spec" or "read the progress log". It names the exact section, by
+  heading or date, e.g. "spec section `E1. Restaurant database test`"
+  or "the `2026-11-01 — Step D` entry in progress-log-summary.md".
+  Every chat already reads `docs/current-state.md`, so a brief doesn't
+  repeat it.
 - **The old chat** is marked done and stays in its sidebar section.
   Archive it once its work is pushed.
+
+## Startup reading
+
+- A new chat reads only `docs/current-state.md` (one page) at startup,
+  plus whatever sections its brief names.
+- `docs/progress-log-summary.md` is the archive and isn't read at
+  startup. Open it, or the detailed log or a spec, only when the task
+  needs it, and read only the section you need.
+- Whoever finishes a chunk of work rewrites `current-state.md` to
+  match (see `CLAUDE.md`), so it never goes stale or grows past a page.
 
 ## One task per chat
 
