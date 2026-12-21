@@ -13,6 +13,12 @@ session that starts with no memory of prior conversations (e.g. after
 `/clear` or a context compact) can re-orient from the repo itself
 instead of needing the old conversation.
 
+## Chats, handoffs and sidebar sections
+
+Follow `docs/claude-workflow.md`: a 200k-token budget per chat, ask
+Sean about a handoff past 150k, one task per chat, and how chats are
+named and filed into sidebar sections.
+
 ## Commit/push approval
 
 **Always ask for explicit approval before running `git commit` or
