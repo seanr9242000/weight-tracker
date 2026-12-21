@@ -421,3 +421,9 @@ chats are filed into sidebar sections: "Weight & Save · Batch 1" for
 steps (titled like "E · Restaurant database test") and "Weight & Save ·
 Setup & questions". The rules are in `docs/claude-workflow.md`. Step D
 was pushed at the end of this session; step E is next.
+
+To cut what each new chat reads before any work starts, startup reading
+is now one page, `docs/current-state.md` (about 600 tokens instead of
+about 7k for this log). This log is the archive, opened by section only
+when a task needs the history, and handoff briefs name exact sections
+rather than whole files.

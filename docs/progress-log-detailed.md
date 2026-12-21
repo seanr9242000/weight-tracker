@@ -224,5 +224,6 @@ Step D (water reminders, v38) built on branch batch1-stepD the same way, not pus
 | Time | Change | Elapsed |
 |-------|------------------------------------------------------------|---------|
 | 19:23 | Claude workflow: 200k chat budget, ask about a handoff past 150k, one task per chat, sidebar sections (93dde09) | — |
+| 20:23 | Short startup reading: docs/current-state.md, summary log becomes an archive (c9d7153) | 60 min |
 
 Not app code. Also outside the repo: the context-bars mod (`~/.claude/mods/context-bars`, loaded through `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`), two sidebar sections, and Claude Code updated to 2.1.353. Stray uncommitted edit to the step B plan (dropping the before-4 AM snack rule) undone. Step D pushed after this.
