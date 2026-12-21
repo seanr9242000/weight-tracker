@@ -406,3 +406,16 @@ Sean was already on pace (Save did nothing), so Save at an unchanged total now
 answers the check, and the panel got a proper full-width row. Deferred: a moved
 check keeps its old oz figure, and a lower total has no Undo of its own. Built
 on branch batch1-stepD as v38, not pushed yet.
+
+## 2026-12-20 — How Claude chats are run (setup, not app code)
+
+Sean wanted to see how much of each chat and of his Pro plan was used,
+and to keep chats short and focused. A small mod in the Claude app now
+draws three colored bars above the message box in Weight & Save chats:
+this chat's tokens out of a 200k budget (yellow at 120k, red at 150k),
+the 5-hour window and the week. Past 150k Claude asks before handing
+off to a new chat, asking to commit first. Each chat has one task, and
+chats are filed into sidebar sections: "Weight & Save · Batch 1" for
+steps (titled like "E · Restaurant database test") and "Weight & Save ·
+Setup & questions". The rules are in `docs/claude-workflow.md`. Step D
+was pushed at the end of this session; step E is next.

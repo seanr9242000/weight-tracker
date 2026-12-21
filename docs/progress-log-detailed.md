@@ -218,3 +218,11 @@ Session total so far: step T built inline on branch batch1-stepT (native executi
 | 23:05 | Review fix: Save at an unchanged total answers that water check; panel gets a full-width row | — |
 
 Step D (water reminders, v38) built on branch batch1-stepD the same way, not pushed. Session total so far: step C built inline on branch batch1-stepC (native execution, per-task commits approved by Sean, one final Opus review). 24 of 25 UI scripts pass light and dark; water-pouches fails 2 clock-dependent checks on clean main too. Not pushed yet.
+
+## Session: 2026-12-20 — Setup: context bars and handoffs
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|
+| 19:23 | Claude workflow: 200k chat budget, ask about a handoff past 150k, one task per chat, sidebar sections (93dde09) | — |
+
+Not app code. Also outside the repo: the context-bars mod (`~/.claude/mods/context-bars`, loaded through `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`), two sidebar sections, and Claude Code updated to 2.1.353. Stray uncommitted edit to the step B plan (dropping the before-4 AM snack rule) undone. Step D pushed after this.
