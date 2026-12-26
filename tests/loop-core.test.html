@@ -82,5 +82,27 @@ run(() => {
   eq("done items keep their status", plan({ checkins: two }).slice(0, 2).map((r) => r.status), ["done", "done"]);
   const movedWeigh = (d) => itemsForDate(d, { "2027-01-11": { moved: { weigh: "11:00" } } }, null, loopP);
   eq("a weigh-in moved later pings then", onDay(plan({ itemsFor: movedWeigh }), 0).includes("weigh@11:00"), true);
+  const waterOn = (n) => onDay(plan({ growthIds: ["water-first"] }), n).filter((r) => r.startsWith("water-"));
+  eq("first water check pings with the water switch off", waterOn(0), ["water-0840@08:40"]);
+  eq("it follows each day's own wake time", waterOn(1), ["water-0740@07:40"]);
+
+  /* ---- Growing the minimum ---- */
+  const list = [{ id: "wake", time: "07:00" }, { id: "water-0800", time: "10:30", kind: "water" }, { id: "water-1000", time: "10:00", kind: "water" }, { id: "lunch", time: "12:00", kind: "meal" }];
+  eq("item ids: earliest water by time, plain ids, not on the schedule", ["water-first", "lunch", "breakfast"].map((g) => growthItemId(g, list)), ["water-1000", "lunch", null]);
+  eq("no water checks", growthItemId("water-first", [list[0]]), null);
+  const G = (o) => growthOffer({ growth: { items: [], lastOffer: null }, loopStart: "2026-12-28", todayStr: "2027-01-11", shown: () => true, done: () => true, ...o });
+  const firstN = (n) => (d) => daysBetween("2026-12-28", d) < n;
+  eq("13 days in: none", G({ todayStr: "2027-01-10" }), null);
+  eq("10 of 14: offer", G({ shown: firstN(10) }), { type: "add", shownUp: 10, choices: GROWTH_CHOICES.map((c) => c[0]) });
+  eq("9 of 14: none", G({ shown: firstN(9) }), null);
+  eq("today isn't in the window", G({ shown: (d) => firstN(9)(d) || d === "2027-01-11" }), null);
+  eq("asked 13 days ago: none", G({ growth: { items: [], lastOffer: "2026-12-29" } }), null);
+  const g1 = { items: [{ id: "lunch", added: "2026-12-28" }], lastOffer: "2026-12-28" };
+  eq("7 of 14 keeps it and offers another", G({ growth: g1, done: firstN(7) }).type, "add");
+  eq("6 of 14: offer to take it off", G({ growth: g1, done: firstN(6) }), { type: "remove", id: "lunch" });
+  eq("under 8 shown up: offer to take it off", G({ growth: g1, shown: firstN(7) }), { type: "remove", id: "lunch" });
+  eq("8 shown up: neither", G({ growth: g1, shown: firstN(8) }), null);
+  eq("added ones aren't offered again", G({ growth: g1 }).choices.includes("lunch"), false);
+  eq("all added and holding: none", G({ growth: { items: GROWTH_CHOICES.map(([id]) => ({ id, added: "2026-12-28" })), lastOffer: "2026-12-28" } }), null);
 });
 </script></body></html>

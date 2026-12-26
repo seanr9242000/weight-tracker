@@ -55,7 +55,7 @@ function pingRows(fromStr) {
     checkins: loadJSON(CHECKINS_KEY, {}),
     weightDates: weightDates(),
     groups: loadPingGroups(),
-    growthIds: [],
+    growthIds: loadGrowth().items.map((g) => g.id),
   }).map(({ time, windowMin, ...row }) => {
     const due = new Date(`${row.day}T${time}`).getTime();
     const quiet = new Date(`${row.day}T${QUIET_START}`).getTime();

@@ -872,6 +872,22 @@ button[type="submit"]:active,
   line-height: 1.35;
 }
 
+.growth-offer {
+  border-top: 1px solid var(--sep);
+  margin-top: 8px;
+  padding-top: 12px;
+}
+
+.growth-text {
+  margin: 0 0 10px;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.growth-offer .chip-row {
+  margin-bottom: 0;
+}
+
 .week-line {
   font-size: 18px;
   font-weight: 750;

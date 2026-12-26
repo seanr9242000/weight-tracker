@@ -12,6 +12,7 @@ const LOOP_START_KEY = "coach-loop-start";
 const SEASON_KEY = "coach-season";
 const SEASON_PAST_KEY = "coach-season-past";
 const WEEKS_KEY = "coach-weeks";
+const GROWTH_KEY = "coach-growth";
 const VISITS_KEY = "coach-visits";
 const MORE_OPEN_KEY = "ui-more-open";
 const INJURY_KEY = "coach-injury";
@@ -67,6 +68,11 @@ function loadLoop() {
     pastSeasons: loadJSON(SEASON_PAST_KEY, []),
     weeks: loadJSON(WEEKS_KEY, {}),
   };
+}
+
+/* What Sean added to his minimum, and when he last answered an offer. */
+function loadGrowth() {
+  return { items: [], lastOffer: null, ...loadJSON(GROWTH_KEY, null) };
 }
 
 /* Every date with a weight entry; any of them counts as that day's weigh-in. */
@@ -417,12 +423,55 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   return li;
 }
 
+/* "Want to add one thing?", or "keep it lighter?" when the newest one
+   isn't sticking. It stays up until he answers. */
+function renderGrowthOffer(dateStr, items, checkins) {
+  const growth = loadGrowth();
+  const weights = weightDates();
+  const offer = growthOffer({
+    growth,
+    loopStart: localStorage.getItem(LOOP_START_KEY),
+    todayStr: dateStr,
+    shown: (d) => isShownUp(checkins, weights, d),
+    done: (d, id) => (checkins[`${d}|${growthItemId(id, scheduleFor(d))}`] || {}).status === "done",
+  });
+  // Only what's on today's schedule, so a choice always shows up when tapped.
+  const choices = offer && offer.type === "add" ? offer.choices.filter((id) => growthItemId(id, items)) : [];
+  const box = document.getElementById("growth-offer");
+  box.innerHTML = "";
+  box.hidden = !offer || (offer.type === "add" && !choices.length);
+  if (box.hidden) return;
+
+  const names = Object.fromEntries(GROWTH_CHOICES);
+  const row = el("div", "chip-row");
+  const answer = (label, nextItems) => {
+    const btn = el("button", "chip small", label);
+    btn.type = "button";
+    btn.addEventListener("click", () => {
+      saveJSON(GROWTH_KEY, { items: nextItems, lastOffer: dateStr });
+      renderToday();
+    });
+    row.appendChild(btn);
+  };
+  if (offer.type === "add") {
+    box.appendChild(el("p", "growth-text", `You showed up ${offer.shownUp} of the last 14 days. Want to add one thing?`));
+    for (const id of choices) answer(names[id], [...growth.items, { id, added: dateStr }]);
+    answer("Not yet", growth.items);
+  } else {
+    box.appendChild(el("p", "growth-text", `Want to keep it lighter? ${names[offer.id]} can go back under More.`));
+    answer("Take it off", growth.items.filter((g) => g.id !== offer.id));
+    answer("Keep it", growth.items);
+  }
+  box.appendChild(row);
+}
+
 /* Today's three lists: the minimum, today's plan (games, lifts, the
    injury recheck and the weekly check), and the rest under More. */
 const PLAN_IDS = ["game", "lift", "injury-recheck", "plan-week"];
 
 function minimumItems(items) {
-  return items.filter((item) => MINIMUM_IDS.includes(item.id));
+  const ids = [...MINIMUM_IDS, ...loadGrowth().items.map((g) => growthItemId(g.id, items))];
+  return items.filter((item) => ids.includes(item.id));
 }
 
 function planItems(items) {
@@ -440,6 +489,7 @@ function renderToday() {
 
   renderTodaySummary(dateStr, items, checkins);
   renderMinimum(dateStr, checkins);
+  renderGrowthOffer(dateStr, items, checkins);
   renderShownUp(dateStr, checkins);
 
   const fillList = (id, listItems) => {
@@ -535,11 +585,12 @@ document.getElementById("add-item-form").addEventListener("submit", (e) => {
 function openChecklistItem(id) {
   activateTab("today-panel");
   if (id === "plan-week" && typeof weeklyCheckFor === "function") openWaitingCheck();
-  const item = scheduleFor(todayLocalDateString()).find((i) => i.id === id);
+  const items = scheduleFor(todayLocalDateString());
+  const item = items.find((i) => i.id === id);
   if (item && hasMealPanel(item)) mealOpenFor = id;
   if (item && hasWaterPanel(item)) waterOpenFor = id;
   if (item && hasRecheckPanel(item)) recheckOpenFor = id;
-  if (item && !minimumItems([item]).length && !planItems([item]).length) setMoreOpen(true);
+  if (item && !minimumItems(items).includes(item) && !planItems([item]).length) setMoreOpen(true);
   renderToday();
   const li = document.querySelector(`.checklist li[data-item-id="${CSS.escape(id)}"]`);
   if (li) li.scrollIntoView({ block: "center" });

@@ -172,6 +172,35 @@ function setWeekAnswer(weeks, monday, patch, key, at) {
   };
 }
 
+/* ---- Growing the minimum ---- */
+
+const GROWTH_CHOICES = [["breakfast", "Morning shake"], ["lunch", "Log lunch"], ["water-first", "First water check"], ["close-food-log", "Close the food log"]];
+const GROWTH_WINDOW = 14; // full days looked at, and the least time between two offers
+
+/* The checklist item a choice means that day. Water checks get their ids
+   from the clock, so the first one is found by time. */
+function growthItemId(id, items) {
+  const found = id === "water-first"
+    ? items.filter((i) => i.kind === "water").sort((a, b) => a.time.localeCompare(b.time))[0]
+    : items.find((i) => i.id === id);
+  return found ? found.id : null;
+}
+
+/* What Today asks, if anything: take the newest one off when it isn't
+   sticking, else add one when showing up is. */
+function growthOffer({ growth, loopStart, todayStr, shown, done }) {
+  if (daysBetween(loopStart, todayStr) < GROWTH_WINDOW) return null;
+  if (growth.lastOffer && daysBetween(growth.lastOffer, todayStr) < GROWTH_WINDOW) return null;
+  const days = Array.from({ length: GROWTH_WINDOW }, (_, i) => shiftDate(todayStr, -1 - i));
+  const shownUp = days.filter(shown).length;
+  const newest = growth.items[growth.items.length - 1];
+  if (newest && (shownUp < 8 || days.filter((d) => done(d, newest.id)).length < GROWTH_WINDOW / 2)) {
+    return { type: "remove", id: newest.id };
+  }
+  const choices = GROWTH_CHOICES.map(([id]) => id).filter((id) => !growth.items.some((i) => i.id === id));
+  return shownUp >= 10 && choices.length ? { type: "add", shownUp, choices } : null;
+}
+
 /* ---- Pings ---- */
 
 const PING_GROUPS = [["meals", "Meals"], ["water", "Water checks"], ["habits", "Habits"], ["sleep", "Sleep"]];
@@ -182,7 +211,8 @@ const DAILY_PING_DAYS = 7;
 const AWAY_PING_DAYS = [10, 14, 21, 28];
 const COMEBACK_TIME = "19:00";
 
-/* "core" always pings; the other groups each have a switch. */
+/* "core" always pings; the other groups each have a switch. `growthIds`
+   here are that day's item ids. */
 function pingGroup(item, growthIds) {
   if (item.id === "wake" || growthIds.includes(item.id)) return "core";
   if (item.kind === "meal" || item.kind === "food") return "meals";
@@ -194,7 +224,8 @@ function pingGroup(item, growthIds) {
 
 /* What to queue, as if he doesn't open the app again after `from`: a
    week of daily pings, then one gentle one on a few later days, then
-   nothing. Opening the app rebuilds the queue from that day. */
+   nothing. Opening the app rebuilds the queue from that day. `growthIds`
+   are choice ids ("water-first"), matched to items day by day. */
 function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds }) {
   const plan = [];
   const wakeOf = (items) => (items.find((i) => i.id === "wake") || { time: "08:00" }).time;
@@ -205,8 +236,9 @@ function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds }) 
     const day = shiftDate(from, n);
     const items = itemsFor(day);
     const wake = wakeOf(items);
+    const grown = growthIds.map((id) => growthItemId(id, items));
     for (const item of items) {
-      const group = pingGroup(item, growthIds);
+      const group = pingGroup(item, grown);
       if (group !== "core" && !groups[group]) continue;
       let time = item.time;
       if (item.id === "wake") time = addMinutesClamped(wake, 10);
