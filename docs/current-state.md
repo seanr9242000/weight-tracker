@@ -25,10 +25,8 @@ Details: `README.md`.
 
 ## Branch and version
 
-- Shipped: **v38**. Branch `batch2-step1` is at **v39**, local only.
-- `main` and `origin/main` are at batch1-stepD (`914edbf`), pushed
-  2026-12-20. Steps 0, 0.5, A, B, T, C and D of feedback batch 1 are
-  all shipped.
+- Shipped: **v39** (batch 2 step 1), on `main` and `origin/main` since
+  2026-12-26. All of feedback batch 1 except step E is shipped too.
 
 ## In progress
 
@@ -38,10 +36,10 @@ Details: `README.md`.
 
 ## Next
 
-- **Batch 2 step 1** (v39): built, reviewed and fully tested. Left:
-  push, merge to `main` (that deploys) and Sean's phone check (step 7 of
-  Task 7 in `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-1.md`).
-- Then **step 2**, the Zyn taper, ideally before 2027-01-04.
+- **Sean's phone check of v39**: step 7 of Task 7 in
+  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-1.md`.
+- Then **batch 2 step 2**, the Zyn taper, in a new chat, ideally before
+  2027-01-04. It needs its own plan first.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,

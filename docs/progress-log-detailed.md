@@ -247,3 +247,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 12:31 | Pings: minimum first, never miss twice, and a 30-day queue (24cc6b3) | 4 min |
 | 12:36 | Offer to grow the minimum one item at a time (c38cda3) | 5 min |
 | 12:45 | Upgrade test from v38, UI tests for the new schedule, taper stats back on top (09b2dae) | 9 min |
+| 12:57 | Final review fixes: playoffs never change past days, evening snack ideas, tip-off carries on; README (5712649) | 12 min |

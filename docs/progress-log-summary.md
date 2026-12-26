@@ -457,7 +457,7 @@ Pings cover only the minimum, games, lifts and the weekly check unless a
 switch is turned on, repeat once at most, and are queued 30 days ahead so
 a long absence gets a few gentle ones instead of silence after a week.
 The rules are in `loop-core.js`, the season and weekly check in
-`season.js`. Built inline on branch `batch2-step1`.
+`season.js`. Shipped as v39 on 2026-12-26.
 
 One Opus review of the whole branch found four things worth fixing, all
 fixed: the playoffs answer could change past days, a new season kept the
