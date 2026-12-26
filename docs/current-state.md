@@ -22,22 +22,25 @@ Details: `README.md`.
 
 ## Branch and version
 
-- Version **v38** (`CACHE_NAME` in `sw.js`).
+- Shipped: **v38**. Branch `batch2-step1` is at **v39**, local only.
 - `main` and `origin/main` are at batch1-stepD (`914edbf`), pushed
   2026-12-20. Steps 0, 0.5, A, B, T, C and D of feedback batch 1 are
   all shipped.
 
 ## In progress
 
-- **Feedback batch 2**: spec approved 2026-12-26, nothing built yet.
+- **Feedback batch 2**: spec approved 2026-12-26.
   `docs/superpowers/specs/2026-12-26-feedback-batch-2-design.md`. Five
   steps, Sean checks each on his phone before the next.
 
 ## Next
 
-- **Batch 2 step 1** (v39): minimum-first Today, you vs. you, pings that
-  outlast a week away, the season schedule, injury cleanup. Read the
-  spec's "Shared rules" and "Step 1", then write the build plan.
+- **Batch 2 step 1** (v39): Tasks 1-4 of
+  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-1.md` are
+  built and committed (rules, schedule, new Today, weekly check). Left:
+  Task 5 pings, Task 6 growing the minimum, Task 7 upgrade test, full
+  sweep, review and phone check. Rulings and tips so far:
+  `.superpowers/sdd/2026-12-26-feedback-batch-2-step-1/progress.md`.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,
