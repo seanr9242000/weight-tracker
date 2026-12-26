@@ -9,3 +9,8 @@ verify_jwt = false
 # the app with its anonymous session, so the JWT is checked.
 [functions.food-search]
 verify_jwt = true
+
+# Weight from the iPhone Shortcut, which has no session: the function
+# checks a secret x-scale-token header instead.
+[functions.scale-weight]
+verify_jwt = false

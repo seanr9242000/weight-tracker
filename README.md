@@ -45,8 +45,9 @@ training orange).
   a weekly check-in that proposes a new maintenance estimate from
   logged intake + weight trend (you approve it). The first 14 days are
   "Discovery": numbers show but nothing is judged.
-- **Progress** — two views. *Weight*: weight entries, trend line,
-  progress photos. *Habits*: a Zyn taper from 2027-01-04 (6 a day, then
+- **Progress** — two views. *Weight*: weight entries (each says
+  "from scale" or "typed"), a trend line, a body-fat trend once the
+  scale has sent a reading, and progress photos. *Habits*: a Zyn taper from 2027-01-04 (6 a day, then
   4, 3, 2 and 0) that only moves when you say so, on a Monday, one step
   down or back up; a pouch counter against the day's number; the last 7
   days, each tappable to confirm or fix its count; personal bests;
@@ -72,13 +73,31 @@ growth rules in `loop-core.js`, taper and tracked-day rules in
 `food-core.js` (no DOM, testable on their own); seed foods and meals
 are in `food-data.js`; the UI is `coach.js` (Today checklist, Habits),
 `food.js` (Food, Today rings), `season.js` (Season card, weekly check),
-`reminders.js` (pings), `quickadd.js` (the + sheet) and `ui.js`
+`reminders.js` (pings), `scale.js` (weight from the scale, with its
+rules in `scale-core.js`), `quickadd.js` (the + sheet) and `ui.js`
 (toast, haptics, celebrations). App data is stored on your device
-(`localStorage`/IndexedDB). Two things use a server (Supabase, see
+(`localStorage`/IndexedDB). A few things use a server (Supabase, see
 `supabase/`): the next 30 days of pings sync so `send-pings`
-can notify you, and "Search online" goes through the `food-search`
+can notify you, cloud backup keeps a copy if you turn it on, weights from
+the scale wait there until the app opens, and "Search online" goes through the `food-search`
 function, which holds the USDA FoodData Central API key as a secret
 (`supabase secrets set USDA_API_KEY=...`).
+
+## Weight from a VeSync scale
+
+VeSync writes each weigh-in to Apple Health. An iPhone Shortcut, run by a
+"When VeSync is closed" automation, posts the newest weight, body fat and
+lean mass to the `scale-weight` Edge Function. The next time the app
+opens it turns them into weight entries, ticks that day's weigh-in and
+deletes them from the server. The first weight of a day wins; a later or
+typed one is never replaced.
+
+To set it up, open **Today > More for today > Scale**, tap **Set up** and
+follow the steps there. The token shown is the Shortcut's key: the server
+keeps only its hash, cloud backup carries it across a reinstall, and
+**Reset link** replaces it. Weights over 48 hours old or outside 50 to
+700 lb are turned away, and body fat or lean mass counts only if measured
+within 10 minutes of the weight.
 
 ## Installing on iPhone
 

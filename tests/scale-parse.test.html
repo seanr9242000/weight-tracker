@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../supabase/functions/scale-weight/parse.js"></script>
+<script>
+run(() => {
+  const now = Date.parse("2026-12-26T19:10:00Z");
+  const at = "2026-12-26T14:03:00-05:00";
+  const parse = (extra) => parseScaleSample({ weight: "205.9029343901882", measured: at, ...extra }, now);
+  const s = (extra) => parse(extra).sample || null;
+
+  eq("rounded, with the phone's date", parse(), { ok: true, sample: { measured_at: "2026-12-26T19:03:00.000Z", day: "2026-12-26", weight_lb: 205.9, body_fat_pct: null, lean_mass_lb: null } });
+  eq("late night stays on the phone's date", s({ measured: "2026-12-25T23:58:00-05:00" }).day, "2026-12-25");
+  eq("offset without a colon, and Z", [s({ measured: "2026-12-26T14:03:00-0500" }).measured_at, s({ measured: "2026-12-26T19:03:00Z" }).day], ["2026-12-26T19:03:00.000Z", "2026-12-26"]);
+
+  eq("weight limits", ["49.9", "50", "700", "700.1"].map((weight) => parse({ weight }).ok), [false, true, true, false]);
+  eq("no weight", ["", "abc", undefined, null, [], {}].map((weight) => parse({ weight }).ok), Array(6).fill(false));
+  eq("a number or a unit is fine", [s({ weight: 205.9 }).weight_lb, s({ weight: "205.9 lb" }).weight_lb], [205.9, 205.9]);
+  eq("kilograms are refused, not guessed", parse({ weight: "93.4 kg" }).ok, false);
+
+  const ago = (min) => new Date(now - min * 60000).toISOString();
+  eq("48 hours", [48 * 60, 48 * 60 + 1].map((m) => parse({ measured: ago(m) }).ok), [true, false]);
+  eq("clock a little ahead", [-10, -11].map((m) => parse({ measured: ago(m) }).ok), [true, false]);
+  eq("bad dates", ["", "yesterday", "2026-12-26T14:03:00", "2026-12-26", undefined, "2026-13-40T14:03:00Z"].map((measured) => parse({ measured }).ok), Array(6).fill(false));
+
+  const fat = (bodyFat, bodyFatAt = at) => s({ bodyFat, bodyFatAt }).body_fat_pct;
+  eq("body fat as a fraction or percent", [fat("0.223"), fat("22.3"), fat("22.3%"), fat(0.223)], [22.3, 22.3, 22.3, 22.3]);
+  eq("no usable body fat keeps the weight", ["", undefined, "0", "90", "abc"].map((v) => [fat(v), s({ bodyFat: v, bodyFatAt: at }).weight_lb]), Array(5).fill([null, 205.9]));
+  eq("body fat from another time is left out", ["2026-12-26T13:54:00-05:00", "2026-12-26T13:52:00-05:00", "", "x"].map((t) => fat("22.3", t)), [22.3, null, null, null]);
+  eq("body fat without a time", s({ bodyFat: "22.3" }).body_fat_pct, null);
+
+  const lean = (leanMass, leanMassAt = at) => s({ leanMass, leanMassAt }).lean_mass_lb;
+  eq("lean mass", [lean("160.14"), lean(""), lean("206"), lean("20"), lean("160", "2026-12-26T13:52:00-05:00")], [160.1, null, null, null, null]);
+
+  eq("not an object", [null, undefined, [], "x", 5].map((b) => parseScaleSample(b, now).ok), Array(5).fill(false));
+  eq("errors never repeat what was sent", parse({ weight: "12345" }).error.includes("12345"), false);
+});
+</script></body></html>

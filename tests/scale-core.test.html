@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../scale-core.js"></script>
+<script>
+run(() => {
+  let n = 0;
+  const id = () => `n${++n}`;
+  const T1 = "2026-12-26T13:00:00.000Z";
+  const T2 = "2026-12-26T14:00:00.000Z";
+  const row = (measured_at, extra) => ({ measured_at, day: "2026-12-26", weight_lb: 205.9, body_fat_pct: null, lean_mass_lb: null, ...extra });
+  const typed = { id: "t", date: "2026-12-26", weight: 204, unit: "lbs", at: 5 };
+
+  const one = mergeScaleRows([], [row(T1)], [], id);
+  eq("one row on an empty day", one.entries, [{ id: "n1", date: "2026-12-26", weight: 205.9, unit: "lbs", at: Date.parse(T1), source: "scale" }]);
+  eq("reports what it added", [one.added.length, one.days, one.seen], [1, [{ date: "2026-12-26", at: Date.parse(T1) }], [T1]]);
+  eq("the row's own day, not the time's", mergeScaleRows([], [row("2026-12-26T04:58:00Z", { day: "2026-12-25" })], [], id).entries[0].date, "2026-12-25");
+  eq("the server's time format matches", mergeScaleRows([], [row("2026-12-26T13:00:00+00:00")], [T1], id).entries, []);
+
+  const two = mergeScaleRows([], [row(T2, { weight_lb: 206.2 }), row(T1)], [], id);
+  eq("first of the day wins", two.entries.map((e) => e.weight), [205.9]);
+  eq("both are handled", [two.seen, two.days.length], [[T1, T2], 1]);
+  eq("a later reading can still add body fat", mergeScaleRows([], [row(T1), row(T2, { body_fat_pct: 22.3 })], [], id).entries.map((e) => [e.weight, e.bodyFat]), [[205.9, 22.3]]);
+
+  const both = mergeScaleRows([typed], [row(T1, { body_fat_pct: 22.3, lean_mass_lb: 160.1 })], [], id);
+  eq("a typed weight stays, readings are added", both.entries, [{ ...typed, bodyFat: 22.3, leanMass: 160.1 }]);
+  eq("nothing counted as added", both.added, []);
+  eq("inputs are left alone", typed, { id: "t", date: "2026-12-26", weight: 204, unit: "lbs", at: 5 });
+  eq("readings already there stay", mergeScaleRows([{ ...typed, bodyFat: 20 }], [row(T1, { body_fat_pct: 22.3, lean_mass_lb: 160.1 })], [], id).entries[0], { ...typed, bodyFat: 20, leanMass: 160.1 });
+
+  const again = mergeScaleRows(one.entries, [row(T1)], one.seen, id);
+  eq("sent again: nothing changes", [again.entries, again.added, again.days, again.seen], [one.entries, [], [], one.seen]);
+  eq("deleted, then sent again: stays deleted", mergeScaleRows([], [row(T1)], [T1], id).entries, []);
+  const late = mergeScaleRows(one.entries, [row(T1, { body_fat_pct: 22.3, lean_mass_lb: 160.1 })], one.seen, id);
+  eq("body fat that comes on a resend is added", [late.entries.map((e) => [e.weight, e.bodyFat, e.leanMass]), late.added, late.days, late.changed], [[[205.9, 22.3, 160.1]], [], [], true]);
+  eq("nothing new, nothing changed", [again.changed, one.changed], [false, true]);
+  eq("a resend never fills another weigh-in", mergeScaleRows([typed], [row(T1, { body_fat_pct: 22.3 })], [T1], id).entries, [typed]);
+  eq("no body fat, no key", "bodyFat" in one.entries[0], false);
+  const many = Array.from({ length: 60 }, (_, i) => new Date(Date.parse(T1) + i * 60000).toISOString());
+  eq("remembers the newest 50", [mergeScaleRows([], many.map((t) => row(t)), [], id).seen.length, mergeScaleRows([], many.map((t) => row(t)), [], id).seen.at(-1)], [50, many[59]]);
+
+  eq("token", newScaleToken(Uint8Array.from({ length: 24 }, (_, i) => i)), "000102030405060708090a0b0c0d0e0f1011121314151617");
+
+  eq("body fat points skip days without one", bodyFatPoints([{ date: "2026-12-26", bodyFat: 22 }, { date: "2026-12-25", weight: 200 }, { date: "2026-12-24", bodyFat: 23 }]).map((e) => e.bodyFat), [23, 22]);
+  eq("label", [entrySource({}), entrySource({ source: "scale" }), entrySource({ source: "scale", bodyFat: 22.3, leanMass: 160.1 }), entrySource({ bodyFat: 22.3 })],
+    ["typed", "from scale", "from scale · 22.3% body fat · 160.1 lb lean", "typed · 22.3% body fat"]);
+});
+</script></body></html>

@@ -68,6 +68,9 @@ function pingRows(fromStr) {
 
 async function syncPings() {
   if (!remindersDb || !remindersOn()) return;
+  // The server marks a scale weigh-in done; bring it in first, or this
+  // would put that ping back to pending.
+  await importScaleWeights();
   const from = todayLocalDateString();
   const rows = pingRows(from);
   const signature = JSON.stringify(rows);
@@ -225,6 +228,7 @@ document.getElementById("reminders-btn").addEventListener("click", () => {
 document.getElementById("reminders-test-btn").addEventListener("click", sendTestPing);
 
 renderReminders();
+importScaleWeights();
 
 /* Re-save the subscription on launch (push services can rotate the
    endpoint), then push the current week. */

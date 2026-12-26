@@ -182,6 +182,7 @@ function render() {
   const entries = loadEntries();
   renderList(entries);
   renderChart(entries);
+  renderBodyFat(entries);
 }
 
 function renderList(entries) {
@@ -204,8 +205,12 @@ function renderList(entries) {
     // Only weigh-ins logged on their own day have a time worth showing.
     const time = timeOnDate(entry.at, entry.date);
     dateSpan.textContent = time ? `${formatDate(entry.date)} · ${time}` : formatDate(entry.date);
+    const sourceSpan = document.createElement("div");
+    sourceSpan.className = "entry-meta entry-source";
+    sourceSpan.textContent = entrySource(entry);
     left.appendChild(weightSpan);
     left.appendChild(dateSpan);
+    left.appendChild(sourceSpan);
 
     const deleteBtn = document.createElement("button");
     deleteBtn.className = "delete-btn";
@@ -225,10 +230,7 @@ function renderList(entries) {
 function renderChart(entries) {
   const canvas = document.getElementById("chart");
   const emptyMsg = document.getElementById("chart-empty");
-  const ctx = canvas.getContext("2d");
   const points = sortedByDate(entries);
-
-  ctx.clearRect(0, 0, canvas.width, canvas.height);
 
   if (points.length < 2) {
     canvas.style.display = "none";
@@ -238,33 +240,55 @@ function renderChart(entries) {
   canvas.style.display = "block";
   emptyMsg.style.display = "none";
 
-  const weights = points.map((p) => p.weight);
-  const minW = Math.min(...weights);
-  const maxW = Math.max(...weights);
+  drawTrend(canvas, points.map((p) => p.weight), cssVar("--weight") || "#a24fd6");
+}
+
+/* Hidden until the scale has sent a reading; days without one are left out. */
+function renderBodyFat(entries) {
+  const points = bodyFatPoints(entries);
+  document.getElementById("bodyfat-card").hidden = points.length === 0;
+  if (!points.length) return;
+  const last = points.at(-1).bodyFat;
+  document.getElementById("bodyfat-now").textContent = `${last}%`;
+  const canvas = document.getElementById("bodyfat-chart");
+  canvas.hidden = points.length < 2;
+  const change = Math.round((last - points[0].bodyFat) * 10) / 10;
+  const size = Math.abs(change) === 1 ? "1 point" : `${Math.abs(change)} points`;
+  document.getElementById("bodyfat-note").textContent = points.length < 2
+    ? "First reading. The next one starts a trend."
+    : `${change ? `${change < 0 ? "Down" : "Up"} ${size}` : "Same as"} ${change ? "since " : ""}${formatDate(points[0].date)}.`;
+  if (points.length > 1) drawTrend(canvas, points.map((p) => p.bodyFat), cssVar("--weight") || "#a24fd6");
+}
+
+/* A line with a dot per value, evenly spaced. Needs two or more. */
+function drawTrend(canvas, values, color) {
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const minW = Math.min(...values);
+  const maxW = Math.max(...values);
   const padding = 24;
   const range = maxW - minW || 1;
 
-  const xStep = (canvas.width - padding * 2) / (points.length - 1);
+  const xStep = (canvas.width - padding * 2) / (values.length - 1);
   const yFor = (w) =>
     canvas.height - padding - ((w - minW) / range) * (canvas.height - padding * 2);
 
-  const color = cssVar("--weight") || "#a24fd6";
   ctx.strokeStyle = color;
   ctx.lineWidth = 3;
   ctx.lineJoin = "round";
   ctx.beginPath();
-  points.forEach((p, i) => {
+  values.forEach((v, i) => {
     const x = padding + i * xStep;
-    const y = yFor(p.weight);
+    const y = yFor(v);
     if (i === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   });
   ctx.stroke();
 
   ctx.fillStyle = color;
-  points.forEach((p, i) => {
+  values.forEach((v, i) => {
     const x = padding + i * xStep;
-    const y = yFor(p.weight);
+    const y = yFor(v);
     ctx.beginPath();
     ctx.arc(x, y, 4, 0, Math.PI * 2);
     ctx.fill();

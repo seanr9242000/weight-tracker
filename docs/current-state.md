@@ -17,7 +17,8 @@ checks and habits are folded under More. Pings (Supabase) cover the
 minimum, games, lifts and the weekly check; the rest have switches.
 Injury mode, cloud backup with a restore code.
 Food: a meal tray, Breakfast/Lunch/Dinner/Snacks sections, USDA search,
-Chick-fil-A and Chipotle items, processing tags. Progress: weight, a Zyn
+Chick-fil-A and Chipotle items, processing tags. Progress: weight (typed or sent by
+his VeSync scale through a Shortcut), body fat, a Zyn
 taper he steps himself, savings in dollars from confirmed days. Train: an
 editable basketball season, a weekly check that plans games, lifts and
 the taper step, 4-day Upper/Lower lifting with a
@@ -28,6 +29,9 @@ Details: `README.md`.
 
 - Shipped: **v40** (batch 2 step 2), on `main` and `origin/main` since
   2026-12-26. All of feedback batch 1 except step E is shipped too.
+- Built, not shipped: **v41** (batch 2 step 3, weight from the scale), on
+  `batch2-step3`. Needs Sean's OK for the `20261226000000_scale_weight`
+  migration, the `scale-weight` function, the push and the merge.
 
 ## In progress
 
@@ -37,12 +41,11 @@ Details: `README.md`.
 
 ## Next
 
-- **Sean's phone check of v40**: step 6 of Task 5 in
-  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-2.md`. Its
-  last two items wait for January 4 and 10. v39's first real morning
-  ping was also still to come.
-- Then **batch 2 step 3**, weight from the scale (v41), in a new chat. It
-  needs its own plan first.
+- **Ship v41**, then Sean's phone check: Task 5, step 7 in
+  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-3.md`. Then
+  **batch 2 step 4**, weekly sessions and the ankle (v42), in a new chat.
+- Sean checked v40 on their phone on 2026-12-26. Still to see for real: the first-pouch time from January 4,
+  the taper row in the January 10 weekly check, and v39's morning ping.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,

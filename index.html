@@ -99,6 +99,40 @@
         <div id="ping-groups" class="ping-groups" hidden></div>
         <button type="button" id="reminders-test-btn" class="link-btn" hidden>Send a test ping</button>
       </section>
+      <section class="card area-neutral" id="scale-card">
+        <div class="card-head">
+          <h2>Scale</h2>
+          <button type="button" id="scale-toggle" class="pill-btn dark">Set up</button>
+        </div>
+        <p class="hint" id="scale-status"></p>
+        <div class="backup-code-row" id="scale-token-row" hidden>
+          <span class="scale-token">Token <code id="scale-token"></code></span>
+          <button type="button" id="scale-copy" class="pill-btn">Copy</button>
+        </div>
+        <details id="scale-setup" class="scale-setup" hidden>
+          <summary>Show setup steps</summary>
+          <p class="hint">In Shortcuts, open Automation and edit the one that runs when VeSync is closed.</p>
+          <ol>
+            <li>Keep <b>Wait</b> 10 seconds and <b>Find Health Samples</b> for Weight: sorted by Start Date, Latest First, limit 1.</li>
+            <li>Right below it, above Get Contents of URL, add two more <b>Find Health Samples</b> the same way: one for <b>Body Fat Percentage</b> and one for <b>Lean Body Mass</b>.</li>
+            <li>In <b>Get Contents of URL</b>, replace the address with this one. <button type="button" id="scale-copy-url" class="link-btn scale-inline">Copy address</button></li>
+            <li>Keep Method on <b>POST</b>. Under Headers add <code>x-scale-token</code> and paste the token above.</li>
+            <li>Keep Request Body on <b>JSON</b>. Remove <code>test</code> and add these six Text fields:
+              <ul>
+                <li><code>weight</code>: the Weight sample's Value</li>
+                <li><code>measured</code>: the Weight sample's Start Date</li>
+                <li><code>bodyFat</code>: the Body Fat sample's Value</li>
+                <li><code>bodyFatAt</code>: the Body Fat sample's Start Date</li>
+                <li><code>leanMass</code>: the Lean Body Mass sample's Value</li>
+                <li><code>leanMassAt</code>: the Lean Body Mass sample's Start Date</li>
+              </ul>
+            </li>
+            <li>Tap each sample inside its field to pick Value or Start Date. For the three dates, set Date Format to <b>ISO 8601</b> and turn on <b>Include ISO 8601 Time</b>.</li>
+            <li>Weigh in, then tap play once and allow what it asks for. The notification should say <code>"ok":true</code>. After that you can delete Show Notification.</li>
+          </ol>
+        </details>
+        <button type="button" id="scale-reset" class="link-btn" hidden>Reset link</button>
+      </section>
       <section class="card area-neutral" id="backup-card">
         <div class="card-head">
           <h2>Backup &amp; updates</h2>
@@ -313,6 +347,15 @@
           <h2>Trend</h2>
           <canvas id="chart" width="600" height="240"></canvas>
           <p id="chart-empty" class="empty-message">Add at least two entries to see a trend line.</p>
+        </section>
+
+        <section class="card area-weight" id="bodyfat-card" hidden>
+          <div class="card-head">
+            <h2>Body fat</h2>
+            <span class="bodyfat-now" id="bodyfat-now"></span>
+          </div>
+          <canvas id="bodyfat-chart" width="600" height="150"></canvas>
+          <p class="hint" id="bodyfat-note"></p>
         </section>
 
         <section class="card area-weight">
@@ -741,6 +784,7 @@
 <script src="taper-core.js"></script>
 <script src="lift-core.js"></script>
 <script src="savings-core.js"></script>
+<script src="scale-core.js"></script>
 <script src="backup-core.js"></script>
 <script src="app.js"></script>
 <script src="coach.js"></script>
@@ -752,6 +796,7 @@
 <script src="savings.js"></script>
 <script src="updates.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>
+<script defer src="scale.js"></script>
 <script defer src="reminders.js"></script>
 <script defer src="backup.js"></script>
 </body>

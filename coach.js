@@ -433,6 +433,14 @@ function renderChecklistItem(dateStr, item, checkin, now) {
     });
     body.appendChild(form);
     setTimeout(() => input.focus(), 0);
+  } else if (item.id === "weigh" && !checkin && localStorage.getItem("coach-scale-token")) {
+    const typeIt = el("button", "link-btn rate-btn type-it", "Didn't come through? Type it");
+    typeIt.type = "button";
+    typeIt.addEventListener("click", () => {
+      weighOpenFor = dateStr;
+      renderToday();
+    });
+    body.appendChild(typeIt);
   }
 
   const done = checkin && checkin.status === "done";

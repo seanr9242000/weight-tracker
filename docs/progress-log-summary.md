@@ -495,3 +495,26 @@ a number typed for yesterday could revert before it was saved, the Food
 check-in still said the taper was wrapping up, and the "Which number are
 you on now?" answer had no Undo. Left for later: VoiceOver may lose its
 place after a day in the bars is saved.
+
+## 2026-12-26 — Batch 2 step 3 built: weight from the scale (v41)
+
+Sean steps on the VeSync scale and closes VeSync, and the weight is in the
+app when it opens. VeSync writes to Apple Health, a "When VeSync is
+closed" Shortcut posts the newest weight, body fat and lean mass to the
+`scale-weight` Edge Function, and `weight_inbox` holds it until the app
+imports it. A phone test before any building proved both risky parts: the
+automation runs by itself and reads the new weight.
+
+The token is the Shortcut's only key, so the server keeps just its hash.
+It lives in `coach-scale-token`, which cloud backup covers, and opening a
+restored app moves the link and any waiting weights to the new anonymous
+user. The Shortcut resends the newest weight every time VeSync closes, so
+the app remembers what it has handled (`coach-scale-seen`); otherwise a
+deleted entry would come back. Body fat and lean mass count only within 10
+minutes of the weight, because Health would otherwise hand over an old
+reading. The rules are in `scale-core.js` and the function's `parse.js`.
+
+One Opus review of the whole branch, all six findings fixed. The two that
+mattered: the app now keeps checking until today has a weight, since it is
+often open before the Shortcut finishes, and a reminder sync brings the
+weight in first, so it can't put the weigh-in ping back to pending.
