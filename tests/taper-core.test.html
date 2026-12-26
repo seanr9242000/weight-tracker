@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../coach-core.js"></script>
+<script src="../food-core.js"></script>
+<script src="../loop-core.js"></script>
+<script src="../taper-core.js"></script>
+<script>
+run(() => {
+  const S6 = { from: "2027-01-04", allowance: 6, firstPouch: 30 };
+  const S4 = { from: "2027-01-11", allowance: 4, firstPouch: 60 };
+  eq("before the plan", taperStepOn([S6], "2027-01-03"), null);
+  eq("latest on or before", [taperStepOn([S6, S4], "2027-01-10").allowance, taperStepOn([S6, S4], "2027-01-11").allowance], [6, 4]);
+  eq("old plan labels old dates", taperLabelOn([S6], "2026-10-12", "2026-10-13"), 6);
+  eq("old plan stops at the new one", [taperLabelOn([S6], "2026-10-12", "2027-01-03"), taperLabelOn([S6], "2026-10-12", "2027-01-04")], [0, 6]);
+  eq("late start: no label in between", taperLabelOn([{ ...S4, from: "2027-01-08" }], "2026-10-12", "2027-01-06"), null);
+
+  eq("week 1: nothing to choose", taperChoice([S6], "2027-01-04"), null);
+  eq("week 2", taperChoice([S6], "2027-01-11"), { from: "2027-01-11", current: 6, value: 6, options: [4, 6] });
+  eq("one up after a step down", taperChoice([S6, S4], "2027-01-18").options, [3, 4, 6]);
+  eq("at zero", taperChoice([{ ...S6, allowance: 0, firstPouch: null }], "2027-01-11").options, [0, 2]);
+  eq("no answer means stay", taperStepOn([S6], "2027-03-01").allowance, 6);
+  eq("choose down", setTaperStep([S6], "2027-01-11", 4), [S6, S4]);
+  eq("change of mind leaves nothing", setTaperStep([S6, S4], "2027-01-11", 6), [S6]);
+  eq("same answer twice", setTaperStep([S6, S4], "2027-01-11", 4), [S6, S4]);
+  eq("Wed: next Monday", nextTaperChoice([S6], "2027-01-06").from, "2027-01-11");
+  eq("Mon: today", nextTaperChoice([S6, S4], "2027-01-11"), { from: "2027-01-11", current: 6, value: 4, options: [4, 6] });
+  eq("first Monday: the next one", nextTaperChoice([S6], "2027-01-04").from, "2027-01-11");
+  eq("before the start: nothing", nextTaperChoice([S6], "2026-12-30"), null);
+
+  const logged = { "2027-01-01": 4, "2027-01-05": 5, "2027-01-08": 2 };
+  const tracked = trackedPouches(logged, { "2027-01-06": 0, "2027-01-02": 7 }, "2027-01-04", "2027-01-08");
+  eq("tracked", tracked, { "2027-01-01": 4, "2027-01-02": 7, "2027-01-06": 0 });
+  eq("totals beat the log", trackedPouches({ "2027-01-05": 5 }, { "2027-01-05": 6 }, "2027-01-04", "2027-01-08")["2027-01-05"], 6);
+
+  const week = (mon, ns) => Object.fromEntries(ns.map((n, i) => [shiftDate(mon, i), n]));
+  eq("best week", bestZynWeek({ ...week("2027-01-04", [6, 6, 6, 5, 5, 7, 7]), ...week("2027-01-11", [2, 2, 2, 2, 2, 2, 9]) }, "2027-01-18"), 3);
+  eq("six days isn't a week", bestZynWeek(week("2027-01-04", [1, 1, 1, 1, 1, 1]), "2027-01-18"), null);
+  eq("this week isn't over", bestZynWeek(week("2027-01-04", [1, 1, 1, 1, 1, 1, 1]), "2027-01-10"), null);
+  eq("best starts at 3", [bestZyn({}, "2027-01-18"), bestZyn(week("2027-01-04", [2, 2, 2, 2, 2, 2, 2]), "2027-01-18")], [3, 2]);
+
+  const Z = [S6, { from: "2027-02-01", allowance: 0, firstPouch: null }];
+  const free = (t, l = {}) => nicotineFreeDays(Z, t, l, "2027-02-05");
+  eq("not at zero yet", nicotineFreeDays([S6], {}, {}, "2027-02-05"), null);
+  eq("confirmed zeros add up, a blank does nothing", free({ "2027-01-31": 0, "2027-02-01": 0, "2027-02-03": 0, "2027-02-04": 0 }), 3);
+  eq("a pouch ends the run", free({ "2027-02-01": 0, "2027-02-02": 1, "2027-02-03": 0 }), 1);
+  eq("an unconfirmed pouch does too", free({ "2027-02-01": 0, "2027-02-03": 0 }, { "2027-02-02": 1 }), 1);
+  eq("fixed to zero beats the log", free({ "2027-02-02": 0 }, { "2027-02-02": 1 }), 1);
+  eq("a pouch today", free({ "2027-02-04": 0 }, { "2027-02-05": 1 }), 0);
+
+  const at810 = new Date(2027, 0, 5, 7, 40).getTime();
+  eq("brush: before", brushTitle(S6, null), "Brush teeth. First pouch 30 min later");
+  eq("brush: after", brushTitle(S6, at810), "Brush teeth. First pouch after 8:10 AM");
+  eq("brush: lunch", brushTitle({ allowance: 3, firstPouch: "lunch" }, at810), "Brush teeth. First pouch after lunch");
+  eq("brush: zero", brushTitle(Z[1], at810), "Brush teeth. Gum if you want it");
+  eq("under", taperDayLine(4, S6, S6), "2 left today");
+  eq("at", taperDayLine(6, S6, S6), "That's today's 6.");
+  eq("over", taperDayLine(7, S6, S6), "7 today. The plan is still 6 tomorrow.");
+  eq("over, stepping tomorrow", taperDayLine(7, S6, S4), "7 today. The plan is 4 tomorrow.");
+  eq("zero: none", taperDayLine(0, Z[1], Z[1]), "None today.");
+  eq("zero: one", taperDayLine(1, Z[1], Z[1]), "1 today. Back to zero tomorrow.");
+});
+</script></body></html>
