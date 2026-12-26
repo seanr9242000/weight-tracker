@@ -73,4 +73,28 @@ clickText("Habits", $("#progress-seg"));
 eq("stats card first", $("#habits-view").firstElementChild.id, "habit-progress");
 const saved = $$("#habit-stats .stat-tile").find((t) => $(".stat-label", t).textContent === "Saved");
 eq("Saved tile = all-time Zyn", $(".stat-value", saved).textContent,
-  app().formatMoney(app().zynSavings({ from: null, to: today }, today, app().pouchesByDate(), null).dollars));
+  app().formatMoney(app().zynSavings({ from: null, to: today }, today, app().trackedNow(), null).dollars));
+
+// Zyn counts tracked days only (v40), with a one-time note about the drop.
+const gappy = { ...seed, "coach-taper-start": day(-10), "coach-tracked-from": today,
+  "coach-habit-log": [1, 2, 3, 4].map((n) => ({ id: `p${n}`, type: "pouch", date: day(-5), at: n })) };
+const NOTE = "Days you didn't track no longer count as zero.";
+await reload(gappy);
+click("#savings-chip");
+clickText("All time", $("#savings-sheet-range"));
+const zynLine = () => $('#savings-sheet .savings-row[data-cat="zyn"] .savings-row-line').textContent;
+eq("only the logged day counts", zynLine(), "4 pouches avoided · $5.50 a can");
+check("the note says why", ($("#savings-sheet .zyn-note") || { textContent: "" }).textContent.includes(NOTE));
+check("and it's on Habits", ($("#habit-progress .zyn-note") || { textContent: "" }).textContent.includes(NOTE));
+clickText("Got it", $("#savings-sheet .zyn-note"));
+eq("Got it hides it everywhere", $$(".zyn-note").length, 0);
+await reload({ ...gappy, "coach-zyn-note": "1" });
+eq("it stays hidden", $$(".zyn-note").length, 0);
+await reload({ ...gappy, "coach-taper-start": day(-5), "coach-pouch-totals": { [day(-1)]: 0, [day(-2)]: 0, [day(-3)]: 0, [day(-4)]: 0 } });
+click("#savings-chip");
+clickText("All time", $("#savings-sheet-range"));
+eq("confirmed zeros count", zynLine(), "36 pouches avoided · $5.50 a can");
+eq("nothing dropped, no note", $$(".zyn-note").length, 0);
+// Final screenshot: the note in the drawer.
+await reload(gappy);
+click("#savings-chip");

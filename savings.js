@@ -57,7 +57,7 @@ function savingsData(todayStr) {
   const days = foodDays();
   return {
     log: foodLog(), days, library: foodLibrary(), meals: foodMeals(), costs: foodMealCosts(),
-    pouches: pouchesByDate(), taperStart: localStorage.getItem(TAPER_START_KEY),
+    pouches: trackedNow(), taperStart: localStorage.getItem(TAPER_START_KEY),
     savingsStart: savingsStartDate(localStorage.getItem(SAVINGS_START_KEY), days, todayStr),
     energyStart: localStorage.getItem(SAVINGS_ENERGY_START_KEY), today: todayStr,
   };
@@ -77,7 +77,7 @@ function savingsChip() {
 
 function savingsNote(todayStr) {
   const start = savingsData(todayStr).savingsStart;
-  return `Zyn counts every day since your taper started. Drinks, meals out and energy drinks count only days you closed the food log, from ${formatDate(start)}.`;
+  return `Zyn counts the days you confirmed since your taper started. Drinks, meals out and energy drinks count only days you closed the food log, from ${formatDate(start)}.`;
 }
 
 function renderRangeSeg(wrap, current, onPick) {
@@ -106,6 +106,8 @@ function renderBreakdown(wrap, kind) {
     text.append(el("div", "savings-row-name", label), el("div", "savings-row-line", lines[key]));
     row.append(text, el("div", "savings-row-num", formatMoney(r[key])));
     wrap.appendChild(row);
+    const note = key === "zyn" ? zynNote() : null;
+    if (note) wrap.appendChild(note);
   }
 }
 

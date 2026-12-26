@@ -76,13 +76,16 @@ function mealKey(entry) {
   return entry.mealGroup || entry.id;
 }
 
-/* Zyn: every day from the taper start, clamped at 0 per day. */
+/* Zyn: tracked days from the taper start, clamped at 0 per day.
+   `pouches` holds only those days (see taper-core.js); a day that isn't
+   in it says nothing, so it adds neither savings nor pouches. */
 function zynSavings(range, taperStart, pouches, settings) {
   const s = savingsSettings(settings);
-  const out = { days: 0, baseline: 0, actual: 0, avoided: 0, dollars: 0 };
+  const out = { days: 0, baseline: 0, actual: 0, avoided: 0, dollars: 0, started: Boolean(taperStart) && taperStart <= range.to };
   if (!taperStart) return out;
   for (let d = laterDate(range.from, taperStart); d <= range.to; d = shiftDate(d, 1)) {
-    const used = pouches[d] || 0;
+    const used = pouches[d];
+    if (used === undefined) continue;
     out.days++;
     out.baseline += s.zyn.perDay;
     out.actual += used;
@@ -226,7 +229,8 @@ function savingsLines(result, settings) {
   const energyLeft = energy.baseline - energy.actual;
   const coffees = energy.coffees ? ` · ${countOf(energy.coffees, "coffee", "coffees")} ${priceText(Math.round(energy.coffeeCost * 100) / 100)}` : "";
   return {
-    zyn: zyn.days ? `${countOf(zyn.avoided, "pouch", "pouches")} avoided · ${priceText(s.zyn.canPrice)} a can` : "Starts with your taper",
+    zyn: zyn.days ? `${countOf(zyn.avoided, "pouch", "pouches")} avoided · ${priceText(s.zyn.canPrice)} a can`
+      : zyn.started ? "No confirmed days yet" : "Starts with your taper",
     alcohol: !alcohol.days ? none : drinksLeft >= 0
       ? `${countOf(drinksLeft, "drink", "drinks")} avoided × ${priceText(s.alcohol.price)}`
       : `${countOf(-drinksLeft, "drink", "drinks")} over baseline × ${priceText(s.alcohol.price)}`,

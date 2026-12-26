@@ -51,7 +51,10 @@ run(() => {
   near("Zyn ignores closed days and the savings start", savingsFor({ from: null, to: "2026-11-03" }, base({ taperStart: "2026-11-02", pouches: { "2026-11-02": 6, "2026-11-03": 10 }, savingsStart: "2026-11-05", today: "2026-11-03" }), null).zyn, 2 / 15 * 5.5, 1e-9);
   eq("no taper: 0", zynSavings(ALL, null, {}, null).dollars, 0);
   eq("taper in the future: 0", zynSavings({ from: null, to: "2026-11-03" }, "2026-11-09", {}, null).days, 0);
-  eq("range start trims Zyn", zynSavings({ from: "2026-11-03", to: "2026-11-03" }, "2026-11-02", {}, null).avoided, 8);
+  eq("range start trims Zyn", zynSavings({ from: "2026-11-03", to: "2026-11-03" }, "2026-11-02", { "2026-11-03": 0 }, null).avoided, 8);
+  const gaps = zynSavings({ from: null, to: "2026-11-06" }, "2026-11-02", { "2026-11-02": 6, "2026-11-04": 0 }, null);
+  eq("untracked days are left out", [gaps.days, gaps.baseline, gaps.avoided, gaps.started], [2, 16, 10, true]);
+  eq("line: started, nothing tracked", savingsLines(savingsFor({ from: null, to: "2026-11-08" }, base({ taperStart: "2026-11-02" }), null), null).zyn, "No confirmed days yet");
 
   // ---- alcohol + closed-day gating ----
   const drinks = base({ days: closed("2026-11-02", "2026-11-09"), log: [beer("2026-11-02", 2), beer("2026-11-02", 1), beer("2026-11-03", 4), beer("2026-11-09", 5)] });

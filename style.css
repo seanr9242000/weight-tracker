@@ -1411,6 +1411,23 @@ button[type="submit"]:active,
   color: var(--text-2);
 }
 
+.zyn-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 0;
+  font-size: 14px;
+  line-height: 1.35;
+  color: var(--text-2);
+}
+
+.zyn-note .link-btn {
+  flex: none;
+  width: auto;
+  margin: 0;
+}
+
 .savings-row {
   display: flex;
   align-items: center;

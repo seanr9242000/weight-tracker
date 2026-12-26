@@ -8,6 +8,10 @@ const OVERRIDES_KEY = "coach-overrides";
 const HABIT_LOG_KEY = "coach-habit-log";
 const TAPER_START_KEY = "coach-taper-start";
 const DOCTOR_NOTE_KEY = "coach-doctor-note-dismissed";
+const TAPER_STEPS_KEY = "coach-taper-steps";
+const POUCH_TOTALS_KEY = "coach-pouch-totals";
+const TRACKED_FROM_KEY = "coach-tracked-from";
+const ZYN_NOTE_KEY = "coach-zyn-note";
 const LOOP_START_KEY = "coach-loop-start";
 const SEASON_KEY = "coach-season";
 const SEASON_PAST_KEY = "coach-season-past";
@@ -36,6 +40,16 @@ if (!localStorage.getItem(LOOP_START_KEY)) {
   localStorage.setItem(LOOP_START_KEY, todayLocalDateString());
 }
 if (loadJSON(SEASON_KEY, null) === null) saveJSON(SEASON_KEY, SEASON_SEED);
+
+/* v40: the taper starts over on 2027-01-04, and from the day this first
+   runs only confirmed days count as tracked. After that Monday there's
+   no guessing which step he's on, so the app asks (taperNeedsStart).
+   TAPER_START_KEY keeps its old date, because savings count from it. */
+if (!localStorage.getItem(TRACKED_FROM_KEY)) localStorage.setItem(TRACKED_FROM_KEY, todayLocalDateString());
+if (!localStorage.getItem(TAPER_START_KEY)) localStorage.setItem(TAPER_START_KEY, TAPER_PLAN_START);
+if (loadJSON(TAPER_STEPS_KEY, null) === null && todayLocalDateString() <= TAPER_PLAN_START) {
+  saveJSON(TAPER_STEPS_KEY, [{ from: TAPER_PLAN_START, ...TAPER_STEPS[0] }]);
+}
 
 function loadJSON(key, fallback) {
   try {
@@ -127,6 +141,31 @@ function pouchesByDate() {
     if (log.type === "pouch") counts[log.date] = (counts[log.date] || 0) + 1;
   }
   return counts;
+}
+
+/* Finished days whose pouch count can be trusted (taper-core.js). */
+function trackedNow() {
+  return trackedPouches(pouchesByDate(), loadJSON(POUCH_TOTALS_KEY, {}), localStorage.getItem(TRACKED_FROM_KEY), todayLocalDateString());
+}
+
+/* Why the Zyn savings went down with v40, until he taps "Got it". null
+   when no day stopped counting. */
+function zynNote() {
+  if (localStorage.getItem(ZYN_NOTE_KEY) === "1") return null;
+  const tracked = trackedNow();
+  let d = localStorage.getItem(TAPER_START_KEY);
+  const until = localStorage.getItem(TRACKED_FROM_KEY);
+  while (d < until && tracked[d] !== undefined) d = shiftDate(d, 1);
+  if (d >= until) return null;
+  const note = el("div", "zyn-note");
+  const ok = el("button", "link-btn", "Got it");
+  ok.type = "button";
+  ok.addEventListener("click", () => {
+    localStorage.setItem(ZYN_NOTE_KEY, "1");
+    for (const n of document.querySelectorAll(".zyn-note")) n.remove();
+  });
+  note.append(el("span", "", "Days you didn't track no longer count as zero."), ok);
+  return note;
 }
 
 /* ---- Today tab ---- */
@@ -752,7 +791,7 @@ function renderHabits() {
 
   const streak = nicotineFreeStreak(start, counts, today);
   // Same baseline and can price as the Savings view (savings-core).
-  const zyn = zynSavings({ from: null, to: today }, start, counts, loadJSON(SAVINGS_SETTINGS_KEY, null));
+  const zyn = zynSavings({ from: null, to: today }, start, trackedNow(), loadJSON(SAVINGS_SETTINGS_KEY, null));
   const resisted = logs.filter((l) => l.type === "craving" && l.resisted).length;
   const grid = document.getElementById("habit-stats");
   grid.innerHTML = "";
@@ -767,6 +806,10 @@ function renderHabits() {
     t.appendChild(el("div", "stat-label", tile.label));
     grid.appendChild(t);
   }
+
+  for (const n of document.querySelectorAll("#habit-progress .zyn-note")) n.remove();
+  const note = zynNote();
+  if (note) grid.before(note);
 
   const week = document.getElementById("pouch-week");
   week.innerHTML = "";

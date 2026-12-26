@@ -254,3 +254,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | Time | Change | Elapsed |
 |-------|------------------------------------------------------------|---------|
 | 13:12 | Plan for batch 2 step 2; v39 phone check noted (f84c2a4) | — |
+| 13:13 | Taper core: steps he chooses, tracked days, best week; v40 (8a68cbe) | 1 min |
