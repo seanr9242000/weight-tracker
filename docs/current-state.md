@@ -28,9 +28,9 @@ Details: `README.md`.
 
 ## Branch and version
 
-- Shipped: **v41** (batch 2 step 3, weight from the scale), on `main` and `origin/main` since
-  2026-12-26. All of feedback batch 1 except step E is shipped too.
-  The `scale-weight` function and its migration are deployed too.
+- Shipped: **v42** (batch 2 step 4, weekly sessions and the ankle), on
+  `main` and `origin/main` since 2026-12-26. All of feedback batch 1
+  except step E is shipped too. No server changes in v42.
 
 ## In progress
 
@@ -40,10 +40,11 @@ Details: `README.md`.
 
 ## Next
 
-- **Batch 2 step 4**, weekly sessions and the ankle (v42), is built,
-  reviewed and tested on branch `batch2-step4`. Left: push, merge to
-  `main`, check the live files, then Sean's phone check. Plan:
-  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-4.md`.
+- **Sean checks v42 on their phone**: the Train today button and week
+  count, a 10-minute session, the timer with the phone locked, the
+  full-body card, the ankle question that evening and the next morning,
+  and a 5:45 PM ping on a planned day. Then batch 2 step 5 (spec's
+  "Step 5").
 - Sean checked v41 on their phone on 2026-12-26: a real weigh-in arrived
   with body fat, and the finished Shortcut has since run by itself. Still
   to see for real: the first-pouch time from January 4, the taper row in the January 10 weekly check, and v39's morning ping.
