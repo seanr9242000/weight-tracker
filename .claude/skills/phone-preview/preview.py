@@ -53,6 +53,13 @@ ERROR_CAPTURE = (
     "addEventListener('error',e=>__previewErrors.push(e.message+' @ '+(e.filename||'').split('/').pop()+':'+e.lineno));"
     "addEventListener('unhandledrejection',e=>__previewErrors.push('unhandled rejection: '+e.reason));"
     "</script>"
+    # Never let a preview or test reach the real Supabase project: it would
+    # sign in and write rows there. Runs before supabase-js can grab fetch.
+    "<script>window.__blockedCalls=0;(()=>{const real=window.fetch;"
+    "window.fetch=function(input,init){"
+    "const host=new URL(typeof input==='string'?input:input.url||String(input),document.baseURI).hostname;"
+    "if(/(^|\\.)supabase\\.co$/.test(host)){window.__blockedCalls++;return Promise.reject(new TypeError('blocked in tests'));}"
+    "return real.call(window,input,init);};})();</script>"
 )
 
 FRAME_PAGE = """<!DOCTYPE html><html><body style="margin:0;background:#777">

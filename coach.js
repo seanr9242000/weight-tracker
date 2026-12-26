@@ -18,6 +18,8 @@ const WEEKS_KEY = "coach-weeks";
 const GROWTH_KEY = "coach-growth";
 const VISITS_KEY = "coach-visits";
 const MORE_OPEN_KEY = "ui-more-open";
+const SESSIONS_KEY = "coach-sessions";
+const SESSIONS_START_KEY = "coach-sessions-start";
 const INJURY_KEY = "coach-injury";
 const INJURY_PAST_KEY = "coach-injury-past";
 
@@ -37,6 +39,15 @@ if (localStorage.getItem(INJURY_KEY) === null) {
 if (!localStorage.getItem(LOOP_START_KEY)) {
   saveJSON(INJURY_KEY, settleAnkle(loadInjury()));
   localStorage.setItem(LOOP_START_KEY, todayLocalDateString());
+}
+/* v42: from the day this first runs, a planned day is "Train today"
+   instead of a lift. A day whose lift is already checked, moved or
+   removed keeps it, and the change starts tomorrow. */
+if (!localStorage.getItem(SESSIONS_START_KEY)) {
+  const now = todayLocalDateString();
+  const o = loadJSON(OVERRIDES_KEY, {})[now] || {};
+  const touched = loadJSON(CHECKINS_KEY, {})[`${now}|lift`] || (o.moved || {}).lift || (o.removed || []).includes("lift");
+  localStorage.setItem(SESSIONS_START_KEY, touched ? shiftDate(now, 1) : now);
 }
 if (loadJSON(SEASON_KEY, null) === null) saveJSON(SEASON_KEY, SEASON_SEED);
 
@@ -81,6 +92,7 @@ function loadLoop() {
     pastSeasons: loadJSON(SEASON_PAST_KEY, []),
     weeks: loadJSON(WEEKS_KEY, {}),
     overrides: loadJSON(OVERRIDES_KEY, {}),
+    sessionsFrom: localStorage.getItem(SESSIONS_START_KEY),
     taper: taperSteps(),
   };
 }
@@ -93,6 +105,25 @@ function taperSteps() {
 /* First opened after the taper's start date: he says where he is. */
 function taperNeedsStart() {
   return taperSteps().length === 0;
+}
+
+/* Everything that can count as a session, in train-core.js's shape.
+   "lift-sessions" is LIFT_SESSIONS_KEY in lift.js, which loads later. */
+function loadTraining() {
+  return {
+    checkins: loadJSON(CHECKINS_KEY, {}),
+    workouts: loadJSON("lift-sessions", []),
+    runs: loadRuns(),
+    sessions: loadJSON(SESSIONS_KEY, []),
+  };
+}
+
+/* The kind of day for water and snacks: what's planned, or anything he
+   did on a day with nothing planned. */
+function dayTypeFor(dateStr, items) {
+  const type = dayType(items);
+  if (type !== "rest" || dateStr > todayLocalDateString()) return type;
+  return trainedKinds(dateStr, loadTraining()).length ? "lift" : "rest";
 }
 
 /* What Sean added to his minimum, and when he last answered an offer. */
@@ -121,7 +152,7 @@ function scheduleFor(dateStr) {
   }
   const food = loadJSON("food-settings", null) || {};
   const weight = typeof latestWeight === "function" ? latestWeight() : null;
-  const goal = waterGoal(food, weight, dayType(items));
+  const goal = waterGoal(food, weight, dayTypeFor(dateStr, items));
   return withWaterChecks(items, food.water, goal, overrides[dateStr]);
 }
 
@@ -250,6 +281,15 @@ function syncWeighInFromEntries(dateStr) {
   }
 }
 
+/* Anything he trained checks off the day's "Train today", which also
+   stops its ping; removing it opens the item again. */
+function syncTrainItem(dateStr, items) {
+  const checkin = loadJSON(CHECKINS_KEY, {})[`${dateStr}|train`];
+  const trained = items.some((i) => i.id === "train") && trainedKinds(dateStr, loadTraining()).length > 0;
+  if (trained && !checkin) setCheckin(dateStr, "train", { status: "done", at: Date.now(), auto: true });
+  else if (!trained && checkin && checkin.auto) setCheckin(dateStr, "train", null);
+}
+
 /* The latest date with anything logged, for the first v39 run. */
 function lastActiveDate(checkins) {
   const dates = Object.keys(checkins).map((k) => k.split("|")[0]);
@@ -269,13 +309,11 @@ function renderTodaySummary(dateStr, items, checkins) {
   document.getElementById("today-date").textContent = new Date().toLocaleDateString(undefined, {
     weekday: "long", month: "long", day: "numeric",
   });
-  const type = typeof dayType === "function" ? dayType(items) : null;
+  const type = dayTypeFor(dateStr, items);
   const pill = document.getElementById("day-pill");
-  pill.hidden = !type;
-  if (type) {
-    pill.textContent = { game: "Game day", lift: "Lift day", rest: "Rest day" }[type];
-    pill.className = `day-pill ${type === "rest" ? "area-sleep-pill" : "area-train"}`;
-  }
+  pill.hidden = false;
+  pill.textContent = { game: "Game day", lift: "Training day", rest: "Rest day" }[type];
+  pill.className = `day-pill ${type === "rest" ? "area-sleep-pill" : "area-train"}`;
 
   const stats = document.getElementById("today-stats");
   stats.innerHTML = "";
@@ -313,6 +351,8 @@ function renderMinimum(dateStr, checkins) {
 function renderShownUp(dateStr, checkins) {
   const { total, thisWeek, best, run } = shownUpStats(checkins, weightDates(), dateStr);
   document.getElementById("week-line").textContent = `This week: ${thisWeek} of 7${best ? ` · best ${best}` : ""}`;
+  const { count: sessions, word } = weekSessions(dateStr, loadTraining());
+  document.getElementById("session-line").textContent = `${sessions} ${sessions === 1 ? "session" : "sessions"}${word ? ` · ${word}` : " this week"}`;
   document.getElementById("total-line").textContent = total ? `${total} ${total === 1 ? "day" : "days"} shown up` : "Today can be day one.";
   const grid = document.getElementById("bests-stats");
   grid.innerHTML = "";
@@ -366,10 +406,21 @@ function renderChecklistItem(dateStr, item, checkin, now) {
     return li;
   }
 
+  const isTrain = item.id === "train" && typeof openTrainSheet === "function";
+  if (isTrain) {
+    const next = TRAIN_NAMES[trainChoices(dateStr)[0]];
+    item = checkin
+      ? { ...item, title: `Trained: ${trainedKinds(dateStr, loadTraining()).map((k) => TRAIN_NAMES[k]).join(", ")}` }
+      : { ...item, note: `Suggested: ${next}. ${item.note}` };
+  }
   const box = el("button", "check-box");
   box.type = "button";
-  box.setAttribute("aria-label", checkin ? `Undo ${item.title}` : `Mark ${item.title} done`);
+  box.setAttribute("aria-label", isTrain ? item.title : checkin ? `Undo ${item.title}` : `Mark ${item.title} done`);
   box.addEventListener("click", () => {
+    if (isTrain) {
+      openTrainSheet();
+      return;
+    }
     if (item.id === "close-food-log" && typeof closeFoodLog === "function") {
       closeFoodLog(dateStr, !checkin);
     } else if (checkin) {
@@ -463,6 +514,11 @@ function renderChecklistItem(dateStr, item, checkin, now) {
     open.type = "button";
     open.addEventListener("click", openWaitingCheck);
     li.appendChild(open);
+  } else if (!checkin && isTrain) {
+    const choose = el("button", "pill-btn dark", "Choose");
+    choose.type = "button";
+    choose.addEventListener("click", openTrainSheet);
+    li.appendChild(choose);
   } else if (!checkin && item.id !== "wake") {
     const skip = el("button", "pill-btn", "Skip");
     skip.type = "button";
@@ -624,9 +680,9 @@ function renderGrowthOffer(dateStr, items, checkins) {
   box.appendChild(row);
 }
 
-/* Today's three lists: the minimum, today's plan (games, lifts, the
+/* Today's three lists: the minimum, today's plan (games, training, the
    injury recheck and the weekly check), and the rest under More. */
-const PLAN_IDS = ["game", "lift", "injury-recheck", "plan-week"];
+const PLAN_IDS = ["game", "train", "lift", "injury-recheck", "plan-week"];
 
 function minimumItems(items) {
   const ids = [...MINIMUM_IDS, ...loadGrowth().items.map((g) => growthItemId(g.id, items))];
@@ -637,11 +693,19 @@ function planItems(items) {
   return items.filter((item) => PLAN_IDS.includes(item.id));
 }
 
+/* Once he has trained, the item says what he did. A game or a lift has
+   its own row, so with only those it goes away. */
+function showTrainItem(dateStr) {
+  const kinds = trainedKinds(dateStr, loadTraining());
+  return !kinds.length || kinds.some((kind) => kind !== "game" && kind !== "lift");
+}
+
 function renderToday() {
   const dateStr = todayLocalDateString();
   syncWeighInFromEntries(dateStr);
-  const checkins = loadJSON(CHECKINS_KEY, {});
   const items = scheduleFor(dateStr);
+  syncTrainItem(dateStr, items);
+  const checkins = loadJSON(CHECKINS_KEY, {});
   const now = minutesNow();
   const moreOpen = moreIsOpen(dateStr);
   if (!moreOpen) editingDay = false; // its Done button is inside More
@@ -660,8 +724,9 @@ function renderToday() {
     }
   };
   const minimum = minimumItems(items);
-  const plan = planItems(items);
-  const rest = items.filter((item) => !minimum.includes(item) && !plan.includes(item));
+  const planned = planItems(items);
+  const rest = items.filter((item) => !minimum.includes(item) && !planned.includes(item));
+  const plan = planned.filter((item) => item.id !== "train" || editingDay || showTrainItem(dateStr));
   fillList("min-list", minimum);
   fillList("plan-list", plan);
   fillList("checklist", rest);
@@ -684,7 +749,7 @@ function renderToday() {
   document.getElementById("edit-day-tools").hidden = !editingDay;
   const has = (id) => items.some((item) => item.id === id);
   document.getElementById("add-game-btn").hidden = has("game") || Boolean(injuryOn(loadInjuries(), dateStr));
-  document.getElementById("add-lift-btn").hidden = has("lift");
+  document.getElementById("add-train-btn").hidden = has("train") || has("lift");
 
   // reminders.js loads after this file; it skips the sync if nothing changed.
   if (typeof schedulePingSync === "function") schedulePingSync();
@@ -695,7 +760,7 @@ document.getElementById("more-toggle").addEventListener("click", () => {
   renderToday();
 });
 
-/* Edit day's "+ Game" and "+ Lift". Undoing a removal is enough when the
+/* Edit day's "+ Game" and "+ Training". Undoing a removal is enough when the
    season or the weekly check already has one that day. */
 function addPlanItem(item) {
   const dateStr = todayLocalDateString();
@@ -706,12 +771,14 @@ function addPlanItem(item) {
   renderToday();
 }
 
-document.getElementById("add-game-btn").addEventListener("click", () => {
+function addTodaysGame() {
   addPlanItem({ id: "game", time: tipoffFor(loadLoop(), todayLocalDateString()), title: "League game", kind: "game" });
-});
+}
 
-document.getElementById("add-lift-btn").addEventListener("click", () => {
-  addPlanItem({ id: "lift", time: LOOP_LIFT_TIMES[new Date().getDay()], title: "Lift — 45 min", kind: "train" });
+document.getElementById("add-game-btn").addEventListener("click", addTodaysGame);
+
+document.getElementById("add-train-btn").addEventListener("click", () => {
+  addPlanItem({ ...TRAIN_ITEM, time: TRAIN_TIMES[new Date().getDay()] });
 });
 
 document.getElementById("edit-day-btn").addEventListener("click", () => {
@@ -750,6 +817,7 @@ function openChecklistItem(id) {
   if (item && hasMealPanel(item)) mealOpenFor = id;
   if (item && hasWaterPanel(item)) waterOpenFor = id;
   if (item && hasRecheckPanel(item)) recheckOpenFor = id;
+  if (id === "train" && typeof openTrainSheet === "function") openTrainSheet();
   if (item && !minimumItems(items).includes(item) && !planItems([item]).length) setMoreOpen(true);
   renderToday();
   const li = document.querySelector(`.checklist li[data-item-id="${CSS.escape(id)}"]`);

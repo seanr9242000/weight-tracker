@@ -15,7 +15,8 @@ eq("seeded", seeded && [seeded.part, seeded.start, seeded.until], ["ankle", "202
 const wd = new Date(`${today}T12:00`).getDay();
 const planned = {};
 for (const d of [today, day(1)]) (planned[app().weekDates(d)[0]] ||= { games: {}, tipoffs: {}, train: [], confirmed: {} }).train.push(d);
-const loop = { "coach-loop-start": day(-3), "coach-weeks": planned,
+// Sessions start later, so these planned days are still lifts (v41).
+const loop = { "coach-loop-start": day(-3), "coach-sessions-start": day(20), "coach-weeks": planned,
   "coach-season": { start: day(-3), weeks: 8, gameDays: [wd], playoffsUntil: null } };
 await reload({ "coach-started-at": "0", ...loop, "coach-injury": ankle(day(-3), day(10)) });
 check("no games while injured", !item("League game") && !item("Pre-game prep: shot routine + reset cue"));

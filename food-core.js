@@ -228,10 +228,11 @@ function waterTotal(log, dateStr) {
 
 /* ---- Snack ideas ---- */
 
-/* What kind of day the schedule says it is, for snack advice. */
+/* What kind of day the schedule says it is, for water and snack advice.
+   Any planned training counts as a lift day. */
 function dayType(items) {
   if (items.some((i) => i.id === "game")) return "game";
-  if (items.some((i) => i.id === "lift")) return "lift";
+  if (items.some((i) => i.id === "lift" || i.id === "train")) return "lift";
   return "rest";
 }
 

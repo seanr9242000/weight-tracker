@@ -42,7 +42,11 @@ function liftStartButton(dateStr) {
   return actionBtn(loadActive() ? "Resume workout" : `Start workout · ${liftDayName(day)}`, () => startWorkout(dateStr), "pill-btn dark lift-start-btn");
 }
 
-function startWorkout(dateStr) {
+function nextLiftDay(dateStr) {
+  return liftDayFor(currentPlan(), dateStr, loadSessions());
+}
+
+function startWorkout(dateStr, { short = false } = {}) {
   if (!loadActive()) {
     const plan = currentPlan();
     const day = liftDayFor(plan, dateStr, loadSessions());
@@ -50,7 +54,7 @@ function startWorkout(dateStr) {
       showToast(`${liftDayName(day)} has no exercises. Add some in Edit plan.`);
       return;
     }
-    saveActive(newWorkout(plan, day, dateStr, loadSessions(), Date.now()));
+    saveActive(newWorkout(plan, day, dateStr, loadSessions(), Date.now(), short));
   }
   openWorkout();
 }
@@ -334,7 +338,7 @@ workoutEl.addEventListener("click", unlockAudio);
 workoutDaySelect.addEventListener("change", () => {
   const a = loadActive();
   if (!a || a.exercises.some((e) => e.log.some((s) => s.done))) return;
-  saveActive({ ...newWorkout(currentPlan(), workoutDaySelect.value, a.date, loadSessions(), a.start), id: a.id });
+  saveActive({ ...newWorkout(currentPlan(), workoutDaySelect.value, a.date, loadSessions(), a.start, a.short), id: a.id });
   swapOpenFor = null;
   renderWorkout();
 });
@@ -357,6 +361,21 @@ function renderFinish() {
   workoutFinish.hidden = false;
 }
 
+/* Checks off that day's Lift item, adding one at the time it started if
+   the day has none, so it can be rated. Only today's opens the "how did
+   it go?" card. */
+function markLiftDone(dateStr, startedAt) {
+  if (!scheduleFor(dateStr).some((it) => it.id === "lift")) {
+    updateOverride(dateStr, (o) => {
+      o.removed = o.removed.filter((id) => id !== "lift");
+      o.added = o.added.filter((it) => it.id !== "lift");
+      o.added.push({ id: "lift", time: timeInputValue(startedAt), title: "Lift — 45 min", kind: "train" });
+    });
+  }
+  setCheckin(dateStr, "lift", { status: "done", at: Date.now() });
+  if (dateStr === todayLocalDateString()) feelOpenFor = "lift";
+}
+
 function finishActive() {
   const a = loadActive();
   if (!a) return;
@@ -365,21 +384,8 @@ function finishActive() {
   const sets = session.exercises.reduce((n, e) => n + e.sets.length, 0);
   saveJSON(LIFT_SESSIONS_KEY, [...loadSessions(), session]);
   closeWorkout();
-  /* A make-up workout (Monday's done on Tuesday, or a lift removed with
-     Edit day) puts a Lift item on its day at the time it started, so it
-     still gets checked off and asked about. */
-  if (!scheduleFor(a.date).some((it) => it.id === "lift")) {
-    updateOverride(a.date, (o) => {
-      o.removed = o.removed.filter((id) => id !== "lift");
-      o.added = o.added.filter((it) => it.id !== "lift");
-      o.added.push({ id: "lift", time: timeInputValue(a.start), title: "Lift — 45 min", kind: "train" });
-    });
-  }
-  /* The lift on the workout's own day gets checked off (a workout left
-     open past midnight counts for the day it started). Only today's
-     opens the "how did it go?" card. */
-  setCheckin(a.date, "lift", { status: "done", at: Date.now() });
-  if (a.date === todayLocalDateString()) feelOpenFor = "lift";
+  // A workout left open past midnight counts for the day it started.
+  markLiftDone(a.date, a.start);
   activateTab("today-panel");
   renderToday();
   showToast(`Workout saved · ${sets} ${sets === 1 ? "set" : "sets"}`);
@@ -403,12 +409,12 @@ function nextLiftLine(plan, sessions) {
   const checkins = loadJSON(CHECKINS_KEY, {});
   for (let i = 0; i < 8; i++) {
     const d = shiftDate(today, i);
-    const lift = scheduleFor(d).find((it) => it.id === "lift");
-    if (!lift || (i === 0 && checkins[`${d}|lift`])) continue;
+    const lift = scheduleFor(d).find((it) => it.id === "lift" || it.id === "train");
+    if (!lift || (i === 0 && checkins[`${d}|${lift.id}`])) continue;
     const when = i === 0 ? "Today" : parseLocalDate(d).toLocaleDateString(undefined, { weekday: "short" });
     return `Next: ${liftDayName(liftDayFor(plan, d, sessions))} · ${when} ${formatTime12(lift.time)}`;
   }
-  return "No lift planned yet. Pick days in the weekly check.";
+  return "No training planned yet. Pick days in the weekly check.";
 }
 
 function renderLifts() {

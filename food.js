@@ -223,7 +223,7 @@ function renderMealPanel(dateStr, item) {
 /* Snack ideas with exact portions, picked for the kind of day it is
    (food-data SNACK_PLAN). One tap logs the idea into this slot. */
 function renderSnackIdeas(panel, dateStr, item) {
-  const type = dayType(scheduleFor(dateStr));
+  const type = dayTypeFor(dateStr, scheduleFor(dateStr));
   const tip = snackTip(SNACK_PLAN, item.id, type);
   const ideas = snackIdeasFor(foodIdeas(), SNACK_PLAN, item.id, type);
   if (!tip && !ideas.length) return;
@@ -511,7 +511,7 @@ function ringDetail(key, dateStr, d, detail) {
 /* ---- Water (Today fuel row) ---- */
 
 function waterGoalFor(dateStr) {
-  const type = dayType(scheduleFor(dateStr));
+  const type = dayTypeFor(dateStr, scheduleFor(dateStr));
   return waterGoal(foodSettings(), latestWeight(), type);
 }
 

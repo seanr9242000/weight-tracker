@@ -215,9 +215,9 @@ function renderReminders() {
   } else if (on && Notification.permission !== "granted") {
     setReminderStatus("Notifications were turned off in Settings. Allow them again, or turn reminders off here.");
   } else if (on) {
-    setReminderStatus("On. You'll get a nudge for the minimum, games, planned lifts and the weekly check. Each repeats once at most, and nothing goes out after 10:45 PM. Add more below.");
+    setReminderStatus("On. You'll get a nudge for the minimum, games, planned training and the weekly check. Each repeats once at most, and nothing goes out after 10:45 PM. Add more below.");
   } else {
-    setReminderStatus("Get a nudge for the day's minimum, games and planned lifts.");
+    setReminderStatus("Get a nudge for the day's minimum, games and planned training.");
   }
 }
 

@@ -1,4 +1,4 @@
-const CACHE_NAME = "weight-tracker-v41";
+const CACHE_NAME = "weight-tracker-v42";
 const ASSETS = [
   "./",
   "./index.html",
@@ -10,6 +10,7 @@ const ASSETS = [
   "./food-core.js",
   "./loop-core.js",
   "./taper-core.js",
+  "./train-core.js",
   "./lift-core.js",
   "./savings-core.js",
   "./scale-core.js",
@@ -21,6 +22,7 @@ const ASSETS = [
   "./injury.js",
   "./season.js",
   "./lift.js",
+  "./train.js",
   "./savings.js",
   "./updates.js",
   "./scale.js",

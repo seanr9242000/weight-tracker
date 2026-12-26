@@ -39,11 +39,12 @@ Details: `README.md`.
 
 ## Next
 
-- **Sean's phone check of v41**, with a real weigh-in: Task 5, step 7 in
-  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-3.md`. Then
-  **batch 2 step 4**, weekly sessions and the ankle (v42), in a new chat.
-- Sean checked v40 on their phone on 2026-12-26. Still to see for real:
-  the first-pouch time from January 4, the taper row in the January 10 weekly check, and v39's morning ping.
+- **Batch 2 step 4**, weekly sessions and the ankle (v42), on branch
+  `batch2-step4`. Plan:
+  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-4.md`.
+- Sean checked v41 on their phone on 2026-12-26: a real weigh-in arrived
+  with body fat, and the finished Shortcut has since run by itself. Still
+  to see for real: the first-pouch time from January 4, the taper row in the January 10 weekly check, and v39's morning ping.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,

@@ -194,12 +194,12 @@ const SNACK_IDEAS = [
 const SNACK_PLAN = {
   "snack-am": {
     game: { tip: "Steady energy for the day: protein + fiber.", ideas: ["idea-apple-npb", "idea-cheese-apple", "idea-oikos-berries"] },
-    lift: { tip: "Protein-forward — today's lift needs it.", ideas: ["idea-oikos-almonds", "idea-eggs-apple", "idea-cheese-almonds"] },
+    lift: { tip: "Protein-forward — today's training needs it.", ideas: ["idea-oikos-almonds", "idea-eggs-apple", "idea-cheese-almonds"] },
     rest: { tip: "Steady energy for the day: protein + fiber.", ideas: ["idea-apple-npb", "idea-cheese-apple", "idea-oikos-berries"] },
   },
   "snack-pm": {
     game: { tip: "Carbs now fuel tonight's game; keep it 3–4 hours before tip.", ideas: ["idea-pb-toast-natural", "idea-almonds-raisins", "idea-oikos-oats"] },
-    lift: { tip: "Pre-lift fuel, ~2½ hours out: carbs + protein.", ideas: ["idea-oikos-oats", "idea-tuna-apple", "idea-pb-toast-natural"] },
+    lift: { tip: "Pre-training fuel, ~2½ hours out: carbs + protein.", ideas: ["idea-oikos-oats", "idea-tuna-apple", "idea-pb-toast-natural"] },
     rest: { tip: "Rest day: fiber + protein, nothing heavy.", ideas: ["idea-carrots-hummus", "idea-apple-npb", "idea-oikos-berries"] },
   },
   "pregame-snack": {

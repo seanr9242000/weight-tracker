@@ -243,10 +243,12 @@ function workoutExercise(row, sessions, day) {
   return { ...row, skipped: false, log, suggestion, last };
 }
 
-function newWorkout(plan, day, dateStr, sessions, now) {
+/* `short` is the 10-minute version: the day's first 2 exercises, 2 sets each. */
+function newWorkout(plan, day, dateStr, sessions, now, short) {
+  const rows = short ? plan.days[day].slice(0, 2).map((r) => ({ ...r, sets: Math.min(2, r.sets) })) : plan.days[day];
   return {
-    id: `lift-${now}`, date: dateStr, day, start: now, restEndsAt: null,
-    exercises: plan.days[day].map((row) => workoutExercise(row, sessions, day)),
+    id: `lift-${now}`, date: dateStr, day, start: now, restEndsAt: null, ...(short ? { short: true } : {}),
+    exercises: rows.map((row) => workoutExercise(row, sessions, day)),
   };
 }
 
@@ -272,7 +274,7 @@ function finishWorkout(active, now) {
   const exercises = active.exercises
     .map((e) => ({ exId: e.exId, baseId: e.baseId, sets: e.log.filter((s) => s.done).map(({ w, reps, min }) => ({ w, reps, min })) }))
     .filter((e) => e.sets.length);
-  return { id: active.id, date: active.date, day: active.day, start: active.start, end: now, exercises };
+  return { id: active.id, date: active.date, day: active.day, start: active.start, end: now, ...(active.short ? { short: true } : {}), exercises };
 }
 
 /* Estimated 1-rep max (Epley); the tiny reps term breaks ties, so more

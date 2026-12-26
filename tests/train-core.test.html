@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../coach-core.js"></script>
+<script src="../food-core.js"></script>
+<script src="../loop-core.js"></script>
+<script src="../taper-core.js"></script>
+<script src="../train-core.js"></script>
+<script>
+run(() => {
+  const done = { status: "done", at: 1 };
+  const MON = "2027-01-04";
+  const [TUE, WED, THU, FRI, SAT, SUN] = [1, 2, 3, 4, 5, 6].map((n) => shiftDate(MON, n));
+  const data = (over) => ({ checkins: {}, workouts: [], runs: [], sessions: [], ...over });
+  const s = (date, kind, more) => ({ id: `${date}${kind}`, date, at: 1, kind, ...more });
+  const run_ = (date, durationSeconds, type = "run") => ({ date, type, durationSeconds });
+
+  // What counts.
+  eq("nothing", trainedKinds(MON, data()), []);
+  eq("game and lift", trainedKinds(TUE, data({ checkins: { [`${TUE}|game`]: done, [`${TUE}|lift`]: done } })), ["game", "lift"]);
+  eq("skipped ones don't count", trainedKinds(TUE, data({ checkins: { [`${TUE}|game`]: { status: "skipped" }, [`${TUE}|lift`]: { status: "skipped" } } })), []);
+  eq("a workout and its checked Lift are one", trainedKinds(MON, data({ checkins: { [`${MON}|lift`]: done }, workouts: [{ date: MON }] })), ["lift"]);
+  eq("two conditioning are one", trainedKinds(MON, data({ sessions: [s(MON, "conditioning"), s(MON, "conditioning", { short: true })] })), ["conditioning"]);
+  eq("599 s run", trainedKinds(MON, data({ runs: [run_(MON, 599)] })), []);
+  eq("600 s run", trainedKinds(MON, data({ runs: [run_(MON, 600)] })), ["conditioning"]);
+  eq("a long walk doesn't", trainedKinds(MON, data({ runs: [run_(MON, 2400, "walk")] })), []);
+  eq("play and pt", trainedKinds(MON, data({ sessions: [s(MON, "pt"), s(MON, "play")] })), ["play", "pt"]);
+
+  // The week.
+  const week = (n) => weekSessions(SUN, data({ sessions: [MON, TUE, WED, THU, FRI].slice(0, n).map((d) => s(d, "play")) }));
+  eq("words", [0, 1, 2, 3, 5].map((n) => [week(n).count, week(n).word]), [[0, ""], [1, ""], [2, "Good week"], [3, "Full week"], [5, "Full week"]]);
+  eq("Sunday is in the week before Monday", [weekSessions(SUN, data({ sessions: [s(SUN, "play")] })).count, weekSessions(shiftDate(SUN, 1), data({ sessions: [s(SUN, "play")] })).count], [1, 0]);
+  eq("two kinds on one day are two", weekSessions(MON, data({ sessions: [s(MON, "play"), s(MON, "pt")] })), { count: 2, word: "Good week", days: [{ date: MON, kinds: ["play", "pt"] }] });
+
+  // The suggestion.
+  const first = (dateStr, gameDates, over, injured) => suggestKinds({ dateStr, data: data(over), gameDates, injured })[0];
+  const lifted = (...ds) => ({ workouts: ds.map((date) => ({ date })) });
+  eq("one game: lift", first(MON, [TUE], {}), "lift");
+  eq("then conditioning", first(WED, [TUE], lifted(MON)), "conditioning");
+  eq("play already did that part", first(THU, [TUE], { ...lifted(MON), sessions: [s(WED, "play")] }), "lift");
+  eq("two games: lift", first(MON, [TUE, THU], {}), "lift");
+  eq("no games: lift, conditioning, lift", [first(MON, [], {}), first(WED, [], lifted(MON)), first(FRI, [], { ...lifted(MON), sessions: [s(WED, "conditioning")] })], ["lift", "conditioning", "lift"]);
+  eq("today's game comes first", first(TUE, [TUE], lifted(MON)), "game");
+  eq("done today is never first", first(MON, [], lifted(MON)) !== "lift", true);
+  eq("done today goes last", suggestKinds({ dateStr: MON, data: data(lifted(MON)), gameDates: [], injured: false }).at(-1), "lift");
+  eq("all kinds offered", suggestKinds({ dateStr: MON, data: data(), gameDates: [], injured: false }).sort(), ["conditioning", "game", "lift", "play"]);
+  eq("injured: safe kinds", suggestKinds({ dateStr: MON, data: data(), gameDates: [TUE], injured: true }), ["lift", "pt", "conditioning"]);
+  eq("injured, lifted: PT next", first(WED, [], lifted(MON), true), "pt");
+
+  // The planned day.
+  const loop = (over) => ({ start: "2026-12-21", season: SEASON_SEED, pastSeasons: [], weeks: { [MON]: { train: [WED, FRI, SAT] } }, ...over });
+  const ids = (d, l, injuries) => itemsForDate(d, {}, injuries || null, l).filter((i) => ["lift", "train", "post-lift"].includes(i.id)).map((i) => [i.id, i.time]);
+  eq("no start date: lift", ids(WED, loop()), [["lift", "17:45"], ["post-lift", "18:35"]]);
+  eq("before the start: lift", ids(WED, loop({ sessionsFrom: THU })), [["lift", "17:45"], ["post-lift", "18:35"]]);
+  eq("Friday: train at 5:45", ids(FRI, loop({ sessionsFrom: THU })), [["train", "17:45"], ["post-lift", "18:35"]]);
+  eq("Saturday: 10:30", ids(SAT, loop({ sessionsFrom: THU })), [["train", "10:30"], ["post-lift", "11:20"]]);
+  eq("unplanned day: neither", ids(THU, loop({ sessionsFrom: THU })), []);
+  eq("a train day eats like a lift day", dayType(itemsForDate(FRI, {}, null, loop({ sessionsFrom: THU }))), "lift");
+  eq("still there when injured", ids(FRI, loop({ sessionsFrom: THU }), { part: "ankle", start: MON, until: SUN }), [["train", "17:45"], ["post-lift", "18:35"]]);
+
+  // The interval timer.
+  const total = (phases) => phases.reduce((n, p) => n + p.sec, 0);
+  eq("full, 8 rounds", total(intervalPhases("full", 8)), 1200);
+  eq("short ones are 10 minutes", ["easy", "walk", "cardio", "ball"].map((t) => total(intervalPhases(t, 8))), [600, 600, 600, 600]);
+  const full = intervalPhases("full", 8);
+  const at = (sec) => { const a = intervalAt(full, sec); return [full[a.index].name, a.left, a.round, a.done]; };
+  eq("start", at(0), ["Warm-up", 300, 0, false]);
+  eq("warm-up's last second", at(299), ["Warm-up", 1, 0, false]);
+  eq("round 1", at(300), ["Hard", 30, 1, false]);
+  eq("easy part of round 1", at(330), ["Easy", 60, 1, false]);
+  eq("round 2", at(390.4), ["Hard", 30, 2, false]);
+  eq("last second", at(1199.5), ["Cool-down", 1, 8, false]);
+  eq("the end, and long after", [at(1200), at(99999)], [["Cool-down", 0, 8, true], ["Cool-down", 0, 8, true]]);
+  eq("before the start (clock changed)", at(-5), ["Warm-up", 300, 0, false]);
+  const cond = (date, more) => s(date, "conditioning", more);
+  const wk = (n) => shiftDate(MON, -7 * n);
+  eq("8 rounds to begin with", conditioningRounds([], MON), 8);
+  eq("one earlier week: 9", conditioningRounds([cond(wk(1))], MON), 9);
+  eq("twice in that week: still 9", conditioningRounds([cond(wk(1)), cond(shiftDate(wk(1), 6))], MON), 9);
+  eq("10 at most", conditioningRounds([1, 2, 3, 4].map((n) => cond(wk(n))), MON), 10);
+  eq("this week doesn't change this week", conditioningRounds([cond(MON)], MON), 8);
+  eq("short, easy and partial ones don't add a round", conditioningRounds([cond(wk(1), { short: true }), cond(wk(2), { easy: true }), cond(wk(3), { partial: true })], MON), 8);
+});
+</script></body></html>

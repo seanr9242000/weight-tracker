@@ -910,6 +910,87 @@ button[type="submit"]:active,
   font-variant-numeric: tabular-nums;
 }
 
+.week-train {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.train-row {
+  padding: 12px 0;
+  border-top: 1px solid var(--sep);
+}
+
+.train-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.train-row .chip-row {
+  margin: 10px 0 0;
+}
+
+.train-tag {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--area);
+  background: color-mix(in srgb, var(--area) 14%, transparent);
+}
+
+.train-tag.done {
+  color: var(--good);
+  background: color-mix(in srgb, var(--good) 14%, transparent);
+}
+
+.interval-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+
+.interval-round,
+.interval-next {
+  min-height: 22px;
+  font-size: 17px;
+  color: var(--text-2);
+}
+
+.interval-name {
+  font-size: 34px;
+  font-weight: 750;
+}
+
+.intervals[data-kind="hard"] .interval-name,
+.intervals[data-kind="hard"] .interval-time {
+  color: var(--train);
+}
+
+.interval-time {
+  font-size: 88px;
+  font-weight: 750;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
+
+.interval-tools {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+}
+
+.interval-tools .pill-btn {
+  padding: 12px 24px;
+  font-size: 17px;
+}
+
 .more-toggle {
   display: flex;
   align-items: center;

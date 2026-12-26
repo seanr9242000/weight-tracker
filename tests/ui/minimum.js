@@ -97,8 +97,8 @@ check("?item=wake leaves More closed", $("#more-body").hidden);
 await reload(noGame);
 click("#more-toggle");
 click("#edit-day-btn");
-clickText("+ Lift");
-check("+ Lift", titles("#plan-list").includes("Lift — 45 min"));
+clickText("+ Training");
+check("+ Training", titles("#plan-list").includes("Train today"));
 clickText("+ Game");
 check("+ Game", titles("#plan-list").includes("League game"));
 check("game brings its prep", Boolean(item("Pre-game prep: shot routine + reset cue")));
@@ -108,7 +108,7 @@ clickText("Remove", item("League game"));
 check("removed again", !item("League game"));
 clickText("+ Game");
 check("+ Game undoes a removal", Boolean(item("League game")));
-check("+ Game hides once there is one", $("#add-game-btn").hidden && $("#add-lift-btn").hidden);
+check("+ Game hides once there is one", $("#add-game-btn").hidden && $("#add-train-btn").hidden);
 click("#edit-day-btn");
 
 // Final screenshot: a normal morning with history behind it.

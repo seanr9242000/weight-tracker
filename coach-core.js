@@ -268,6 +268,9 @@ const LOOP_CHANGES = {
   "plan-week": { title: "Weekly check", kind: "check" },
 };
 const LOOP_LIFT_TIMES = ["10:30", "17:15", "17:45", "17:45", "17:45", "17:15", "10:30"]; // by getDay()
+/* From coach-sessions-start (v42) a planned day is any kind of training. */
+const TRAIN_TIMES = ["10:30", "17:45", "17:45", "17:45", "17:45", "17:45", "10:30"]; // by getDay()
+const TRAIN_ITEM = { id: "train", title: "Train today", kind: "train", note: "Any kind counts, and so does a 10-minute version." };
 const GAME_OFFSETS = { "pregame-snack": -90, "pregame-prep": -30, game: 0, postgame: 120 };
 
 /* Like addMinutes, but stays on the same day: a post-game snack after
@@ -299,7 +302,10 @@ function loopItems(dateStr, loop, override, injury) {
   }
   const week = (loop.weeks || {})[weekDates(dateStr)[0]];
   if (week && (week.train || []).includes(dateStr)) {
-    items.push(...lifts.filter((item) => item.id === "lift" || item.id === "post-lift"));
+    if (loop.sessionsFrom && dateStr >= loop.sessionsFrom) {
+      const time = TRAIN_TIMES[weekday];
+      items.push({ ...TRAIN_ITEM, time }, { ...lifts.find((item) => item.id === "post-lift"), time: addMinutes(time, 50) });
+    } else items.push(...lifts.filter((item) => item.id === "lift" || item.id === "post-lift"));
   }
   return items;
 }

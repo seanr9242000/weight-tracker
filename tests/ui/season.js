@@ -41,9 +41,10 @@ eq("game at 20:15", gameTime("2027-01-05"), "20:15");
 clickText("OK", row("tipoff:2027-01-07"));
 eq("OK confirms the default", week().tipoffs["2027-01-07"], "20:15");
 click('[data-date="2027-01-06"]', row("train"));
-eq("lift planned", app().scheduleFor("2027-01-06").some((i) => i.id === "lift"), true);
+eq("training planned", app().scheduleFor("2027-01-06").some((i) => i.id === "train"), true);
+check("the week's games shape the hint", $(".hint", row("train")).textContent.startsWith("2 games"), $(".hint", row("train"))?.textContent);
 click('[data-date="2027-01-06"]', row("train"));
-eq("tap again removes it", app().scheduleFor("2027-01-06").some((i) => i.id === "lift"), false);
+eq("tap again removes it", app().scheduleFor("2027-01-06").some((i) => i.id === "train"), false);
 click("#weekly-scrim");
 check("scrim closes it", $("#weekly-sheet").hidden);
 

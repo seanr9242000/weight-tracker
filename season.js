@@ -204,7 +204,12 @@ const WEEKLY_CONTROLS = {
       });
       chips.appendChild(chip);
     }
-    return chips;
+    const box = el("div");
+    const games = weekGameDates(weeklyMonday).length;
+    box.append(chips, el("p", "hint", games === 0 ? "Aim for 3 sessions, any mix. Two lifts and conditioning work well."
+      : games === 1 ? "One game: add a lift, and conditioning or play."
+      : games === 2 ? "2 games: add a lift." : `${games} games is a full week already.`));
+    return box;
   },
   zyn: (row, li, locked) => {
     const box = el("div", "chip-row");

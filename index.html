@@ -42,6 +42,7 @@
       </section>
 
       <button type="button" id="workout-bar" class="workout-bar" hidden></button>
+      <button type="button" id="interval-bar" class="workout-bar" hidden></button>
       <section class="card area-today" id="min-card">
         <h2>Today's minimum</h2>
         <p class="min-line" id="min-line" hidden></p>
@@ -55,6 +56,10 @@
       </section>
       <section class="card area-today" id="week-card">
         <div class="week-line" id="week-line"></div>
+        <div class="week-train">
+          <div class="total-line" id="session-line"></div>
+          <button type="button" id="train-btn" class="pill-btn dark">Train today</button>
+        </div>
         <div class="total-line" id="total-line"></div>
       </section>
       <button type="button" id="more-toggle" class="card more-toggle" aria-expanded="false" aria-controls="more-body">
@@ -81,7 +86,7 @@
           </form>
           <div class="add-plan">
             <button type="button" id="add-game-btn" class="pill-btn">+ Game</button>
-            <button type="button" id="add-lift-btn" class="pill-btn">+ Lift</button>
+            <button type="button" id="add-train-btn" class="pill-btn">+ Training</button>
           </div>
           <button type="button" id="reset-day-btn" class="link-btn">Reset today to the plan</button>
         </div>
@@ -293,7 +298,7 @@
             <div class="field-row"><label for="fs-height">Height cm</label><input id="fs-height" type="number" inputmode="decimal" step="0.1"></div>
             <div class="field-row"><label for="fs-activity">Activity ×</label><input id="fs-activity" type="number" inputmode="decimal" step="0.05"></div>
             <div class="field-row"><label for="fs-water-base">Water oz/day</label><input id="fs-water-base" type="number" inputmode="numeric" placeholder="½ bodyweight"></div>
-            <div class="field-row"><label for="fs-water-lift">+ oz lift days</label><input id="fs-water-lift" type="number" inputmode="numeric"></div>
+            <div class="field-row"><label for="fs-water-lift">+ oz training days</label><input id="fs-water-lift" type="number" inputmode="numeric"></div>
             <div class="field-row"><label for="fs-water-game">+ oz game days</label><input id="fs-water-game" type="number" inputmode="numeric"></div>
             <div class="field-row"><label for="fs-water-every">Water check every (min)</label><input id="fs-water-every" type="number" inputmode="numeric" min="30" max="480" placeholder="120"></div>
             <div class="field-row"><label for="fs-water-until">Last water check by</label><input id="fs-water-until" type="time"></div>
@@ -726,6 +731,34 @@
     <div class="workout-finish" id="workout-finish" hidden></div>
   </div>
 
+  <!-- Interval timer (train.js): full screen, no swipe-to-close. -->
+  <div id="intervals" class="workout-mode intervals" role="dialog" aria-label="Interval timer" hidden>
+    <header class="workout-head">
+      <button type="button" id="interval-min" class="pill-btn" aria-label="Minimize timer">–</button>
+      <button type="button" id="interval-stop" class="pill-btn danger">Stop</button>
+    </header>
+    <div class="interval-body">
+      <div class="interval-round" id="interval-round"></div>
+      <div class="interval-name" id="interval-name"></div>
+      <div class="interval-time" id="interval-time">0:00</div>
+      <div class="interval-next" id="interval-next"></div>
+      <div class="interval-tools" id="interval-tools">
+        <button type="button" id="interval-pause" class="pill-btn dark">Pause</button>
+        <button type="button" id="interval-skip" class="pill-btn">Skip</button>
+      </div>
+    </div>
+    <div class="workout-finish" id="interval-finish" hidden></div>
+  </div>
+
+  <div id="train-scrim" class="scrim" hidden></div>
+  <div id="train-sheet" class="sheet glass qa-sheet area-train" role="dialog" aria-label="Train today" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Train today</div>
+    <p class="hint">Any kind counts, and 10 minutes counts the same. 3 a week is the goal, 2 is a good week.</p>
+    <div id="train-rows"></div>
+    <button type="button" id="train-close" class="link-btn">Close</button>
+  </div>
+
   <div id="reason-sheet" class="sheet glass" hidden>
     <div class="sheet-handle"></div>
     <div class="sheet-title" id="reason-sheet-title"></div>
@@ -782,6 +815,7 @@
 <script src="food-core.js"></script>
 <script src="loop-core.js"></script>
 <script src="taper-core.js"></script>
+<script src="train-core.js"></script>
 <script src="lift-core.js"></script>
 <script src="savings-core.js"></script>
 <script src="scale-core.js"></script>
@@ -793,6 +827,7 @@
 <script src="injury.js"></script>
 <script src="season.js"></script>
 <script src="lift.js"></script>
+<script src="train.js"></script>
 <script src="savings.js"></script>
 <script src="updates.js"></script>
 <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.min.js"></script>

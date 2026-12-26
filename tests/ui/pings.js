@@ -34,6 +34,9 @@ check("off again", !rows().some((r) => r.item_id === "lunch"));
 await reload({ ...seed, "coach-reminders-on": "0" });
 check("switches hide while reminders are off", $("#ping-groups").hidden);
 
+// Reminders are on here, so make sure the harness stops server calls.
+eq("no call reaches the real Supabase project", await app().fetch(`${app().eval("SUPABASE_URL")}/auth/v1/signup`).catch((e) => e.message), "blocked in tests");
+
 // Tapping the evening nudge just opens Today.
 await reload(seed, "today-panel", "item=comeback");
 eq("comeback opens Today with the minimum", $$("#min-list li").length, 2);

@@ -22,7 +22,7 @@ function reloadApp() {
 }
 
 function runInProgress() {
-  return Boolean(localStorage.getItem(ACTIVE_RUN_KEY)) || !document.getElementById("run-save-form").hidden;
+  return Boolean(localStorage.getItem(ACTIVE_RUN_KEY)) || Boolean(localStorage.getItem("coach-interval-active")) || !document.getElementById("run-save-form").hidden;
 }
 
 function reloadForUpdate() {
@@ -39,7 +39,8 @@ function reloadForUpdate() {
   reloadApp();
 }
 
-/* Called by app.js after a run is saved or discarded. */
+/* Called by app.js after a run is saved or discarded, and by train.js
+   when the interval timer closes. */
 function applyPendingUpdate() {
   if (!pendingReload) return;
   pendingReload = false;

@@ -10,7 +10,7 @@ const BACKUP_EXACT = ["water-log"];
 /* Device-specific: reminders belong to this phone's push subscription;
    the open tab, a run in progress and the Progress segment are screen
    state. Supabase's sb-* auth keys and backup-* keys never match. */
-const BACKUP_EXCLUDED = ["coach-reminders-on", "weight-tracker-active-tab", "weight-tracker-active-run", "weight-tracker-progress-seg"];
+const BACKUP_EXCLUDED = ["coach-reminders-on", "weight-tracker-active-tab", "weight-tracker-active-run", "coach-interval-active", "weight-tracker-progress-seg"];
 /* Things a person logged. Seeded libraries and settings don't count,
    so a fresh install still offers Restore. */
 const USER_DATA_KEYS = ["weight-tracker-entries", "weight-tracker-runs", "coach-checkins", "coach-habit-log", "food-log", "water-log", "lift-sessions"];

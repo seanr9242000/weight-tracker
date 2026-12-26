@@ -1,6 +1,6 @@
 // Train tab Lifts card and Edit plan (step T).
 await reload({ "coach-injury": null }, "train-panel");
-eq("nothing planned yet", $("#lift-next").textContent, "No lift planned yet. Pick days in the weekly check.");
+eq("nothing planned yet", $("#lift-next").textContent, "No training planned yet. Pick days in the weekly check.");
 await reload({ "coach-injury": null, "coach-loop-start": today,
   "coach-weeks": { [app().weekDates(day(1))[0]]: { games: {}, tipoffs: {}, train: [day(1)], confirmed: {} } } }, "train-panel");
 check("Lifts card on Train", Boolean($("#lifts-card")));
