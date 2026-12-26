@@ -17,15 +17,16 @@ checks and habits are folded under More. Pings (Supabase) cover the
 minimum, games, lifts and the weekly check; the rest have switches.
 Injury mode, cloud backup with a restore code.
 Food: a meal tray, Breakfast/Lunch/Dinner/Snacks sections, USDA search,
-Chick-fil-A and Chipotle items, processing tags. Progress: weight, Zyn
-taper, savings in dollars. Train: an editable basketball season, a weekly
-check that plans games and lifts, 4-day Upper/Lower lifting with a
+Chick-fil-A and Chipotle items, processing tags. Progress: weight, a Zyn
+taper he steps himself, savings in dollars from confirmed days. Train: an
+editable basketball season, a weekly check that plans games, lifts and
+the taper step, 4-day Upper/Lower lifting with a
 workout mode and rest timer, runs and walks.
 Details: `README.md`.
 
 ## Branch and version
 
-- Shipped: **v39** (batch 2 step 1), on `main` and `origin/main` since
+- Shipped: **v40** (batch 2 step 2), on `main` and `origin/main` since
   2026-12-26. All of feedback batch 1 except step E is shipped too.
 
 ## In progress
@@ -36,9 +37,12 @@ Details: `README.md`.
 
 ## Next
 
-- **Batch 2 step 2**, the Zyn taper, in a new chat, ideally shipped
-  before 2027-01-04. It needs its own plan first. Sean checked v39 on
-  his phone on 2026-12-26; the first real morning ping was still to come.
+- **Sean's phone check of v40**: step 6 of Task 5 in
+  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-2.md`. Its
+  last two items wait for January 4 and 10. v39's first real morning
+  ping was also still to come.
+- Then **batch 2 step 3**, weight from the scale (v41), in a new chat. It
+  needs its own plan first.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,

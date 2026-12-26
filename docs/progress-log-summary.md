@@ -472,3 +472,26 @@ read aloud as "OK"; and the Reminders card says nothing goes out after
 clock-dependent `water-pouches` failures no longer happen: the test now
 plans its own lift and passes on every weekday and at five hours of the
 day. What caused them was never pinned down.
+
+## 2026-12-26 — Batch 2 step 2 built: a taper he steers, and honest savings (v40)
+
+The Zyn taper starts over on 2027-01-04 at 6 a day and no longer moves by
+the calendar. The weekly check, or "Change step" on Progress > Habits,
+offers one step down or one back up, always from a Monday; no answer
+means stay. The morning brushing item says when the first pouch is, from
+the time he checks it off. Rules are in the new `taper-core.js`; the old
+fixed plan only labels days before January 4.
+
+Zyn figures now use tracked days only. From the day v40 first runs, a day
+counts once its total is confirmed: Today asks about yesterday after "I'm
+up", and any of the last 7 days can be tapped in the bars. Today itself
+can't be confirmed until tomorrow, so a morning zero can't hide a later
+pouch. His savings drop because blank days used to count as zero pouches;
+a one-time note says so.
+
+One Opus review of the whole branch, all of it fixed: a weekly check or
+"Change step" left open past its Monday could relabel days already lived,
+a number typed for yesterday could revert before it was saved, the Food
+check-in still said the taper was wrapping up, and the "Which number are
+you on now?" answer had no Undo. Left for later: VoiceOver may lose its
+place after a day in the bars is saved.
