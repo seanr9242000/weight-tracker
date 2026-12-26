@@ -258,3 +258,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 13:14 | Savings count tracked Zyn days only, with a one-time note (f09e2f1) | 1 min |
 | 13:17 | Taper steps he chooses: weekly check, Change step, first pouch time (367e3a6) | 3 min |
 | 13:19 | Confirm yesterday's pouches; bars and stats use confirmed days (5fbf425) | 2 min |
+| 13:19 | Upgrade test from v39; the first pouch time stays readable once checked off (516175b) | 0 min |

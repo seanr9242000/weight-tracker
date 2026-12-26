@@ -14,7 +14,9 @@ training orange).
   are today's plan (a game, a lift, an injury recheck or the weekly
   check, when there is one) and your week: days shown up this week, your
   best week, and the total. Coming back after three or more days gets a
-  short hello, never a tally of what was left out. Everything else is
+  short hello, never a tally of what was left out. After "I'm up" it asks
+  "Yesterday: 4 pouches. Right?", and that answer never affects whether
+  the day counts. Everything else is
   folded under **More for today**: four rings (calories, protein, water,
   pouches vs. the taper limit), chips, and the rest of the checklist
   (meals, snacks, water checks, habits, sleep). Edit day moves or
@@ -44,8 +46,10 @@ training orange).
   logged intake + weight trend (you approve it). The first 14 days are
   "Discovery": numbers show but nothing is judged.
 - **Progress** — two views. *Weight*: weight entries, trend line,
-  progress photos. *Habits*: a 6-week Zyn taper (fewer pouches, then
-  3 mg, then a quit date), a pouch counter against the day's allowance,
+  progress photos. *Habits*: a Zyn taper from 2027-01-04 (6 a day, then
+  4, 3, 2 and 0) that only moves when you say so, on a Monday, one step
+  down or back up; a pouch counter against the day's number; the last 7
+  days, each tappable to confirm or fix its count; personal bests;
   a craving log with triggers and replacement tips (opens in the +
   sheet), and progress stats.
 - **Train** — the basketball season (game days, dates, playoffs) in an
@@ -53,11 +57,18 @@ training orange).
   and rest timer, and runs and walks with a live timer, GPS distance and
   route map. The **weekly check**, on Sunday or Monday, asks about a
   Thursday game, tip-off times and which days you'll train; those
-  answers put games and lifts on Today. Changing the season never
+  answers put games and lifts on Today. It also asks whether to step the
+  taper down or stay; no answer means stay. Changing the season never
   changes past days.
 
-Schedule/taper rules live in `coach-core.js`, the shown-up, season,
-ping and growth rules in `loop-core.js`, and food math in
+Zyn savings, pouches avoided and the best week use **tracked** days only:
+from the day v40 first runs, a day counts once its total is confirmed;
+before that, days with at least one pouch logged. A day with nothing
+recorded is left out, never counted as zero.
+
+Schedule rules live in `coach-core.js`, the shown-up, season, ping and
+growth rules in `loop-core.js`, taper and tracked-day rules in
+`taper-core.js`, and food math in
 `food-core.js` (no DOM, testable on their own); seed foods and meals
 are in `food-data.js`; the UI is `coach.js` (Today checklist, Habits),
 `food.js` (Food, Today rings), `season.js` (Season card, weekly check),

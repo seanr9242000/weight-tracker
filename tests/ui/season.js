@@ -11,8 +11,12 @@ const row = (key) => rows().find((r) => r.dataset.key === key);
 const week = () => (ls("coach-weeks") || {})[MON] || {};
 const gameTime = (d) => (app().scheduleFor(d).find((i) => i.id === "game") || {}).time;
 
+// Opened on the Sunday before, so no day in it has passed.
+const onSunday = (date) => { app().todayLocalDateString = () => date; };
+
 // Defaults, and closing without an answer.
 await reload(seed);
+onSunday("2027-01-03");
 app().openWeeklyCheck(MON);
 check("sheet opens", !$("#weekly-sheet").hidden && !$("#weekly-scrim").hidden);
 eq("three rows", rows().map((r) => r.dataset.key), ["thursday", "tipoff:2027-01-05", "train"]);
@@ -47,9 +51,11 @@ check("scrim closes it", $("#weekly-sheet").hidden);
 const S6 = { from: "2027-01-04", allowance: 6, firstPouch: 30 };
 const S4 = { from: "2027-01-11", allowance: 4, firstPouch: 60 };
 await reload({ ...seed, "coach-taper-steps": [S6] });
+onSunday("2027-01-03");
 app().openWeeklyCheck(MON);
 check("nothing to choose in week 1", !row("zyn"));
 app().closeWeeklyCheck();
+onSunday("2027-01-10");
 app().openWeeklyCheck("2027-01-11");
 eq("the question", $(".weekly-label", row("zyn")).textContent, "Step down to 4 or stay at 6?");
 eq("stay is the default", $(".chip.active", row("zyn")).textContent, "Stay at 6");

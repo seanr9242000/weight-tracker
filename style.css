@@ -872,6 +872,10 @@ button[type="submit"]:active,
   line-height: 1.35;
 }
 
+.check-item.keep-title.done .check-body {
+  opacity: 1;
+}
+
 .check-item.keep-title.done .check-title {
   color: var(--text);
   text-decoration: none;
