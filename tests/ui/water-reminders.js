@@ -1,7 +1,7 @@
 // Step D: generated "Water check" items, their panel, auto check-off, the
 // pings, Edit day, and the schedule score ignoring them. The real clock
 // decides which checks are due, so expectations come from the schedule.
-const seed = { "coach-started-at": "0", "coach-injury": null, "weight-tracker-entries": [{ id: "w", date: today, weight: 200 }] };
+const seed = { "coach-started-at": "0", "coach-injury": null, "coach-ping-groups": { water: true }, "weight-tracker-entries": [{ id: "w", date: today, weight: 200 }] };
 const water = () => app().scheduleFor(today).filter((i) => i.kind === "water");
 const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
 const rowFor = (id) => $$("#checklist li").find((li) => li.dataset.itemId === id);

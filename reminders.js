@@ -1,6 +1,6 @@
 /* Push reminders. The app owns the schedule, so whenever the Today data
-   changes it writes the next week of checklist items (with done/skipped
-   status) to Supabase; a cron-run Edge Function (supabase/functions/
+   changes it writes the next 30 days of pings (with done/skipped status)
+   to Supabase; a cron-run Edge Function (supabase/functions/
    send-pings) sends the pushes. Sign-in is anonymous - one hidden
    account per installed app - which is enough to keep the rows private.
    localStorage stays the source of truth; Supabase only holds what the
@@ -11,9 +11,8 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5zmI6PZrXlkeHWNQYVXsrA_ckZfw2Og
 const VAPID_PUBLIC_KEY = "BGqrXbBSxMYYuNmuBtyxh4O_f56dXpt-68xJMFPSDSaJ7F6Ew4TdXKHGD9buVBUfJbpe51ASa0I8QMPzkvwJlzg";
 
 const REMINDERS_KEY = "coach-reminders-on";
-const SYNC_DAYS = 7;
-/* Repeats run for an hour. */
-const REPEAT_WINDOW_MINUTES = 60;
+const PING_GROUPS_KEY = "coach-ping-groups";
+const QUEUE_DAYS = 30;
 /* No repeats after lights-out; an item scheduled later still gets one ping. */
 const QUIET_START = "22:45";
 const LATE_ITEM_WINDOW_MINUTES = 5;
@@ -42,37 +41,29 @@ async function ensureSession() {
   if (error) throw error;
 }
 
-/* One row per checklist item for the next SYNC_DAYS days. Times are
-   turned into absolute instants here, in the phone's timezone, so the
-   server never has to know it. */
+function loadPingGroups() {
+  return { ...Object.fromEntries(PING_GROUPS.map(([id]) => [id, false])), ...loadJSON(PING_GROUPS_KEY, {}) };
+}
+
+/* The ping plan (loop-core.js) as queue rows. Times are turned into
+   absolute instants here, in the phone's timezone, so the server never
+   has to know it. */
 function pingRows(fromStr) {
-  const checkins = loadJSON(CHECKINS_KEY, {});
-  const rows = [];
-  for (let i = 0; i < SYNC_DAYS; i++) {
-    const day = shiftDate(fromStr, i);
-    const quiet = new Date(`${day}T${QUIET_START}`).getTime();
-    for (const item of scheduleFor(day)) {
-      const due = new Date(`${day}T${item.time}`).getTime();
-      // Optional items (Injury mode walks) ping once; no repeats.
-      // Water checks ping once (spec D1); optional items likewise.
-      const stop = item.kind === "water"
-        ? due + 60000
-        : due < quiet && !item.optional
-          ? Math.min(due + REPEAT_WINDOW_MINUTES * 60000, quiet)
-          : due + LATE_ITEM_WINDOW_MINUTES * 60000;
-      const checkin = checkins[`${day}|${item.id}`];
-      rows.push({
-        day,
-        item_id: item.id,
-        title: item.title,
-        body: (item.trigger ? TRIGGER_TIPS[item.trigger] : item.note) || null,
-        due_at: new Date(due).toISOString(),
-        stop_at: new Date(stop).toISOString(),
-        status: checkin ? checkin.status : "pending",
-      });
-    }
-  }
-  return rows;
+  return pingPlan({
+    from: fromStr,
+    itemsFor: scheduleFor,
+    checkins: loadJSON(CHECKINS_KEY, {}),
+    weightDates: weightDates(),
+    groups: loadPingGroups(),
+    growthIds: [],
+  }).map(({ time, windowMin, ...row }) => {
+    const due = new Date(`${row.day}T${time}`).getTime();
+    const quiet = new Date(`${row.day}T${QUIET_START}`).getTime();
+    const stop = due < quiet
+      ? Math.min(due + windowMin * 60000, quiet)
+      : due + Math.min(windowMin, LATE_ITEM_WINDOW_MINUTES) * 60000;
+    return { ...row, due_at: new Date(due).toISOString(), stop_at: new Date(stop).toISOString() };
+  });
 }
 
 async function syncPings() {
@@ -85,7 +76,7 @@ async function syncPings() {
     await ensureSession();
     const { error } = await remindersDb.rpc("sync_ping_queue", {
       p_from: from,
-      p_to: shiftDate(from, SYNC_DAYS - 1),
+      p_to: shiftDate(from, QUEUE_DAYS - 1),
       p_rows: rows,
     });
     if (error) throw error;
@@ -184,6 +175,26 @@ function setReminderStatus(text) {
   document.getElementById("reminders-status").textContent = text;
 }
 
+function renderPingGroups(on) {
+  const list = document.getElementById("ping-groups");
+  list.hidden = !on;
+  list.innerHTML = "";
+  const groups = loadPingGroups();
+  for (const [id, name] of PING_GROUPS) {
+    const label = el("label", "toggle-row");
+    const box = el("input");
+    box.type = "checkbox";
+    box.dataset.group = id;
+    box.checked = groups[id];
+    box.addEventListener("change", () => {
+      saveJSON(PING_GROUPS_KEY, { ...loadPingGroups(), [id]: box.checked });
+      schedulePingSync();
+    });
+    label.append(box, el("span", "", name));
+    list.appendChild(label);
+  }
+}
+
 function renderReminders() {
   const toggle = document.getElementById("reminders-btn");
   const test = document.getElementById("reminders-test-btn");
@@ -192,6 +203,7 @@ function renderReminders() {
   toggle.textContent = on ? "Turn off" : "Turn on";
   toggle.classList.toggle("dark", !on);
   test.hidden = !on;
+  renderPingGroups(on);
 
   if (!remindersDb) {
     setReminderStatus("Reminders need a connection. Reopen the app when you're online.");
@@ -200,9 +212,9 @@ function renderReminders() {
   } else if (on && Notification.permission !== "granted") {
     setReminderStatus("Notifications were turned off in Settings. Allow them again, or turn reminders off here.");
   } else if (on) {
-    setReminderStatus("On. Each item pings at its time and repeats every 15 min for up to an hour until you check it off or skip it. Water checks ping once. Nothing after 10:45 PM.");
+    setReminderStatus("On. You'll get a nudge for the minimum, games, planned lifts and the weekly check. Each repeats once at most, and nothing goes out after 10:45 PM. Add more below.");
   } else {
-    setReminderStatus("Get a push for each item at its time, repeating until you check it off.");
+    setReminderStatus("Get a nudge for the day's minimum, games and planned lifts.");
   }
 }
 

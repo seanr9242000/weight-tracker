@@ -2267,6 +2267,26 @@ button[type="submit"]:active,
   accent-color: var(--food);
 }
 
+.ping-groups {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 12px;
+  margin-bottom: 10px;
+}
+
+.ping-groups[hidden] {
+  display: none;
+}
+
+.ping-groups .toggle-row {
+  min-height: 44px;
+  margin-top: 0;
+}
+
+.ping-groups .toggle-row input {
+  accent-color: var(--train);
+}
+
 .food-alcohol {
   margin: 14px 0 0;
 }

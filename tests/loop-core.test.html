@@ -54,5 +54,33 @@ run(() => {
   eq("gone tomorrow", visit({ last: "2026-12-23", welcome: "2026-12-23" }, "2026-12-24").welcome, null);
   eq("first run uses the last log", visit(null, "2026-12-26", "2026-11-20").welcome, "2026-12-26");
   eq("new install", visit(null, "2026-12-26", null).welcome, null);
+
+  /* ---- Pings ---- */
+  const loopP = { start: "2026-12-28", season: SEASON_SEED, pastSeasons: [], weeks: {} };
+  const itemsFor = (d) => withWaterChecks(itemsForDate(d, {}, null, loopP), undefined, 100);
+  const off = { meals: false, water: false, habits: false, sleep: false };
+  const plan = (over) => pingPlan({ from: "2027-01-11", itemsFor, checkins: {}, weightDates: none, groups: off, growthIds: [], ...over });
+  const onDay = (p, n) => p.filter((r) => r.day === shiftDate("2027-01-11", n)).map((r) => `${r.item_id}@${r.time}`);
+  eq("groups", [["wake", "sleep"], ["lights-out", "sleep"], ["lunch", "meal"], ["close-food-log", "food"], ["water-1", "water"], ["brush-am", "habit"], ["waist", "weigh"], ["weigh", "weigh"], ["game", "game"], ["custom-1", "routine"], ["pt-1", "pt"]]
+    .map(([id, kind]) => pingGroup({ id, kind }, [])), ["core", "sleep", "meals", "meals", "water", "habits", "habits", "core", "core", "core", "core"]);
+  eq("today", onDay(plan(), 0), ["wake@07:50", "weigh@08:15", "comeback@19:00"]);
+  eq("game day", onDay(plan(), 1), ["wake@06:50", "weigh@07:15", "pregame-prep@18:30", "game@19:00", "comeback@19:00"]);
+  const two = up("2027-01-10", "2027-01-11");
+  eq("shown up today: none tonight or tomorrow night", [0, 1, 2].map((n) => onDay(plan({ checkins: two }), n).includes("comeback@19:00")), [false, false, true]);
+  eq("yesterday counted: none tonight", onDay(plan({ checkins: up("2027-01-10") }), 0).includes("comeback@19:00"), false);
+  eq("weigh-in skipped today: none tonight", onDay(plan({ checkins: { "2027-01-11|weigh": { status: "skipped" } } }), 0).includes("comeback@19:00"), false);
+  eq("day 7 still daily", onDay(plan(), 7).includes("wake@07:50"), true);
+  eq("then only 10, 14, 21, 28", [...new Set(plan().map((r) => daysBetween("2027-01-11", r.day)).filter((n) => n > 7))], [10, 14, 21, 28]);
+  eq("one gentle ping", plan().filter((r) => r.day === "2027-01-21").map((r) => [r.item_id, r.title, r.body, r.windowMin]), [["comeback", "No catching up needed. Just today.", null, 1]]);
+  eq("after 2 days away the queue starts over", plan({ from: "2027-01-13" })[0].day, "2027-01-13");
+  eq("one repeat for the minimum", plan().slice(0, 2).map((r) => r.windowMin), [20, 20]);
+  eq("one ping for prep, game and the evening nudge", plan().filter((r) => r.day === "2027-01-12").slice(2).map((r) => r.windowMin), [1, 1, 1]);
+  eq("optional items ping once", plan({ itemsFor: (d) => [...itemsFor(d), { id: "walk", time: "10:00", title: "Walk", kind: "pt", optional: true }] }).find((r) => r.item_id === "walk").windowMin, 1);
+  eq("meals switch", onDay(plan({ groups: { ...off, meals: true } }), 0).includes("lunch@12:00"), true);
+  eq("water switch, one ping each", [...new Set(plan({ groups: { ...off, water: true } }).filter((r) => r.title === "Water check").map((r) => r.windowMin))], [1]);
+  eq("growth item pings with meals off", onDay(plan({ growthIds: ["breakfast"] }), 0).includes("breakfast@08:05"), true);
+  eq("done items keep their status", plan({ checkins: two }).slice(0, 2).map((r) => r.status), ["done", "done"]);
+  const movedWeigh = (d) => itemsForDate(d, { "2027-01-11": { moved: { weigh: "11:00" } } }, null, loopP);
+  eq("a weigh-in moved later pings then", onDay(plan({ itemsFor: movedWeigh }), 0).includes("weigh@11:00"), true);
 });
 </script></body></html>

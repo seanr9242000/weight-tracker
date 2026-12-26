@@ -171,3 +171,69 @@ function setWeekAnswer(weeks, monday, patch, key, at) {
     },
   };
 }
+
+/* ---- Pings ---- */
+
+const PING_GROUPS = [["meals", "Meals"], ["water", "Water checks"], ["habits", "Habits"], ["sleep", "Sleep"]];
+const ONE_PING = 1; // minutes the server keeps a ping open; repeats go out every 15
+const ONE_REPEAT = 20;
+const ONE_PING_IDS = ["game", "pregame-prep"];
+const DAILY_PING_DAYS = 7;
+const AWAY_PING_DAYS = [10, 14, 21, 28];
+const COMEBACK_TIME = "19:00";
+
+/* "core" always pings; the other groups each have a switch. */
+function pingGroup(item, growthIds) {
+  if (item.id === "wake" || growthIds.includes(item.id)) return "core";
+  if (item.kind === "meal" || item.kind === "food") return "meals";
+  if (item.kind === "water") return "water";
+  if (item.kind === "habit" || item.id === "waist") return "habits";
+  if (item.kind === "sleep") return "sleep";
+  return "core";
+}
+
+/* What to queue, as if he doesn't open the app again after `from`: a
+   week of daily pings, then one gentle one on a few later days, then
+   nothing. Opening the app rebuilds the queue from that day. */
+function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds }) {
+  const plan = [];
+  const wakeOf = (items) => (items.find((i) => i.id === "wake") || { time: "08:00" }).time;
+  const comeback = (day, time, title, body) =>
+    plan.push({ day, item_id: "comeback", title, body, time, windowMin: ONE_PING, status: "pending" });
+
+  for (let n = 0; n <= DAILY_PING_DAYS; n++) {
+    const day = shiftDate(from, n);
+    const items = itemsFor(day);
+    const wake = wakeOf(items);
+    for (const item of items) {
+      const group = pingGroup(item, growthIds);
+      if (group !== "core" && !groups[group]) continue;
+      let time = item.time;
+      if (item.id === "wake") time = addMinutesClamped(wake, 10);
+      // Moved later with Edit day, the weigh-in pings at its own time.
+      if (item.id === "weigh") time = [addMinutesClamped(wake, 35), item.time].sort().pop();
+      const once = item.kind === "water" || item.optional || ONE_PING_IDS.includes(item.id);
+      const checkin = checkins[`${day}|${item.id}`];
+      plan.push({
+        day,
+        item_id: item.id,
+        title: item.title,
+        body: (item.trigger ? TRIGGER_TIPS[item.trigger] : item.note) || null,
+        time,
+        windowMin: once ? ONE_PING : ONE_REPEAT,
+        status: checkin ? checkin.status : "pending",
+      });
+    }
+    // Skipping the weigh-in (no scale) also stops the evening nudge.
+    const skipped = (checkins[`${day}|weigh`] || {}).status === "skipped";
+    const shown = (d) => isShownUp(checkins, weightDates, d);
+    if (!skipped && !shown(day) && !shown(shiftDate(day, -1))) {
+      comeback(day, COMEBACK_TIME, "Two taps and today counts.", "“I'm up” and a weigh-in. That's all.");
+    }
+  }
+  for (const n of AWAY_PING_DAYS) {
+    const day = shiftDate(from, n);
+    comeback(day, addMinutesClamped(wakeOf(itemsFor(day)), 10), "No catching up needed. Just today.", null);
+  }
+  return plan;
+}
