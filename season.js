@@ -9,6 +9,7 @@ const weeklySheet = document.getElementById("weekly-sheet");
 const weeklyScrim = document.getElementById("weekly-scrim");
 const weeklyRows = document.getElementById("weekly-rows");
 let weeklyMonday = null; // the week the open sheet is about
+let weeklyDrawnOn = null; // the date its rows were drawn, to lock days that pass while it's open
 
 /* ---- Weekly check ---- */
 
@@ -62,6 +63,7 @@ function currentWeeklyRows() {
 }
 
 function renderWeeklyRows() {
+  weeklyDrawnOn = todayLocalDateString();
   weeklyRows.innerHTML = "";
   for (const row of currentWeeklyRows()) weeklyRows.appendChild(renderWeeklyRow(row));
 }
@@ -207,8 +209,7 @@ const WEEKLY_CONTROLS = {
   zyn: (row, li, locked) => {
     const box = el("div", "chip-row");
     box.append(...taperChips(row, locked, (allowance) => {
-      saveTaperStep(weeklyMonday, allowance);
-      saveAnswer(row, {});
+      if (saveTaperStep(weeklyMonday, allowance)) saveAnswer(row, {});
       renderWeeklyRows();
     }));
     return box;
@@ -367,7 +368,9 @@ document.getElementById("season-week-btn").addEventListener("click", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible") renderSeason();
+  if (document.visibilityState !== "visible") return;
+  renderSeason();
+  if (weeklyMonday !== null && weeklyDrawnOn !== todayLocalDateString()) renderWeeklyRows();
 });
 
 renderSeason();

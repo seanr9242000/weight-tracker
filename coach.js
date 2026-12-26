@@ -46,7 +46,7 @@ if (loadJSON(SEASON_KEY, null) === null) saveJSON(SEASON_KEY, SEASON_SEED);
    TAPER_START_KEY keeps its old date, because savings count from it. */
 if (!localStorage.getItem(TRACKED_FROM_KEY)) localStorage.setItem(TRACKED_FROM_KEY, todayLocalDateString());
 if (!localStorage.getItem(TAPER_START_KEY)) localStorage.setItem(TAPER_START_KEY, TAPER_PLAN_START);
-if (loadJSON(TAPER_STEPS_KEY, null) === null && todayLocalDateString() <= TAPER_PLAN_START) {
+if (taperNeedsStart() && todayLocalDateString() <= TAPER_PLAN_START) {
   saveJSON(TAPER_STEPS_KEY, [{ from: TAPER_PLAN_START, ...TAPER_STEPS[0] }]);
 }
 
@@ -86,12 +86,13 @@ function loadLoop() {
 }
 
 function taperSteps() {
-  return loadJSON(TAPER_STEPS_KEY, []);
+  const steps = loadJSON(TAPER_STEPS_KEY, []);
+  return Array.isArray(steps) ? steps : [];
 }
 
 /* First opened after the taper's start date: he says where he is. */
 function taperNeedsStart() {
-  return loadJSON(TAPER_STEPS_KEY, null) === null;
+  return taperSteps().length === 0;
 }
 
 /* What Sean added to his minimum, and when he last answered an offer. */
@@ -507,6 +508,8 @@ function savePouchTotal(dateStr, n) {
   showToast(`${weekdayDate(dateStr)} saved · ${pouchWord(n)}`, () => put(before));
 }
 
+let pouchDraft = null; // { date, text } typed but not saved, kept through a re-render
+
 function pouchTotalForm(dateStr, value, onSaved) {
   const form = el("form", "weigh-inline pouch-form");
   const input = el("input");
@@ -516,7 +519,8 @@ function pouchTotalForm(dateStr, value, onSaved) {
   input.min = "0";
   input.max = "99";
   input.required = true;
-  input.value = String(value);
+  input.value = pouchDraft && pouchDraft.date === dateStr ? pouchDraft.text : String(value);
+  input.addEventListener("input", () => { pouchDraft = { date: dateStr, text: input.value }; });
   input.setAttribute("aria-label", `Pouches on ${weekdayDate(dateStr)}`);
   const save = el("button", "pill-btn dark", "Save");
   save.type = "submit";
@@ -525,6 +529,7 @@ function pouchTotalForm(dateStr, value, onSaved) {
     e.preventDefault();
     const n = Number(input.value);
     if (!input.value.trim() || !Number.isInteger(n) || n < 0 || n > 99) return;
+    pouchDraft = null;
     onSaved();
     savePouchTotal(dateStr, n);
   });
@@ -808,11 +813,15 @@ function taperHeadline(today) {
     : `Taper starts ${weekdayDate(steps[0].from)} at ${steps[0].allowance} a day · ${best}`;
 }
 
-/* The change applies from `monday`, so days already lived keep theirs. */
+/* The change applies from `monday`. Chips drawn before midnight can be
+   tapped after it, so a Monday that has passed is refused (false): days
+   already lived keep their number. */
 function saveTaperStep(monday, allowance) {
-  saveJSON(TAPER_STEPS_KEY, setTaperStep(taperSteps(), monday, allowance));
+  const open = monday >= todayLocalDateString();
+  if (open) saveJSON(TAPER_STEPS_KEY, setTaperStep(taperSteps(), monday, allowance));
   renderHabits();
   renderToday();
+  return open;
 }
 
 /* One chip per step he can pick; `choice` comes from taperChoice. */
@@ -840,6 +849,11 @@ function taperStartQuestion() {
       saveJSON(TAPER_STEPS_KEY, [{ from: todayLocalDateString(), ...step }]);
       renderHabits();
       renderToday();
+      showToast(`Starting at ${step.allowance} a day`, () => {
+        localStorage.removeItem(TAPER_STEPS_KEY);
+        renderHabits();
+        renderToday();
+      });
     });
     row.appendChild(chip);
   }
@@ -863,8 +877,10 @@ function renderTaperChange(today) {
   box.innerHTML = "";
   if (box.hidden) return;
   box.append(...taperChips(choice, false, (allowance) => {
-    taperChangeOpen = false;
-    saveTaperStep(choice.from, allowance);
+    if (saveTaperStep(choice.from, allowance)) {
+      taperChangeOpen = false;
+      renderHabits();
+    }
   }));
 }
 
@@ -1019,6 +1035,7 @@ function pouchBar(dateStr, today, { steps, start, counts, tracked }) {
   row.setAttribute("aria-expanded", String(pouchDayOpen === dateStr));
   row.addEventListener("click", () => {
     pouchDayOpen = pouchDayOpen === dateStr ? null : dateStr;
+    pouchDraft = null;
     renderHabits();
     const input = document.querySelector("#pouch-week input");
     if (input) input.select();

@@ -71,6 +71,19 @@ click("#taper-change-btn");
 eq("back up one is there", chips("#taper-change"), ["Step down to 3", "Stay at 4", "Go back up to 6"]);
 eq("the start date never moves", app().localStorage.getItem("coach-taper-start"), "2026-10-12");
 
+// Drawn on Monday, tapped on Wednesday: days already lived keep their number.
+await open("2027-01-11", {}, "habits-panel");
+click("#taper-change-btn");
+app().todayLocalDateString = () => "2027-01-13";
+clickText("Step down to 4", $("#taper-change"));
+eq("a late tap changes nothing", steps(), [S6]);
+clickText("Step down to 4", $("#taper-change"));
+eq("the chips now mean next Monday", steps(), [S6, { ...S4, from: "2027-01-18" }]);
+
+// A damaged list asks again instead of stopping the app.
+await reload({ ...seed, "coach-taper-steps": [] }, "habits-panel");
+check("empty steps: the app still loads", $$("#min-list li").length === 2 && $$("#taper-plan li").length === 5);
+
 // ---- First open after January 4 ----
 await open("2027-01-06", {});
 app().localStorage.removeItem("coach-taper-steps");
@@ -80,6 +93,9 @@ check("Today asks", text("#zyn-ask").includes("Which number are you on now?"));
 eq("five answers", chips("#zyn-ask"), ["6", "4", "3", "2", "0"]);
 check("Habits asks too", shown("#taper-setup") && !shown("#taper-today"));
 eq("no limit until he says", ring(), "no limit yet");
+clickText("0", $("#zyn-ask"));
+clickText("Undo", app().document.body);
+check("a wrong tap can be undone", text("#zyn-ask").includes("Which number") && steps() === null);
 clickText("4", $("#zyn-ask"));
 eq("starts there, today", steps(), [{ ...S4, from: "2027-01-06" }]);
 check("the question is gone", !text("#zyn-ask").includes("Which number") && !shown("#taper-setup") && shown("#taper-today"));
@@ -132,6 +148,10 @@ $("#zyn-ask input").focus();
 $("#zyn-ask input").value = "7";
 app().minuteTick();
 eq("the minute refresh leaves typing alone", ($("#zyn-ask input") || {}).value, "7");
+fill("#zyn-ask input", "7");
+$("#zyn-ask input").blur(); // the keyboard's Done button
+app().minuteTick();
+eq("typed text survives a refresh", $("#zyn-ask input").value, "7");
 fix("#zyn-ask", "6");
 eq("fixed", totals(), { [WED]: 6 });
 await open(THU, { ...wokeUp, "coach-habit-log": pouches(WED, 1) });
@@ -167,6 +187,16 @@ eq("confirmed", num(WED), "5/6");
 click("button", bar(WED));
 fix("#pouch-week", "6");
 eq("and can be changed again", totals()[WED], 6);
+clickText("Undo", app().document.body);
+eq("Undo goes back to the last confirmed number", totals()[WED], 5);
+check("rows are easy to tap", bar(WED).querySelector("button").offsetHeight >= 40, bar(WED).querySelector("button").offsetHeight);
+clickText("Savings", $("#progress-seg"));
+clickText("All time", $("#savings-view-range"));
+const zynLine = () => $('#savings-view .savings-row[data-cat="zyn"] .savings-row-line').textContent;
+const was = parseInt(zynLine(), 10);
+app().savePouchTotal(WED, 0);
+eq("the open Savings view follows", parseInt(zynLine(), 10), was + 5);
+clickText("Habits", $("#progress-seg"));
 
 // ---- Nicotine-free days and the best week ----
 eq("not at zero: no number", tile("Nicotine-free days"), "–");

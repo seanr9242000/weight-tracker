@@ -18,7 +18,7 @@ const SHAKE_NOTE_KEY = "food-shake-note-dismissed";
 const WATER_LOG_KEY = "water-log";
 const PROCESSING_LABELS = { whole: "Whole", processed: "Processed", ultra: "Ultra" };
 const CLOSE_FOOD_LOG_ID = "close-food-log";
-const GOAL_PROMPT_AFTER_DAYS = 49; // ~7 weeks: the Zyn taper should be done
+const GOAL_PROMPT_AFTER_DAYS = 49; // ~7 weeks
 
 const GOAL_OPTIONS = [
   { mode: "cut", rate: -1, label: "Cut 1 lb/wk" },
@@ -909,7 +909,7 @@ function renderCheckin(today, s, log, days) {
   if (card.hidden) return;
 
   if (goalPrompt) {
-    body.appendChild(el("p", "lead", "About 7 weeks in — the Zyn taper should be wrapping up. Time to pick the next goal?"));
+    body.appendChild(el("p", "lead", "About 7 weeks in. Time to pick the next goal?"));
     const row = el("div", "chip-row");
     for (const opt of [GOAL_OPTIONS[2], GOAL_OPTIONS[3], GOAL_OPTIONS[4]]) {
       const chip = el("button", "chip", opt.label);

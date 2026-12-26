@@ -1585,6 +1585,10 @@ button[type="submit"]:active,
   width: 100%;
 }
 
+#pouch-week {
+  gap: 0;
+}
+
 .pouch-week li:has(.pouch-day) {
   display: block;
 }
@@ -1595,6 +1599,7 @@ button[type="submit"]:active,
   align-items: center;
   gap: 8px;
   width: 100%;
+  min-height: 42px;
   padding: 6px 0;
   border: none;
   background: none;

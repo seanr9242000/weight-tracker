@@ -74,6 +74,22 @@ app().openWeeklyCheck("2027-01-11");
 check("midweek it's locked", $$(".chip", row("zyn")).every((c) => c.disabled) && !$(".weekly-ok", row("zyn")));
 app().closeWeeklyCheck();
 
+// Left open from Monday to Wednesday.
+await reload({ ...seed, "coach-taper-steps": [S6] });
+onSunday("2027-01-11");
+app().openWeeklyCheck("2027-01-11");
+onSunday("2027-01-13");
+clickText("Step down to 4", row("zyn"));
+eq("a late tap changes nothing", [ls("coach-taper-steps"), Boolean((ls("coach-weeks")["2027-01-11"] || {}).confirmed)], [[S6], false]);
+check("and the row locks", $$(".chip", row("zyn")).every((c) => c.disabled));
+app().closeWeeklyCheck();
+onSunday("2027-01-11");
+app().openWeeklyCheck("2027-01-11");
+onSunday("2027-01-13");
+app().document.dispatchEvent(new (app().Event)("visibilitychange"));
+check("coming back redraws it", $$(".chip", row("zyn")).every((c) => c.disabled));
+app().closeWeeklyCheck();
+
 // When it's on Today.
 await reload(seed);
 const wf = (d) => app().weeklyCheckFor(d);
@@ -161,6 +177,7 @@ check("summary has no old playoffs date", !$("#season-summary").textContent.incl
 
 // The Season card.
 await reload(seed, "train-panel");
+onSunday("2027-01-03");
 eq("summary", $("#season-summary").textContent, "Tuesdays · Jan 5 – Feb 23");
 click("#season-week-btn");
 check("This week opens the sheet", !$("#weekly-sheet").hidden);
