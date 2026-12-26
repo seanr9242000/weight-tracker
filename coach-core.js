@@ -387,7 +387,9 @@ function waterAutoCheckIds(items, checkins, dateStr, nowMinutes, drankOz, goalOz
   return due.length ? [due[due.length - 1].id] : [];
 }
 
-/* ---- Zyn taper ---- */
+/* ---- Zyn taper ----
+   The old fixed 6-week plan. It only labels days before 2027-01-04;
+   taper-core.js has the current one. */
 
 const TAPER_WEEKS = [
   { week: 1, allowance: 6, mg: 6 },
@@ -415,25 +417,6 @@ function taperStepFor(startStr, dateStr) {
   if (day < 0) return null;
   const index = Math.min(Math.floor(day / 7), TAPER_WEEKS.length - 1);
   return { ...TAPER_WEEKS[index], dayOfTaper: day + 1 };
-}
-
-function quitDate(startStr) {
-  return shiftDate(startStr, (TAPER_WEEKS.length - 1) * 7);
-}
-
-/* Consecutive pouch-free days counted back from `todayStr`, starting
-   no earlier than the quit date. Today counts if nothing's logged yet,
-   since the day isn't a slip until a pouch is logged. */
-function nicotineFreeStreak(startStr, pouchesByDate, todayStr) {
-  if (!startStr) return 0;
-  const quit = quitDate(startStr);
-  let streak = 0;
-  let d = todayStr;
-  while (d >= quit && !(pouchesByDate[d] > 0)) {
-    streak++;
-    d = shiftDate(d, -1);
-  }
-  return streak;
 }
 
 /* One day's pouches in time order, each with the minutes since the
@@ -513,7 +496,7 @@ if (typeof module !== "undefined") {
   module.exports = {
     WEEK_TEMPLATE, TAPER_WEEKS, TRIGGER_TIPS, MISS_REASONS,
     addMinutes, shiftDate, daysBetween, itemsForDate, nextMonday, taperStepFor,
-    quitDate, nicotineFreeStreak, pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, sleepHours,
+    pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, sleepHours,
     WATER_CHECK_DEFAULTS, waterCheckSettings, withWaterChecks, waterAutoCheckIds,
     INJURY_LIFT_NOTE, INJURY_LIFT_AVOID, INJURY_WALK_TITLE, PAIN_WARNING, isAnkle, injuryLiftNote, painWarning, settleAnkle, capitalize, injuryActive, injuryDays, endInjury, injuryPainFlag, injuryOn,
   };

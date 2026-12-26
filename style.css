@@ -1576,6 +1576,40 @@ button[type="submit"]:active,
   width: 100%;
 }
 
+.pouch-week li:has(.pouch-day) {
+  display: block;
+}
+
+.pouch-day {
+  display: grid;
+  grid-template-columns: 48px 1fr 74px;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 6px 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+button.pouch-day {
+  cursor: pointer;
+}
+
+.pouch-num.ask {
+  color: var(--habits);
+}
+
+.pouch-form {
+  margin: 4px 0 10px;
+}
+
+.pouch-form input {
+  --area: var(--habits);
+}
+
 .pouch-week li {
   display: grid;
   grid-template-columns: 40px 1fr 48px;

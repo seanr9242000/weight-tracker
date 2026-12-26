@@ -40,13 +40,9 @@ run(() => {
   eq("taper week 3", taperStepFor("2026-10-12", "2026-10-26").mg, 3);
   eq("taper week 6 zero", taperStepFor("2026-10-12", "2026-11-16").allowance, 0);
   eq("taper after end stays zero", taperStepFor("2026-10-12", "2027-02-01").allowance, 0);
-  eq("quit date", quitDate("2026-10-12"), "2026-11-16");
   eq("addMinutes wraps", addMinutes("23:50", 20), "00:10");
   eq("shiftDate across DST", shiftDate("2026-11-01", 1), "2026-11-02");
 
-  eq("streak before quit", nicotineFreeStreak("2026-10-12", {}, "2026-11-10"), 0);
-  eq("streak 3 days", nicotineFreeStreak("2026-10-12", {}, "2026-11-18"), 3);
-  eq("streak broken by slip", nicotineFreeStreak("2026-10-12", { "2026-11-17": 1 }, "2026-11-18"), 1);
 
   // ---- pouch timestamps ----
   const at = (date, hm) => new Date(`${date}T${hm}`).getTime();

@@ -97,3 +97,84 @@ eq("after brushing", brush(), `Brush teeth. First pouch after ${app().clockTime(
 click('#checklist li[data-item-id="brush-am"] .check-box');
 eq("undo", brush(), "Brush teeth. First pouch 30 min later");
 eq("days before the plan keep the old title", app().scheduleFor("2026-12-30").find((i) => i.id === "brush-am").title, "Brush teeth → gum, not a pouch");
+
+// ---- "Yesterday: 4 pouches. Right?" ----
+const WED = "2027-01-06";
+const wokeUp = { "coach-checkins": { [`${THU}|wake`]: { status: "done", at: 1 } } };
+const totals = () => ls("coach-pouch-totals") || {};
+const totalLine = () => text("#total-line");
+const fix = (root, value) => {
+  const input = $(`${root} input`);
+  input.value = value;
+  input.form.noValidate = true; // the app's own check, not the browser's
+  input.form.requestSubmit();
+};
+await open(THU, { "coach-habit-log": pouches(WED, 4) });
+check("not before I'm up", !shown("#zyn-ask"));
+click('#min-list li[data-item-id="wake"] .check-box');
+eq("asks after I'm up", text("#zyn-ask .growth-text"), "Yesterday: 4 pouches. Right?");
+eq("two answers", chips("#zyn-ask"), ["Yes", "Fix it"]);
+const before = totalLine();
+clickText("Yes", $("#zyn-ask"));
+eq("Yes confirms it", totals(), { [WED]: 4 });
+check("the line goes", !shown("#zyn-ask"));
+eq("the day counts the same either way", totalLine(), before);
+clickText("Undo", app().document.body);
+eq("Undo", totals(), {});
+check("and it asks again", shown("#zyn-ask"));
+clickText("Fix it", $("#zyn-ask"));
+eq("starts from the logged number", $("#zyn-ask input").value, "4");
+for (const bad of ["", "-1", "2.5", "100"]) fix("#zyn-ask", bad);
+eq("junk isn't saved", totals(), {});
+$("#zyn-ask input").focus();
+$("#zyn-ask input").value = "7";
+app().minuteTick();
+eq("the minute refresh leaves typing alone", ($("#zyn-ask input") || {}).value, "7");
+fix("#zyn-ask", "6");
+eq("fixed", totals(), { [WED]: 6 });
+await open(THU, { ...wokeUp, "coach-habit-log": pouches(WED, 1) });
+eq("one", text("#zyn-ask .growth-text"), "Yesterday: 1 pouch. Right?");
+await open(THU, wokeUp);
+eq("none", text("#zyn-ask .growth-text"), "Yesterday: 0 pouches. Right?");
+clickText("Yes", $("#zyn-ask"));
+eq("a zero gets confirmed", totals(), { [WED]: 0 });
+
+// ---- The bars ----
+await open(THU, {
+  "coach-pouch-totals": { "2027-01-05": 4, "2027-01-04": 7 },
+  "coach-habit-log": [...pouches("2027-01-01", 2), ...pouches(WED, 5), ...pouches(THU, 3)],
+}, "habits-panel");
+const bars = () => $$("#pouch-week > li");
+const bar = (date) => bars().find((li) => li.dataset.date === date);
+const num = (date) => bar(date).querySelector(".pouch-num").textContent;
+const width = (date) => bar(date).querySelector(".pouch-bar-fill").style.width;
+eq("today and the 7 days before", [bars().length, bars()[0].dataset.date, bars()[7].dataset.date], [8, "2026-12-31", THU]);
+check("today can't be confirmed yet", !bar(THU).querySelector("button") && bar(THU).textContent.includes("Today"));
+eq("numbers", [num("2027-01-05"), num("2027-01-04"), num(WED), num("2027-01-03"), num(THU)], ["4/6", "7/6", "Confirm 5", "Add", "3/6"]);
+eq("no bar for a day that isn't tracked", [width("2027-01-05"), width(WED), width("2027-01-03")], ["50%", "0%", "0%"]);
+const tile = (label) => $$("#habit-stats .stat-tile").find((t) => t.querySelector(".stat-label").textContent === label).querySelector(".stat-value").textContent;
+const avoided = Number(tile("Pouches avoided"));
+click("button", bar("2027-01-03"));
+fix("#pouch-week", "0");
+eq("a blank day set to zero", [totals()["2027-01-03"], num("2027-01-03")], [0, "0/0"]);
+eq("it adds to pouches avoided", Number(tile("Pouches avoided")), avoided + 8);
+click("button", bar(WED));
+eq("a logged day starts from its count", $("#pouch-week input").value, "5");
+fix("#pouch-week", "5");
+eq("confirmed", num(WED), "5/6");
+click("button", bar(WED));
+fix("#pouch-week", "6");
+eq("and can be changed again", totals()[WED], 6);
+
+// ---- Nicotine-free days and the best week ----
+eq("not at zero: no number", tile("Nicotine-free days"), "–");
+eq("lowest week starts at his best", $$("#bests-stats .stat-tile").map((t) => t.textContent).at(-1), "3 a dayLowest Zyn week");
+await open("2027-01-14", { "coach-taper-steps": [S6, ZERO], "coach-pouch-totals": { "2027-01-11": 0, "2027-01-12": 0 } }, "habits-panel");
+eq("a blank day adds nothing", tile("Nicotine-free days"), "2");
+click("button", bar("2027-01-13"));
+fix("#pouch-week", "0");
+eq("confirming a zero adds one", tile("Nicotine-free days"), "3");
+
+// Final screenshot: the bars with a day open.
+await open(THU, { "coach-pouch-totals": { "2027-01-05": 4, "2027-01-04": 7 }, "coach-habit-log": [...pouches(WED, 5), ...pouches(THU, 3)] }, "habits-panel");
+click("button", bar(WED));

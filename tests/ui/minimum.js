@@ -59,9 +59,9 @@ eq("lifetime total", total(), "6 days shown up");
 tab("progress-panel");
 clickText("Habits", $("#progress-seg"));
 const bests = () => $$("#bests-stats .stat-tile").map((t) => [$(".stat-label", t).textContent, $(".stat-value", t).textContent]);
-eq("personal bests", bests(), [["Best week", "6 days"], ["Longest run", "1 week"], ["Days shown up", "6"]]);
+eq("personal bests", bests(), [["Best week", "6 days"], ["Longest run", "1 week"], ["Days shown up", "6"], ["Lowest Zyn week", "3 a day"]]);
 await reload({ ...seed, "coach-taper-start": today });
-eq("bests with a taper, no history", bests(), [["Best week", "–"], ["Longest run", "–"], ["Days shown up", "0"]]);
+eq("bests with a taper, no history", bests(), [["Best week", "–"], ["Longest run", "–"], ["Days shown up", "0"], ["Lowest Zyn week", "3 a day"]]);
 
 // More stays open for the day.
 await reload(seed);

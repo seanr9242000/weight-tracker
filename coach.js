@@ -315,7 +315,8 @@ function renderShownUp(dateStr, checkins) {
   const grid = document.getElementById("bests-stats");
   grid.innerHTML = "";
   const count = (n, unit) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "–");
-  for (const [label, value] of [["Best week", count(best, "day")], ["Longest run", count(run, "week")], ["Days shown up", `${total}`]]) {
+  for (const [label, value] of [["Best week", count(best, "day")], ["Longest run", count(run, "week")], ["Days shown up", `${total}`],
+    ["Lowest Zyn week", `${countText(bestZyn(trackedNow(), dateStr))} a day`]]) {
     const tile = el("div", "stat-tile");
     tile.append(el("div", "stat-value", value), el("div", "stat-label", label));
     grid.appendChild(tile);
@@ -478,12 +479,91 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   return li;
 }
 
-/* The Zyn question under the minimum. It never affects whether the day
-   counts. */
-function renderZynAsk() {
+/* "4 pouches" */
+function pouchWord(n) {
+  return `${n} ${n === 1 ? "pouch" : "pouches"}`;
+}
+
+/* Everything that reads confirmed totals. */
+function refreshPouchDays() {
+  renderHabits();
+  renderToday();
+  if (typeof renderSavingsViews === "function") renderSavingsViews();
+}
+
+/* Confirms or fixes a finished day's count, with Undo. */
+function savePouchTotal(dateStr, n) {
+  const before = loadJSON(POUCH_TOTALS_KEY, {})[dateStr];
+  const put = (value) => {
+    const totals = loadJSON(POUCH_TOTALS_KEY, {});
+    if (value === undefined) delete totals[dateStr];
+    else totals[dateStr] = value;
+    saveJSON(POUCH_TOTALS_KEY, totals);
+    refreshPouchDays();
+  };
+  put(n);
+  showToast(`${weekdayDate(dateStr)} saved · ${pouchWord(n)}`, () => put(before));
+}
+
+function pouchTotalForm(dateStr, value, onSaved) {
+  const form = el("form", "weigh-inline pouch-form");
+  const input = el("input");
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.step = "1";
+  input.min = "0";
+  input.max = "99";
+  input.required = true;
+  input.value = String(value);
+  input.setAttribute("aria-label", `Pouches on ${weekdayDate(dateStr)}`);
+  const save = el("button", "pill-btn dark", "Save");
+  save.type = "submit";
+  form.append(input, save);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const n = Number(input.value);
+    if (!input.value.trim() || !Number.isInteger(n) || n < 0 || n > 99) return;
+    onSaved();
+    savePouchTotal(dateStr, n);
+  });
+  return form;
+}
+
+let zynFixFor = null; // the date whose number is being typed on Today
+
+/* The Zyn question under the minimum: which number he's on, if the app
+   can't know, else yesterday's count once he's up. It never affects
+   whether the day counts. */
+function renderZynAsk(dateStr, checkins) {
   const box = document.getElementById("zyn-ask");
+  const yesterday = shiftDate(dateStr, -1);
+  const up = (checkins[`${dateStr}|wake`] || {}).status === "done";
   box.innerHTML = "";
-  if (taperNeedsStart()) box.append(...taperStartQuestion());
+  if (taperNeedsStart()) {
+    box.append(...taperStartQuestion());
+  } else if (up && loadJSON(POUCH_TOTALS_KEY, {})[yesterday] === undefined) {
+    const logged = pouchesByDate()[yesterday] || 0;
+    box.appendChild(el("p", "growth-text", `Yesterday: ${pouchWord(logged)}. Right?`));
+    if (zynFixFor === yesterday) {
+      box.appendChild(pouchTotalForm(yesterday, logged, () => { zynFixFor = null; }));
+    } else {
+      const row = el("div", "chip-row");
+      for (const [label, onPick] of [
+        ["Yes", () => savePouchTotal(yesterday, logged)],
+        ["Fix it", () => {
+          zynFixFor = yesterday;
+          renderToday();
+          box.querySelector("input").select();
+        }],
+      ]) {
+        const chip = el("button", "chip small", label);
+        chip.type = "button";
+        chip.addEventListener("click", onPick);
+        row.appendChild(chip);
+      }
+      box.appendChild(row);
+    }
+  }
   box.hidden = !box.childElementCount;
 }
 
@@ -553,7 +633,7 @@ function renderToday() {
 
   renderTodaySummary(dateStr, items, checkins);
   renderMinimum(dateStr, checkins);
-  renderZynAsk();
+  renderZynAsk(dateStr, checkins);
   renderGrowthOffer(dateStr, items, checkins);
   renderShownUp(dateStr, checkins);
 
@@ -880,14 +960,15 @@ function renderHabits() {
   }
   counter.classList.toggle("over", Boolean(step) && used > step.allowance);
 
-  const streak = nicotineFreeStreak(start, counts, today);
+  const tracked = trackedNow();
+  const free = nicotineFreeDays(steps, tracked, counts, today);
   // Same baseline and can price as the Savings view (savings-core).
-  const zyn = zynSavings({ from: null, to: today }, start, trackedNow(), loadJSON(SAVINGS_SETTINGS_KEY, null));
+  const zyn = zynSavings({ from: null, to: today }, start, tracked, loadJSON(SAVINGS_SETTINGS_KEY, null));
   const resisted = logs.filter((l) => l.type === "craving" && l.resisted).length;
   const grid = document.getElementById("habit-stats");
   grid.innerHTML = "";
   for (const tile of [
-    { label: "Nicotine-free days", value: `${streak}` },
+    { label: "Nicotine-free days", value: free === null ? "–" : `${free}` },
     { label: "Pouches avoided", value: `${Math.round(zyn.avoided)}` },
     { label: "Saved", value: formatMoney(zyn.dollars) },
     { label: "Cravings resisted", value: `${resisted}` },
@@ -904,20 +985,44 @@ function renderHabits() {
 
   const week = document.getElementById("pouch-week");
   week.innerHTML = "";
-  for (let i = 6; i >= 0; i--) {
-    const d = shiftDate(today, -i);
-    const limit = d === today ? (step ? step.allowance : null) : taperLabelOn(steps, start, d);
-    const n = counts[d] || 0;
-    const row = el("li", limit !== null && n > limit ? "over" : "");
-    row.appendChild(el("span", "", new Date(d + "T12:00").toLocaleDateString(undefined, { weekday: "short" })));
-    const bar = el("span", "pouch-bar");
-    const fill = el("span", "pouch-bar-fill");
-    fill.style.width = `${Math.min(100, (n / 8) * 100)}%`;
-    bar.appendChild(fill);
-    row.appendChild(bar);
-    row.appendChild(el("span", "pouch-num", limit !== null ? `${n}/${limit}` : `${n}`));
-    week.appendChild(row);
-  }
+  for (let i = 7; i >= 0; i--) week.appendChild(pouchBar(shiftDate(today, -i), today, { steps, start, counts, tracked }));
+}
+
+let pouchDayOpen = null; // the date open under its bar
+
+/* One day: its count against that day's number. A finished day can be
+   tapped to confirm or fix it, and has no bar until it's tracked. */
+function pouchBar(dateStr, today, { steps, start, counts, tracked }) {
+  const isToday = dateStr === today;
+  const logged = counts[dateStr] || 0;
+  const n = isToday ? logged : tracked[dateStr];
+  const step = taperStepOn(steps, today);
+  const limit = isToday ? (step ? step.allowance : null) : taperLabelOn(steps, start, dateStr);
+  const li = el("li", n !== undefined && limit !== null && n > limit ? "over" : "");
+  li.dataset.date = dateStr;
+  const row = el(isToday ? "div" : "button", "pouch-day");
+  const bar = el("span", "pouch-bar");
+  const fill = el("span", "pouch-bar-fill");
+  fill.style.width = `${Math.min(100, ((n || 0) / 8) * 100)}%`;
+  bar.appendChild(fill);
+  const text = n === undefined ? (logged ? `Confirm ${logged}` : "Add") : limit !== null ? `${n}/${limit}` : `${n}`;
+  row.append(
+    el("span", "", isToday ? "Today" : parseLocalDate(dateStr).toLocaleDateString(undefined, { weekday: "short" })),
+    bar,
+    el("span", `pouch-num${n === undefined ? " ask" : ""}`, text),
+  );
+  li.appendChild(row);
+  if (isToday) return li;
+  row.type = "button";
+  row.setAttribute("aria-expanded", String(pouchDayOpen === dateStr));
+  row.addEventListener("click", () => {
+    pouchDayOpen = pouchDayOpen === dateStr ? null : dateStr;
+    renderHabits();
+    const input = document.querySelector("#pouch-week input");
+    if (input) input.select();
+  });
+  if (pouchDayOpen === dateStr) li.appendChild(pouchTotalForm(dateStr, n ?? logged, () => { pouchDayOpen = null; }));
+  return li;
 }
 
 document.getElementById("taper-change-btn").addEventListener("click", () => {
@@ -1009,11 +1114,12 @@ renderHabits();
 /* Re-render each minute so items turn due on time, and when
    the app comes back to the foreground (iOS freezes timers while it's
    backgrounded, and the date may have rolled over). */
-setInterval(() => {
-  // Rebuilding the list mid-typing would drop focus (weigh-in, notes).
-  if (!document.activeElement || !document.activeElement.closest(".checklist")) renderToday();
+function minuteTick() {
+  // Rebuilding the list mid-typing would drop focus (weigh-in, notes, pouches).
+  if (!document.activeElement || !document.activeElement.closest(".checklist, #zyn-ask")) renderToday();
   renderPouchTimes();
-}, 60000);
+}
+setInterval(minuteTick, 60000);
 document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible") {
     renderToday();
