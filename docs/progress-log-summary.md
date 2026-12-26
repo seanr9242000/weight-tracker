@@ -518,3 +518,5 @@ One Opus review of the whole branch, all six findings fixed. The two that
 mattered: the app now keeps checking until today has a weight, since it is
 often open before the Shortcut finishes, and a reminder sync brings the
 weight in first, so it can't put the weigh-in ping back to pending.
+Shipped as v41 on 2026-12-26. The database functions were checked on the
+live project inside a transaction that rolled back.

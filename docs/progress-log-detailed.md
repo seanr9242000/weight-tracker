@@ -261,3 +261,9 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 13:19 | Upgrade test from v39; the first pouch time stays readable once checked off (516175b) | 0 min |
 | 13:26 | README for the new taper; season test no longer depends on the real date (0e8dd9e) | 7 min |
 | 13:34 | Final review fixes: days already lived keep their number, typed counts survive a refresh, Undo on the start question (a96215d) | 8 min |
+
+## Session: 2026-12-26 — Batch 2 step 3 build (v41)
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|
+| 14:23 | Weight from the VeSync scale: Shortcut, scale-weight function, import on open, body-fat trend; v41 (8bdb907) | — |

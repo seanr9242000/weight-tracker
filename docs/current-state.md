@@ -27,11 +27,9 @@ Details: `README.md`.
 
 ## Branch and version
 
-- Shipped: **v40** (batch 2 step 2), on `main` and `origin/main` since
+- Shipped: **v41** (batch 2 step 3, weight from the scale), on `main` and `origin/main` since
   2026-12-26. All of feedback batch 1 except step E is shipped too.
-- Built, not shipped: **v41** (batch 2 step 3, weight from the scale), on
-  `batch2-step3`. Needs Sean's OK for the `20261226000000_scale_weight`
-  migration, the `scale-weight` function, the push and the merge.
+  The `scale-weight` function and its migration are deployed too.
 
 ## In progress
 
@@ -41,11 +39,11 @@ Details: `README.md`.
 
 ## Next
 
-- **Ship v41**, then Sean's phone check: Task 5, step 7 in
+- **Sean's phone check of v41**, with a real weigh-in: Task 5, step 7 in
   `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-3.md`. Then
   **batch 2 step 4**, weekly sessions and the ankle (v42), in a new chat.
-- Sean checked v40 on their phone on 2026-12-26. Still to see for real: the first-pouch time from January 4,
-  the taper row in the January 10 weekly check, and v39's morning ping.
+- Sean checked v40 on their phone on 2026-12-26. Still to see for real:
+  the first-pouch time from January 4, the taper row in the January 10 weekly check, and v39's morning ping.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,
