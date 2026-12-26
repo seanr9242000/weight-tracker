@@ -159,6 +159,28 @@ const INJURY_TITLES = {
 const INJURY_OPTIONAL = ["post-lunch", "post-dinner"];
 const PAIN_WARNING = "Back off leg work and mention it to your PT.";
 
+/* The ankle has its own lift, walk and pain text. Any other part gets
+   general wording. */
+function isAnkle(part) {
+  return /ankle/i.test(part || "");
+}
+
+function injuryLiftNote(part, short) {
+  if (isAnkle(part)) return short ? INJURY_LIFT_AVOID : INJURY_LIFT_NOTE;
+  return `Work around your ${part || "injury"}. Stick to what your doctor or PT has cleared.`;
+}
+
+function painWarning(part) {
+  return isAnkle(part) ? PAIN_WARNING : "Ease off and mention it to your doctor or PT.";
+}
+
+/* v39, once: the 2026-10-21 ankle injury ended by 2026-12-19, whatever
+   its recheck date was moved to. */
+function settleAnkle(injury) {
+  if (!injury || injury.start !== "2026-10-21" || !(injury.until > "2026-12-19")) return injury;
+  return { ...injury, until: "2026-12-19" };
+}
+
 function capitalize(s) {
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }
@@ -167,12 +189,15 @@ function injuryActive(injury, dateStr) {
   return Boolean(injury && injury.start && injury.until && injury.start <= dateStr && dateStr <= injury.until);
 }
 
-function injuryItems(items, injury, dateStr) {
+/* `inLoop`: a day on or after coach-loop-start. Those have no fixed
+   Monday lift, and the ankle text is only for an ankle. */
+function injuryItems(items, injury, dateStr, inLoop) {
+  const ankleText = !inLoop || isAnkle(injury.part);
   const out = items
     .filter((item) => !INJURY_REMOVED.includes(item.id))
     .map((item) => {
-      if (item.id === "lift") return { ...item, note: INJURY_LIFT_NOTE };
-      if (!INJURY_TITLES[item.id]) return item;
+      if (item.id === "lift") return { ...item, note: ankleText ? INJURY_LIFT_NOTE : injuryLiftNote(injury.part) };
+      if (!INJURY_TITLES[item.id] || !ankleText) return item;
       const changed = { ...item, title: INJURY_TITLES[item.id] };
       delete changed.note; // "before tip", "note shots" no longer fit
       delete changed.trigger; // else "After eating: ..." shows under the retitled walk
@@ -180,7 +205,7 @@ function injuryItems(items, injury, dateStr) {
       return changed;
     });
   /* Step T: lifting takes Monday's league-game slot (Upper A). */
-  if (parseLocalDate(dateStr).getDay() === 1 && !out.some((i) => i.id === "lift")) {
+  if (!inLoop && parseLocalDate(dateStr).getDay() === 1 && !out.some((i) => i.id === "lift")) {
     out.push(
       { id: "lift", time: "18:30", title: "Lift — 45 min", kind: "train", note: INJURY_LIFT_NOTE },
       { id: "post-lift", time: "19:20", title: "Recovery snack (not chocolate milk)", kind: "meal", note: "Protein shake + banana." },
@@ -230,23 +255,79 @@ function injuryOn(injuries, dateStr) {
   return list.find((i) => injuryActive(i, dateStr)) || null;
 }
 
+/* ---- The schedule from coach-loop-start (v39) ----
+   Each weekday keeps its wake, meal and evening items, but games come
+   from the season and lifts from the weekly check. `loop` is described
+   in loop-core.js, which also has isGameDay and tipoffFor. */
+
+const LOOP_REMOVED = ["game", "pregame-prep", "pregame-snack", "postgame", "lift", "post-lift"];
+const LOOP_EVENING = ["dinner", "post-dinner", "snack-eve"];
+const LOOP_CHANGES = {
+  wake: { title: "I'm up" },
+  weigh: { title: "Weigh in before you brush" },
+  "plan-week": { title: "Weekly check", kind: "check" },
+};
+const LOOP_LIFT_TIMES = ["10:30", "17:15", "17:45", "17:45", "17:45", "17:15", "10:30"]; // by getDay()
+const GAME_OFFSETS = { "pregame-snack": -90, "pregame-prep": -30, game: 0, postgame: 120 };
+
+/* Like addMinutes, but stays on the same day: a post-game snack after
+   midnight would sort to the top of the morning. */
+function addMinutesClamped(time, mins) {
+  const [h, m] = time.split(":").map(Number);
+  const total = Math.min(24 * 60 - 1, Math.max(0, h * 60 + m + mins));
+  return addMinutes("00:00", total);
+}
+
+function loopItems(dateStr, loop, override, injury) {
+  const weekday = parseLocalDate(dateStr).getDay();
+  let items = WEEK_TEMPLATE[weekday]
+    .filter((item) => !LOOP_REMOVED.includes(item.id))
+    .map((item) => ({ ...item, ...LOOP_CHANGES[item.id] }));
+  const lifts = liftDay(LOOP_LIFT_TIMES[weekday], weekday === 1 ? "18:45" : "19:15");
+  // Mon, Tue and Thu are game days in the template, so they have no dinner.
+  if ([1, 2, 4].includes(weekday)) items.push(...lifts.filter((item) => LOOP_EVENING.includes(item.id)));
+  if (!injury && isGameDay(loop, dateStr, override)) {
+    const tip = tipoffFor(loop, dateStr, override);
+    if (tip >= "17:00") items = items.filter((item) => !LOOP_EVENING.includes(item.id));
+    for (const item of GAME_DAY.filter((i) => i.id in GAME_OFFSETS)) {
+      items.push({
+        ...item,
+        time: addMinutesClamped(tip, GAME_OFFSETS[item.id]),
+        ...(item.id === "game" ? { note: "Tip-off changed? Move it with Edit day." } : {}),
+      });
+    }
+  }
+  const week = (loop.weeks || {})[weekDates(dateStr)[0]];
+  if (week && (week.train || []).includes(dateStr)) {
+    items.push(...lifts.filter((item) => item.id === "lift" || item.id === "post-lift"));
+  }
+  return items;
+}
+
 /* Applies Injury mode (whichever injury was on that date) and then one day's override
    ({ removed: [id], moved: {id: time}, added: [item] }) on top of that
    weekday's template, and returns the day's items sorted by time.
    Overrides apply last, so Edit day can still move or remove a PT item
-   or the recheck. */
-function itemsForDate(dateStr, overrides, injuries) {
-  let base = WEEK_TEMPLATE[parseLocalDate(dateStr).getDay()];
-  const injury = injuryOn(injuries, dateStr);
-  if (injury) base = injuryItems(base, injury, dateStr);
+   or the recheck. With `loop`, dates from loop.start on use loopItems;
+   earlier ones keep the old weekly template, so history never changes. */
+function itemsForDate(dateStr, overrides, injuries, loop) {
   const o = (overrides && overrides[dateStr]) || {};
+  const inLoop = Boolean(loop && loop.start && dateStr >= loop.start);
+  const injury = injuryOn(injuries, dateStr);
+  let base = inLoop ? loopItems(dateStr, loop, o, injury) : WEEK_TEMPLATE[parseLocalDate(dateStr).getDay()];
+  if (injury) base = injuryItems(base, injury, dateStr, inLoop);
   const removed = new Set(o.removed || []);
+  // The day's minimum can be moved but not removed.
+  if (inLoop) for (const id of MINIMUM_IDS) removed.delete(id);
   const moved = o.moved || {};
   const items = base
     .filter((item) => !removed.has(item.id))
     .map((item) => (moved[item.id] ? { ...item, time: moved[item.id] } : { ...item }));
   for (const extra of o.added || []) {
-    if (!removed.has(extra.id)) items.push({ ...extra, time: moved[extra.id] || extra.time });
+    if (removed.has(extra.id)) continue;
+    // From loop start a day has each id once, and no games while injured.
+    if (inLoop && (items.some((i) => i.id === extra.id) || (injury && extra.id === "game"))) continue;
+    items.push({ ...extra, time: moved[extra.id] || extra.time });
   }
   return items.sort((a, b) => a.time.localeCompare(b.time));
 }

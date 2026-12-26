@@ -235,3 +235,9 @@ Not app code. Also outside the repo: the context-bars mod (`~/.claude/mods/conte
 | 12:03 | Feedback batch 2 design spec: minimum-first Today, Zyn taper, scale sync, sessions, meals out (d9d06e1) | — |
 
 Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass, approved by Sean.
+
+## Session: 2026-12-26 — Batch 2 step 1 build (v39)
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|
+| 12:15 | Loop core: shown-up days, season and weekly answers; v39 (3f7b75d) | — |

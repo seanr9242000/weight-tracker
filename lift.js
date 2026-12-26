@@ -147,9 +147,11 @@ function renderWorkout() {
   }
   workoutDaySelect.disabled = anyDone;
   const note = document.getElementById("workout-note");
-  const ankle = LIFT_DAYS[active.day].lower && Boolean(injuryOn(loadInjuries(), active.date));
-  note.hidden = !ankle;
-  note.textContent = ankle ? INJURY_LIFT_AVOID : "";
+  // The ankle only limits leg days; any other part gets its note every day.
+  const injury = injuryOn(loadInjuries(), active.date);
+  const showNote = Boolean(injury) && (LIFT_DAYS[active.day].lower || !isAnkle(injury.part));
+  note.hidden = !showNote;
+  note.textContent = showNote ? injuryLiftNote(injury.part, true) : "";
   workoutBody.innerHTML = "";
   active.exercises.forEach((e, i) => workoutBody.appendChild(renderExercise(e, i)));
 }

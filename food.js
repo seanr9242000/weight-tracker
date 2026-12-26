@@ -289,7 +289,7 @@ function renderFeelPanel(dateStr, item) {
     }
     panel.appendChild(row);
   }
-  if (draft.injuryPain >= 4) panel.appendChild(el("div", "pain-warning", PAIN_WARNING));
+  if (draft.injuryPain >= 4) panel.appendChild(el("div", "pain-warning", painWarning(injuredPart)));
   const note = el("input", "feel-note");
   note.type = "text";
   note.placeholder = "Note (optional)";
@@ -327,7 +327,7 @@ function renderFeelPanel(dateStr, item) {
     delete feelDrafts[item.id];
     feelOpenFor = null;
     refreshFood();
-    if (pain !== undefined && injuryPainFlag(log, dateStr, pain, injuredPart)) showToast(PAIN_WARNING);
+    if (pain !== undefined && injuryPainFlag(log, dateStr, pain, injuredPart)) showToast(painWarning(injuredPart));
   });
   actions.append(skip, save);
   panel.appendChild(actions);

@@ -2,6 +2,8 @@
 <html><body><pre id="out"></pre>
 <script src="test-utils.js"></script>
 <script src="../coach-core.js"></script>
+<script src="../food-core.js"></script>
+<script src="../loop-core.js"></script>
 <script>
 run(() => {
   // 2026-10-12 is a Monday.
@@ -159,5 +161,39 @@ run(() => {
   const dayCk = { [`${day}|wake`]: { status: "done", at: 1 } };
   eq("dayCompletion ignores water", dayCompletion(tueW, dayCk), dayCompletion(tue, dayCk));
   eq("dayCompletion ignores water at 12:00", dayCompletion(tueW, dayCk, day, 12 * 60), dayCompletion(tue, dayCk, day, 12 * 60));
+
+  { // The schedule from loop start
+  const L = { start: "2026-12-28", season: SEASON_SEED, pastSeasons: [], weeks: { "2027-01-04": { games: {}, tipoffs: {}, train: ["2027-01-06"], confirmed: {} } } };
+  const at = (d, ov, inj, l) => itemsForDate(d, ov || {}, inj, l || L);
+  const ids = (...a) => at(...a).map((i) => i.id);
+  const time = (d, id, ov, l) => (at(d, ov, null, l).find((i) => i.id === id) || {}).time;
+  for (let i = 1; i <= 7; i++) { const d = shiftDate("2026-12-28", -i); eq(`old schedule kept ${d}`, at(d), itemsForDate(d, {})); }
+  eq("Mon: no game, dinner back", ["game", "lift", "pregame-snack", "dinner", "snack-eve"].map((x) => ids("2027-01-04").includes(x)), [false, false, false, true, true]);
+  eq("Wed and Fri: no fixed lift", ["2026-12-30", "2027-01-01"].map((d) => ids(d).includes("lift")), [false, false]);
+  eq("Sat keeps its treat meal, no lift", ["treat-meal", "lift"].map((x) => ids("2027-01-02").includes(x)), [true, false]);
+  eq("planned lift", [time("2027-01-06", "lift"), time("2027-01-06", "post-lift")], ["17:45", "18:35"]);
+  eq("game evening as before", ["pregame-snack", "pregame-prep", "game", "postgame"].map((x) => time("2027-01-05", x)), ["17:30", "18:30", "19:00", "21:00"]);
+  eq("no dinner on a game night", ids("2027-01-05").includes("dinner"), false);
+  const mv = (t) => ({ "2027-01-05": { removed: [], moved: { game: t }, added: [] } });
+  eq("moving the game moves the rest", ["pregame-snack", "postgame"].map((x) => time("2027-01-05", x, mv("20:00"))), ["18:30", "22:00"]);
+  eq("late tip-off stays on the day", time("2027-01-05", "postgame", mv("22:15")), "23:59");
+  eq("midday game keeps dinner", ids("2027-01-05", mv("11:00")).includes("dinner"), true);
+  const rm = { "2027-01-05": { removed: ["game", "wake"], moved: {}, added: [] } };
+  eq("game removed: normal evening, wake stays", ["game", "dinner", "wake"].map((x) => ids("2027-01-05", rm).includes(x)), [false, true, true]);
+  const hurt = (part) => ({ part, start: "2027-01-01", until: "2027-02-01", note: "", pt: [] });
+  eq("injured: no Monday lift, no game", [ids("2027-01-04", {}, hurt("ankle")).includes("lift"), ids("2027-01-05", {}, hurt("ankle")).includes("game")], [false, false]);
+  eq("wrist lift note", at("2027-01-06", {}, hurt("wrist")).find((i) => i.id === "lift").note, "Work around your wrist. Stick to what your doctor or PT has cleared.");
+  eq("wrist keeps the normal walk", at("2027-01-06", {}, hurt("wrist")).find((i) => i.id === "post-lunch").title, "After lunch: water + short walk");
+  const old = { part: "ankle", start: "2026-10-21", until: "2027-01-04", note: "n", pt: [] };
+  eq("ankle settled", settleAnkle(old), { ...old, until: "2026-12-19" });
+  eq("already over: untouched", settleAnkle({ ...old, until: "2026-12-07" }).until, "2026-12-07");
+  eq("another injury: untouched", settleAnkle({ ...old, start: "2026-12-22" }).until, "2027-01-04");
+  eq("none", settleAnkle(null), null);
+  eq("injured: an added game stays off", ids("2027-01-08", { "2027-01-08": { removed: [], moved: {}, added: [{ id: "game", time: "19:00", title: "League game", kind: "game" }] } }, hurt("ankle")).includes("game"), false);
+  eq("ankle walk text only for an ankle", at("2027-01-06", {}, hurt("ankle")).find((i) => i.id === "post-lunch").title, INJURY_WALK_TITLE);
+  eq("pain copy", [painWarning("left ankle"), painWarning("wrist")], [PAIN_WARNING, "Ease off and mention it to your doctor or PT."]);
+  eq("short lift notes", [injuryLiftNote("ankle", true), injuryLiftNote("ankle")], [INJURY_LIFT_AVOID, INJURY_LIFT_NOTE]);
+  eq("loop days stay sorted and unique", [0, 1, 2, 3, 4, 5, 6].every((n) => { const x = at(shiftDate("2027-01-04", n)); const t = x.map((i) => i.time); return new Set(x.map((i) => i.id)).size === x.length && String(t) === String([...t].sort()); }), true);
+  }
 });
 </script></body></html>
