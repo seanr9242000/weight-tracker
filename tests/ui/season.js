@@ -1,0 +1,120 @@
+// Weekly check sheet and the Season card on Train (v39). Fixed dates, since
+// the real clock decides today's weekday.
+const seed = {
+  "coach-injury": null, "coach-loop-start": today, "coach-weeks": {},
+  "coach-season": { start: "2027-01-05", weeks: 8, gameDays: [2], playoffsUntil: null },
+  "coach-visits": { last: today, welcome: null },
+};
+const MON = "2027-01-04";
+const rows = () => $$("#weekly-rows .weekly-row");
+const row = (key) => rows().find((r) => r.dataset.key === key);
+const week = () => (ls("coach-weeks") || {})[MON] || {};
+const gameTime = (d) => (app().scheduleFor(d).find((i) => i.id === "game") || {}).time;
+
+// Defaults, and closing without an answer.
+await reload(seed);
+app().openWeeklyCheck(MON);
+check("sheet opens", !$("#weekly-sheet").hidden && !$("#weekly-scrim").hidden);
+eq("three rows", rows().map((r) => r.dataset.key), ["thursday", "tipoff:2027-01-05", "train"]);
+eq("nothing confirmed", $$(".weekly-ok", $("#weekly-rows")).map((b) => b.textContent), ["OK", "OK", "OK"]);
+eq("defaults selected", [$(".chip.active", row("thursday")).textContent, $("input", row("tipoff:2027-01-05")).value], ["No", "19:00"]);
+click("#weekly-done");
+check("sheet closes", $("#weekly-sheet").hidden && $("#weekly-scrim").hidden);
+check("closing confirms nothing", Object.keys(week().confirmed || {}).length === 0);
+eq("closing marks Sunday's check done", ls("coach-checkins")["2027-01-03|plan-week"].status, "done");
+
+// Answers.
+app().openWeeklyCheck(MON);
+clickText("Yes", row("thursday"));
+eq("Thursday saved", week().games["2027-01-07"], true);
+check("Thursday gets a tip-off row", Boolean(row("tipoff:2027-01-07")));
+eq("its OK turned into a check", $(".weekly-ok", row("thursday")).textContent, "✓");
+fill($("input", row("tipoff:2027-01-05")), "20:15");
+eq("tip-off saved", week().tipoffs["2027-01-05"], "20:15");
+eq("tip-off row confirmed", $(".weekly-ok", row("tipoff:2027-01-05")).textContent, "✓");
+eq("Thursday's default follows it", $("input", row("tipoff:2027-01-07")).value, "20:15");
+eq("game at 20:15", gameTime("2027-01-05"), "20:15");
+clickText("OK", row("tipoff:2027-01-07"));
+eq("OK confirms the default", week().tipoffs["2027-01-07"], "20:15");
+click('[data-date="2027-01-06"]', row("train"));
+eq("lift planned", app().scheduleFor("2027-01-06").some((i) => i.id === "lift"), true);
+click('[data-date="2027-01-06"]', row("train"));
+eq("tap again removes it", app().scheduleFor("2027-01-06").some((i) => i.id === "lift"), false);
+click("#weekly-scrim");
+check("scrim closes it", $("#weekly-sheet").hidden);
+
+// When it's on Today.
+await reload(seed);
+const wf = (d) => app().weeklyCheckFor(d);
+eq("Sunday and Monday", [wf("2027-01-03"), wf("2027-01-04")], [{ monday: MON, sunday: "2027-01-03" }, { monday: MON, sunday: "2027-01-03" }]);
+eq("Tuesday", wf("2027-01-05"), null);
+app().setCheckin("2027-01-03", "plan-week", { status: "done", at: 1 });
+eq("closed: gone on Monday", wf("2027-01-04"), null);
+
+// Days already past stay as they were.
+const thisMon = app().weekDates(today)[0];
+app().openWeeklyCheck(thisMon);
+const dayChips = $$("[data-date]", row("train"));
+eq("seven day chips", dayChips.length, 7);
+check("past days are locked", dayChips.every((c) => c.disabled === (c.dataset.date < today)));
+app().closeWeeklyCheck();
+
+// On Today: a Monday, then a Sunday, with the app's clock moved there.
+await reload(seed);
+app().todayLocalDateString = () => MON;
+app().renderToday();
+eq("Monday still shows Sunday's check", $$("#plan-list .check-title").map((e) => e.textContent), ["Weekly check"]);
+clickText("Open", item("Weekly check"));
+eq("Open shows this week", $("#weekly-title").textContent, "Week of Jan 4");
+app().closeWeeklyCheck();
+check("closing clears it, and the empty plan card", !item("Weekly check") && $("#plan-card").hidden);
+await reload(seed);
+app().todayLocalDateString = () => "2027-01-03";
+app().openChecklistItem("plan-week");
+eq("Sunday's ping opens next week", $("#weekly-title").textContent, "Week of Jan 4");
+app().closeWeeklyCheck();
+check("Sunday keeps it, checked off", item("Weekly check").classList.contains("done"));
+
+// After the last regular game.
+await reload({ ...seed, "coach-season": { start: day(-14), weeks: 1, gameDays: [0, 1, 2, 3, 4, 5, 6], playoffsUntil: null } });
+const last = app().lastRegularGame(ls("coach-season"));
+app().openWeeklyCheck(thisMon);
+check("asks about the playoffs", Boolean(row("playoffs")) && !row("next-season"));
+clickText("Yes", row("playoffs"));
+eq("yes runs two more weeks", ls("coach-season").playoffsUntil, app().shiftDate(last, 14));
+eq("date is editable", $("input[type=date]", row("playoffs")).value, app().shiftDate(last, 14));
+clickText("No", row("playoffs"));
+eq("no ends the season", ls("coach-season").playoffsUntil, false);
+check("then asks about the next session", Boolean(row("next-season")));
+clickText("Save", row("next-season"));
+check("needs a start date", $(".weekly-status", row("next-season")).textContent.length > 0);
+fill($("input[type=date]", row("next-season")), day(30));
+fill($("input[type=number]", row("next-season")), "6");
+clickText("Save", row("next-season"));
+eq("next season saved", [ls("coach-season").start, ls("coach-season").weeks, ls("coach-season").playoffsUntil, ls("coach-season-past").length], [day(30), 6, null, 1]);
+app().closeWeeklyCheck();
+
+// The Season card.
+await reload(seed, "train-panel");
+eq("summary", $("#season-summary").textContent, "Tuesdays · Jan 5 – Feb 23");
+click("#season-week-btn");
+check("This week opens the sheet", !$("#weekly-sheet").hidden);
+app().closeWeeklyCheck();
+click("#season-edit-btn");
+clickText("Tue", $("#season-days"));
+$("#season-form").requestSubmit();
+eq("needs a day", $("#season-status").textContent, "Add a start date, weeks and at least one game day.");
+check("form stays open", !$("#season-form").hidden);
+clickText("Wed", $("#season-days"));
+fill("#season-weeks", "31");
+$("#season-form").requestSubmit();
+check("31 weeks is out of range", !$("#season-form").hidden);
+fill("#season-weeks", "8");
+$("#season-form").requestSubmit();
+check("form closes", $("#season-form").hidden);
+eq("new summary", $("#season-summary").textContent, "Wednesdays · Jan 6 – Feb 24");
+eq("schedule follows", [gameTime("2027-01-13"), gameTime("2027-01-12")], ["19:00", undefined]);
+
+// Final screenshot: the open sheet.
+app().openWeeklyCheck(MON);
+clickText("Yes", row("thursday") || rows()[0]);

@@ -1033,6 +1033,7 @@ button[type="submit"]:active,
 .check-item[data-kind="meal"],
 .check-item[data-kind="food"] { --kind: var(--food); }
 .check-item[data-kind="train"],
+.check-item[data-kind="check"],
 .check-item[data-kind="game"] { --kind: var(--train); }
 .check-item[data-kind="habit"] { --kind: var(--habits); }
 .check-item[data-kind="weigh"] { --kind: var(--weight); }
@@ -1636,7 +1637,8 @@ button[type="submit"]:active,
 .food-sheet > .sheet-title,
 #food-sheet-tabs,
 #reason-sheet > .sheet-title,
-#savings-sheet > .sheet-title {
+#savings-sheet > .sheet-title,
+#weekly-sheet > .sheet-title {
   touch-action: none;
 }
 
@@ -1661,6 +1663,97 @@ button[type="submit"]:active,
   font-weight: 800;
   letter-spacing: -0.01em;
   margin-bottom: 8px;
+}
+
+/* ---- Weekly check and Season card ---- */
+
+.weekly-row {
+  padding: 12px 0;
+  border-top: 1px solid var(--sep);
+}
+
+.weekly-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.weekly-label {
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.weekly-ok.confirmed {
+  background: transparent;
+  color: var(--area);
+}
+
+.weekly-row .chip-row,
+.weekly-row .hint {
+  margin-bottom: 0;
+}
+
+.weekly-row .chip-row .chip.small {
+  padding: 7px 9px;
+}
+
+.weekly-row .chip:disabled,
+.weekly-time:disabled {
+  opacity: 0.45;
+}
+
+.weekly-time,
+.weekly-weeks,
+.weekly-row .date-display {
+  height: 42px;
+  box-sizing: border-box;
+  border: 0;
+  border-radius: 12px;
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 16px;
+  font-family: inherit;
+  padding: 0 12px;
+}
+
+.weekly-row .date-display {
+  display: flex;
+  align-items: center;
+}
+
+.weekly-weeks {
+  width: 60px;
+}
+
+.weekly-sub {
+  font-size: 14px;
+  color: var(--text-2);
+  margin: 8px 0 6px;
+}
+
+.weekly-next {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.weekly-next .date-field {
+  flex: 1;
+  min-width: 0;
+}
+
+.weekly-status:empty {
+  display: none;
+}
+
+#weekly-done {
+  margin-top: 8px;
+}
+
+.season-form {
+  margin-top: 14px;
 }
 
 /* ---- Quick add (+) ---- */

@@ -152,6 +152,16 @@ function hasRecheckPanel(item) {
   return item.kind === "appointment" && typeof renderRecheckPanel === "function";
 }
 
+/* The weekly check opens its sheet (season.js), which checks it off. */
+function hasWeeklySheet(item) {
+  return item.kind === "check" && typeof openWeeklyCheck === "function";
+}
+
+function openWaitingCheck() {
+  const waiting = weeklyCheckFor(todayLocalDateString());
+  if (waiting) openWeeklyCheck(waiting.monday);
+}
+
 function setCheckin(dateStr, itemId, value) {
   const checkins = loadJSON(CHECKINS_KEY, {});
   const key = `${dateStr}|${itemId}`;
@@ -300,6 +310,9 @@ function renderChecklistItem(dateStr, item, checkin, now) {
     } else if (checkin) {
       setCheckin(dateStr, item.id, null);
       if (feelOpenFor === item.id) feelOpenFor = null;
+    } else if (hasWeeklySheet(item)) {
+      openWaitingCheck();
+      return; // closing the sheet re-renders
     } else if (hasMealPanel(item)) {
       mealOpenFor = mealOpenFor === item.id ? null : item.id;
     } else if (hasWaterPanel(item)) {
@@ -318,7 +331,7 @@ function renderChecklistItem(dateStr, item, checkin, now) {
 
   const body = el("div", "check-body");
   const head = el("div", "check-head");
-  head.appendChild(el("span", "check-time", formatTime12(item.time)));
+  head.appendChild(el("span", "check-time", item.timeLabel || formatTime12(item.time)));
   if (checkin && checkin.status === "skipped") head.appendChild(el("span", "check-tag", `Skipped · ${checkin.reason}`));
   body.appendChild(head);
   body.appendChild(el("div", "check-title", item.title));
@@ -372,7 +385,12 @@ function renderChecklistItem(dateStr, item, checkin, now) {
 
   li.append(box, body);
 
-  if (!checkin && item.id !== "wake") {
+  if (!checkin && hasWeeklySheet(item)) {
+    const open = el("button", "pill-btn", "Open");
+    open.type = "button";
+    open.addEventListener("click", openWaitingCheck);
+    li.appendChild(open);
+  } else if (!checkin && item.id !== "wake") {
     const skip = el("button", "pill-btn", "Skip");
     skip.type = "button";
     skip.addEventListener("click", () => openReasonSheet(dateStr, item));
@@ -437,7 +455,14 @@ function renderToday() {
   fillList("min-list", minimum);
   fillList("plan-list", plan);
   fillList("checklist", rest);
-  document.getElementById("plan-card").hidden = plan.length === 0;
+  // On Monday, Sunday's weekly check is still here until it's closed.
+  const waiting = typeof weeklyCheckFor === "function" && !editingDay ? weeklyCheckFor(dateStr) : null;
+  const carried = Boolean(waiting && waiting.sunday !== dateStr);
+  if (carried) {
+    document.getElementById("plan-list").appendChild(renderChecklistItem(waiting.sunday,
+      { id: "plan-week", time: "00:00", timeLabel: "This week", title: "Weekly check", kind: "check" }, undefined, now));
+  }
+  document.getElementById("plan-card").hidden = plan.length === 0 && !carried;
   document.getElementById("checklist-empty").style.display = rest.length ? "none" : "block";
 
   const open = rest.filter((item) => item.kind !== "water" && !checkins[`${dateStr}|${item.id}`]).length;
@@ -509,6 +534,7 @@ document.getElementById("add-item-form").addEventListener("submit", (e) => {
    Meal items open straight into their log panel. */
 function openChecklistItem(id) {
   activateTab("today-panel");
+  if (id === "plan-week" && typeof weeklyCheckFor === "function") openWaitingCheck();
   const item = scheduleFor(todayLocalDateString()).find((i) => i.id === id);
   if (item && hasMealPanel(item)) mealOpenFor = id;
   if (item && hasWaterPanel(item)) waterOpenFor = id;

@@ -408,7 +408,7 @@ function nextLiftLine(plan, sessions) {
     const when = i === 0 ? "Today" : parseLocalDate(d).toLocaleDateString(undefined, { weekday: "short" });
     return `Next: ${liftDayName(liftDayFor(plan, d, sessions))} · ${when} ${formatTime12(lift.time)}`;
   }
-  return "No lift on the schedule this week.";
+  return "No lift planned yet. Pick days in the weekly check.";
 }
 
 function renderLifts() {

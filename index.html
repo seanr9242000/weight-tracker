@@ -423,6 +423,39 @@
         <h1 class="page-title">Train</h1>
       </header>
 
+      <section class="card area-train" id="season-card">
+        <div class="card-head">
+          <h2>Season</h2>
+          <button type="button" id="season-edit-btn" class="pill-btn">Edit</button>
+        </div>
+        <p class="hint" id="season-summary"></p>
+        <p class="hint" id="season-over" hidden>That season is done. Add the next one with Edit.</p>
+        <button type="button" id="season-week-btn" class="pill-btn dark">This week</button>
+        <form id="season-form" class="food-settings season-form" hidden novalidate>
+          <div class="field-grid">
+            <div class="field-row">
+              <label for="season-start">Starts</label>
+              <div class="date-field">
+                <div class="date-display" id="season-start-display"></div>
+                <input id="season-start" type="date" class="date-input-overlay">
+              </div>
+            </div>
+            <div class="field-row"><label for="season-weeks">Weeks</label><input id="season-weeks" type="number" inputmode="numeric" min="1" max="30"></div>
+          </div>
+          <div class="feel-label">Game days</div>
+          <div class="chip-row" id="season-days"></div>
+          <div class="field-row">
+            <label for="season-playoffs">Playoffs until</label>
+            <div class="date-field">
+              <div class="date-display" id="season-playoffs-display"></div>
+              <input id="season-playoffs" type="date" class="date-input-overlay">
+            </div>
+          </div>
+          <p class="hint" id="season-status"></p>
+          <button type="submit" class="primary-btn">Save</button>
+        </form>
+      </section>
+
       <section class="card area-train" id="lifts-card">
         <div class="card-head">
           <h2>Lifts</h2>
@@ -666,6 +699,15 @@
     <button type="button" id="reason-cancel" class="link-btn">Cancel</button>
   </div>
 
+  <div id="weekly-scrim" class="scrim" hidden></div>
+  <div id="weekly-sheet" class="sheet glass qa-sheet area-train" role="dialog" aria-label="Weekly check" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-title" id="weekly-title"></div>
+    <p class="hint">Change what you know. The rest stays as shown.</p>
+    <div id="weekly-rows"></div>
+    <button type="button" id="weekly-done" class="primary-btn">Done</button>
+  </div>
+
   <div id="savings-sheet" class="sheet glass" role="dialog" aria-label="Savings" hidden>
     <div class="sheet-handle"></div>
     <div class="sheet-title">Savings</div>
@@ -712,6 +754,7 @@
 <script src="food.js"></script>
 <script src="quickadd.js"></script>
 <script src="injury.js"></script>
+<script src="season.js"></script>
 <script src="lift.js"></script>
 <script src="savings.js"></script>
 <script src="updates.js"></script>
