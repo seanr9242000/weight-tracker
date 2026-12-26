@@ -38,7 +38,8 @@ Details: `README.md`.
 - **Batch 2 step 1** (v39): Tasks 1-6 of
   `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-1.md` are
   built and committed (rules, schedule, new Today, weekly check, pings,
-  growing the minimum). Left: Task 7 upgrade test, full sweep, review
+  growing the minimum). The v38 upgrade test and
+  the full sweep pass. Left in Task 7: branch review, README, deploy
   and phone check. Rulings and tips so far:
   `.superpowers/sdd/2026-12-26-feedback-batch-2-step-1/progress.md`.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a

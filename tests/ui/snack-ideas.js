@@ -1,8 +1,6 @@
 // Snack ideas in the Today meal panel: right ideas for the kind of day,
 // exact portions, one tap to log; existing installs get portion info;
 // ideas' servings are editable under Targets.
-const dow = new Date().getDay();
-const kind = [1, 2, 4].includes(dow) ? "game" : [3, 5, 6].includes(dow) ? "lift" : "rest";
 
 // An install from before this change: stored seed foods without `portion`.
 const oldLib = FOOD_LIB_WITHOUT_PORTIONS();
@@ -14,6 +12,7 @@ eq("corrected seed (rev) replaces the old Oikos label", [oikos.n.kcal, oikos.n.p
 check("rev update keeps Sean's favorite", oikos.favorite === true);
 check("snack ideas seeded", ls("food-ideas").length >= 18);
 
+const kind = app().dayType(app().scheduleFor(today));
 const slot = "Afternoon snack"; // weekdays 3 PM, Sundays 3:30 PM
 if (item(slot)) {
   click(".check-box", item(slot));

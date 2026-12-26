@@ -1,15 +1,15 @@
 // Water goal on Today (by day type, tumbler-size buttons, editable under
 // Targets) and pouch timestamps on Progress > Habits (times, gaps, remove one).
 // Reloading into the old "habits-panel" id also checks the legacy-tab mapping.
-const dow = new Date().getDay();
-const kind = [1, 2, 4].includes(dow) ? "game" : [3, 5, 6].includes(dow) ? "lift" : "rest";
-const extra = { game: 32, lift: 20, rest: 0 }[kind];
+// Games and lifts come from the season and the weekly check, so plan a lift.
+const extra = 20;
+const lifting = { "coach-injury": null, "coach-loop-start": today, "coach-season": { start: "2020-01-07", weeks: 8, gameDays: [2], playoffsUntil: false }, "coach-weeks": { [app().weekDates(today)[0]]: { train: [today] } } };
 const waterValue = () => $(".water-cell .fuel-value").textContent;
 
 // 200 lb -> base 100 oz, plus the day's extra.
-await reload({ "coach-started-at": "0", "coach-injury": null, "weight-tracker-entries": [{ id: "w", date: today, weight: 200 }] });
+await reload({ ...lifting, "weight-tracker-entries": [{ id: "w", date: today, weight: 200 }] });
 click('.ring-tile[data-ring="water"]'); // water detail lives in its ring's drawer
-eq(`water goal for a ${kind} day`, waterValue(), `0 / ${100 + extra} oz`);
+eq("water goal for a lift day", waterValue(), `0 / ${100 + extra} oz`);
 eq("tumbler buttons", $$(".water-buttons .chip").map((b) => b.textContent), ["+8 oz", "+20 oz", "+40 oz"]);
 check("no undo before any water", !$(".water-undo"));
 
@@ -29,7 +29,7 @@ fill("#fs-water-lift", "24");
 $("#food-settings-form").requestSubmit();
 eq("water settings saved", ls("food-settings").water, { base: 120, lift: 24, game: 32, every: 120, until: "20:00" });
 tab("today-panel");
-eq("goal follows Targets", waterValue(), `40 / ${120 + { game: 32, lift: 24, rest: 0 }[kind]} oz`);
+eq("goal follows Targets", waterValue(), `40 / 144 oz`);
 
 // Pouches: one last night, two today.
 const at = (date, hm) => new Date(`${date}T${hm}`).getTime();

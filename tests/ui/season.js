@@ -1,7 +1,7 @@
 // Weekly check sheet and the Season card on Train (v39). Fixed dates, since
 // the real clock decides today's weekday.
 const seed = {
-  "coach-injury": null, "coach-loop-start": today, "coach-weeks": {},
+  "coach-injury": null, "coach-loop-start": "2026-12-21", "coach-weeks": {},
   "coach-season": { start: "2027-01-05", weeks: 8, gameDays: [2], playoffsUntil: null },
   "coach-visits": { last: today, welcome: null },
 };

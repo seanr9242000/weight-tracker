@@ -1,6 +1,8 @@
 // Click-through of Phase 2a food logging. Run with:
 //   python .claude/skills/phone-preview/preview.py --interact tests/ui/food-flow.js
-await reload({ "coach-started-at": "0", "coach-injury": null });
+// A lift is planned for today, so there's a snack to log on any weekday.
+const season = { start: "2020-01-07", weeks: 8, gameDays: [2], playoffsUntil: false };
+await reload({ "coach-injury": null, "coach-loop-start": today, "coach-season": season, "coach-weeks": { [app().weekDates(today)[0]]: { train: [today] } } });
 
 // Breakfast "As planned" from Today
 click(".check-box", item("Protein shake"));
@@ -24,9 +26,7 @@ if (item("Lunch — meal prep")) {
 }
 
 // "Something else" -> Chains
-// Whichever snack today's schedule has (a Sunday has no game or lift).
-const snack = [["Pre-game snack", "pregame-snack"], ["Recovery snack (not chocolate milk)", "post-lift"], ["Afternoon snack", "snack-pm"],
-  ["Mid-morning snack", "snack-am"], ["Evening snack", "snack-eve"]].find(([title]) => item(title));
+const snack = ["Recovery snack (not chocolate milk)", "post-lift"];
 click(".check-box", item(snack[0]));
 // A snack with a planned meal says "Something else"; one without, "Log food".
 $(".meal-actions .pill-btn:last-child", item(snack[0])).click();

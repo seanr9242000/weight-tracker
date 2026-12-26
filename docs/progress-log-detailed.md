@@ -245,3 +245,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 12:23 | Today opens with the minimum: two items, this week vs. best week, the rest under More (3053b90) | 6 min |
 | 12:27 | Season card and weekly check replace Plan the week (9a593c9) | 4 min |
 | 12:31 | Pings: minimum first, never miss twice, and a 30-day queue (24cc6b3) | 4 min |
+| 12:36 | Offer to grow the minimum one item at a time (c38cda3) | 5 min |
