@@ -94,6 +94,8 @@ check("gum is still the suggestion", $('#checklist li[data-item-id="brush-am"]')
 click('#checklist li[data-item-id="brush-am"] .check-box');
 const at = ls("coach-checkins")[`${THU}|brush-am`].at;
 eq("after brushing", brush(), `Brush teeth. First pouch after ${app().clockTime(at + 30 * 60000)}`);
+const look = () => app().getComputedStyle($('#checklist li[data-item-id="brush-am"] .check-title')).textDecorationLine;
+eq("the time isn't crossed out", look(), "none");
 click('#checklist li[data-item-id="brush-am"] .check-box');
 eq("undo", brush(), "Brush teeth. First pouch 30 min later");
 eq("days before the plan keep the old title", app().scheduleFor("2026-12-30").find((i) => i.id === "brush-am").title, "Brush teeth → gum, not a pouch");

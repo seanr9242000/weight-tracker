@@ -116,6 +116,7 @@ function scheduleFor(dateStr) {
   if (brush) {
     const checkin = loadJSON(CHECKINS_KEY, {})[`${dateStr}|brush-am`];
     brush.title = brushTitle(step, checkin && checkin.status === "done" ? checkin.at : null);
+    brush.keepTitle = step.firstPouch !== null; // still useful once it's checked off
   }
   const food = loadJSON("food-settings", null) || {};
   const weight = typeof latestWeight === "function" ? latestWeight() : null;
@@ -337,6 +338,7 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   const li = el("li", "check-item");
   li.dataset.itemId = item.id;
   li.dataset.kind = item.kind || "routine";
+  if (item.keepTitle) li.classList.add("keep-title");
   const isDue = timeToMinutes(item.time) <= now;
   if (checkin) li.classList.add(checkin.status);
   else if (isDue) li.classList.add("due");
