@@ -47,6 +47,9 @@ run(() => {
   eq("injured: safe kinds", suggestKinds({ dateStr: MON, data: data(), gameDates: [TUE], injured: true }), ["lift", "pt", "conditioning"]);
   eq("injured, lifted: PT next", first(WED, [], lifted(MON), true), "pt");
 
+  eq("a kind done today is listed even if today's mode leaves it out", [true, false].map((injured) =>
+    suggestKinds({ dateStr: MON, data: data({ sessions: [s(MON, injured ? "play" : "pt")] }), gameDates: [], injured }).at(-1)), ["play", "pt"]);
+
   // The planned day.
   const loop = (over) => ({ start: "2026-12-21", season: SEASON_SEED, pastSeasons: [], weeks: { [MON]: { train: [WED, FRI, SAT] } }, ...over });
   const ids = (d, l, injuries) => itemsForDate(d, {}, injuries || null, l).filter((i) => ["lift", "train", "post-lift"].includes(i.id)).map((i) => [i.id, i.time]);
@@ -80,5 +83,43 @@ run(() => {
   eq("10 at most", conditioningRounds([1, 2, 3, 4].map((n) => cond(wk(n))), MON), 10);
   eq("this week doesn't change this week", conditioningRounds([cond(MON)], MON), 8);
   eq("short, easy and partial ones don't add a round", conditioningRounds([cond(wk(1), { short: true }), cond(wk(2), { easy: true }), cond(wk(3), { partial: true })], MON), 8);
+
+  // The ankle question.
+  const ankleHurt = (start, until) => ({ part: "ankle", start, until });
+  const ask = (over = {}) => ankleAsk({ todayStr: TUE, ankle: { from: null, days: {} }, kindsOn: (d) => (d === TUE ? ["game"] : []), injuries: [], sessionsFrom: MON, up: true, ...over });
+  const only = (...ds) => (d) => (ds.includes(d) ? ["play"] : []);
+  const days = (over) => ({ from: null, days: over });
+  eq("after a game, play or conditioning", ["game", "play", "conditioning"].map((k) => ask({ kindsOn: () => [k] })), Array(3).fill({ date: TUE, when: "now" }));
+  eq("not after a lift or PT", ask({ kindsOn: () => ["lift", "pt"] }), null);
+  eq("answered: quiet until morning", ask({ ankle: days({ [TUE]: { now: "fine" } }) }), null);
+  eq("the next morning", ask({ todayStr: WED }), { date: TUE, when: "morning" });
+  eq("not before he's up", ask({ todayStr: WED, up: false }), null);
+  eq("the first answer isn't needed for the second", ask({ todayStr: WED, ankle: days({ [TUE]: { now: "sore" } }) }), { date: TUE, when: "morning" });
+  eq("answered in the morning", ask({ todayStr: WED, ankle: days({ [TUE]: { morning: "fine" } }) }), null);
+  eq("not two days later", ask({ todayStr: THU }), null);
+  eq("today's own question replaces the morning one", ask({ todayStr: WED, kindsOn: only(TUE, WED) }), { date: WED, when: "now" });
+  eq("and once it's answered nothing else is asked", ask({ todayStr: WED, kindsOn: only(TUE, WED), ankle: days({ [WED]: { now: "fine" } }) }), null);
+  eq("not for days before v42", [ask({ sessionsFrom: WED }), ask({ todayStr: WED, sessionsFrom: WED })], [null, null]);
+  const both = { now: "fine", morning: "fine" };
+  const fine = (n, over = {}) => days({ ...Object.fromEntries(Array.from({ length: n }, (_, i) => [shiftDate(MON, -2 - 2 * i), both])), ...over });
+  eq("five fine days: still asks", [ankleStopped(fine(5), []), ask({ ankle: fine(5) }) !== null], [false, true]);
+  eq("six: stops", [ankleStopped(fine(6), []), ask({ ankle: fine(6) })], [true, null]);
+  eq("a sore morning starts over", ankleStopped(fine(6, { [shiftDate(MON, -6)]: { now: "fine", morning: "sore" } }), []), false);
+  eq("a sore evening too, with no morning answer", ankleStopped(fine(6, { [shiftDate(MON, -6)]: { now: "swollen" } }), []), false);
+  eq("a day half answered neither counts nor resets", [fine(5, { [MON]: { now: "fine" } }), fine(6, { [shiftDate(MON, -5)]: { morning: "fine" } })].map((a) => ankleStopped(a, [])), [false, true]);
+  eq("once stopped it stays stopped", ankleStopped(fine(6, { [MON]: { now: "sore", morning: "sore" } }), []), true);
+  eq("turned back on", [ankleStopped({ ...fine(6), from: MON }, []), ask({ ankle: { ...fine(6), from: MON } })], [false, { date: TUE, when: "now" }]);
+  eq("not during an ankle injury", ask({ injuries: [ankleHurt(MON, FRI)] }), null);
+  eq("nor about a day inside one that just ended", ask({ todayStr: WED, injuries: [ankleHurt(MON, TUE)] }), null);
+  eq("still asks with a wrist injury", ask({ injuries: [{ part: "wrist", start: MON, until: FRI }] }), { date: TUE, when: "now" });
+  eq("asks again after an ankle injury", ask({ ankle: fine(6), injuries: [ankleHurt(shiftDate(MON, -1), MON)] }), { date: TUE, when: "now" });
+  eq("advice from the newest answer", [{ now: "sore" }, { now: "swollen" }, { now: "sore", morning: "fine" }, { now: "fine", morning: "swollen" }].map((d) => ankleAdvice(days({ [MON]: both, [TUE]: d }), TUE)), ["sore", "swollen", null, "swollen"]);
+  eq("for a week", [ankleAdvice(days({ [MON]: { now: "sore" } }), SUN), ankleAdvice(days({ [MON]: { now: "sore" } }), shiftDate(SUN, 1))], ["sore", null]);
+
+  // The planned day while injured.
+  const noteOf = (injury) => itemsForDate(FRI, {}, injury, loop({ sessionsFrom: THU })).find((i) => i.id === "train").note;
+  eq("the item's note", [noteOf(ankleHurt(MON, SUN)), noteOf({ part: "wrist", start: MON, until: SUN })], [
+    "A lift with ankle-safe legs, PT exercises or easy cardio. Stick to what your doctor or PT has cleared.",
+    "A lift, PT exercises or easy cardio. Work around your wrist. Stick to what your doctor or PT has cleared."]);
 });
 </script></body></html>

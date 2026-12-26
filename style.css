@@ -917,6 +917,16 @@ button[type="submit"]:active,
   gap: 12px;
 }
 
+.train-advice {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 650;
+}
+
+#ankle-ask .growth-text:last-child {
+  margin-bottom: 0;
+}
+
 .train-row {
   padding: 12px 0;
   border-top: 1px solid var(--sep);
@@ -3666,8 +3676,27 @@ body.workout-open {
   flex-wrap: wrap;
 }
 
-.plan-add select {
+.plan-add select,
+.plan-own input {
   flex: 1;
+}
+
+.plan-own input {
+  font: inherit;
+  font-size: 16px;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--sep);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+
+.prep-label {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 650;
+  color: var(--text-2);
 }
 
 .plan-num {

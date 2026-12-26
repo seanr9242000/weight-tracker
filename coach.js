@@ -20,6 +20,7 @@ const VISITS_KEY = "coach-visits";
 const MORE_OPEN_KEY = "ui-more-open";
 const SESSIONS_KEY = "coach-sessions";
 const SESSIONS_START_KEY = "coach-sessions-start";
+const ANKLE_KEY = "coach-ankle";
 const INJURY_KEY = "coach-injury";
 const INJURY_PAST_KEY = "coach-injury-past";
 
@@ -408,7 +409,8 @@ function renderChecklistItem(dateStr, item, checkin, now) {
 
   const isTrain = item.id === "train" && typeof openTrainSheet === "function";
   if (isTrain) {
-    const next = TRAIN_NAMES[trainChoices(dateStr)[0]];
+    const kind = trainChoices(dateStr)[0];
+    const next = kind === "conditioning" && injuryOn(loadInjuries(), dateStr) ? "easy cardio" : TRAIN_NAMES[kind];
     item = checkin
       ? { ...item, title: `Trained: ${trainedKinds(dateStr, loadTraining()).map((k) => TRAIN_NAMES[k]).join(", ")}` }
       : { ...item, note: `Suggested: ${next}. ${item.note}` };
@@ -713,6 +715,8 @@ function renderToday() {
   renderTodaySummary(dateStr, items, checkins);
   renderMinimum(dateStr, checkins);
   renderZynAsk(dateStr, checkins);
+  // train.js loads after this file; its own first render adds the question.
+  if (typeof renderAnkleAsk === "function") renderAnkleAsk(dateStr, checkins);
   renderGrowthOffer(dateStr, items, checkins);
   renderShownUp(dateStr, checkins);
 

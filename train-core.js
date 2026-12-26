@@ -41,7 +41,9 @@ function suggestKinds({ dateStr, data, gameDates, injured }) {
   const today = trainedKinds(dateStr, data);
   const { days } = weekSessions(dateStr, data);
   const times = (kind) => days.filter((d) => d.kinds.includes(kind)).length;
-  const base = injured ? ["lift", "pt", "conditioning"] : ["lift", "conditioning", "play", "game"];
+  const offered = injured ? ["lift", "pt", "conditioning"] : ["lift", "conditioning", "play", "game"];
+  // What he already did stays listed, so it can still be removed.
+  const base = [...offered, ...today.filter((kind) => !offered.includes(kind))];
 
   const games = new Set([...gameDates, ...days.filter((d) => d.kinds.includes("game")).map((d) => d.date)]).size;
   const hard = injured ? times("conditioning") : times("conditioning") + times("play");
@@ -94,4 +96,51 @@ function intervalAt(phases, elapsedSec) {
     from += p.sec;
   }
   return { index: phases.length - 1, left: 0, into: elapsed - from, round, done: true };
+}
+
+/* ---- Ankle check ----
+   coach-ankle is { from, days: { [date]: { now, morning } } }: how the
+   ankle was right after that day's training and the next morning, as
+   "fine", "sore" or "swollen". `from` is the day he turned the question
+   back on, or null. */
+
+const ANKLE_HARD = ["game", "play", "conditioning"];
+const ANKLE_FINE_DAYS = 6;
+
+const ankleHurtOn = (injuries, dateStr) => injuries.some((i) => isAnkle(i.part) && injuryActive(i, dateStr));
+
+/* Six training days in a row, fine both times, and it stops asking for
+   good. It starts over after an ankle injury, or when he turns it back
+   on. A day with only one answer, and that one fine, is left out. */
+function ankleStopped(ankle, injuries) {
+  const healed = injuries.filter((i) => isAnkle(i.part)).map((i) => i.until).sort().pop() || "";
+  let fine = 0;
+  for (const date of Object.keys(ankle.days).sort()) {
+    if (date <= healed || (ankle.from && date < ankle.from)) continue;
+    const { now, morning } = ankle.days[date];
+    if ([now, morning].some((a) => a && a !== "fine")) fine = 0;
+    else if (now && morning) fine++;
+    if (fine >= ANKLE_FINE_DAYS) return true;
+  }
+  return false;
+}
+
+/* The question to show now, or null. `kindsOn(date)` is what he trained
+   that day, `up` whether "I'm up" is checked today. */
+function ankleAsk({ todayStr, ankle, kindsOn, injuries, sessionsFrom, up }) {
+  if (ankleHurtOn(injuries, todayStr) || ankleStopped(ankle, injuries)) return null;
+  const hard = (date) => (!sessionsFrom || date >= sessionsFrom) && (!ankle.from || date >= ankle.from)
+    && !ankleHurtOn(injuries, date) && kindsOn(date).some((kind) => ANKLE_HARD.includes(kind));
+  const open = (date, when) => ((ankle.days[date] || {})[when] ? null : { date, when });
+  if (hard(todayStr)) return open(todayStr, "now");
+  const yesterday = shiftDate(todayStr, -1);
+  return up && hard(yesterday) ? open(yesterday, "morning") : null;
+}
+
+/* What the newest answer says about the next session, for a week. */
+function ankleAdvice(ankle, todayStr) {
+  const last = Object.keys(ankle.days).filter((d) => d <= todayStr && (ankle.days[d].now || ankle.days[d].morning)).sort().pop();
+  if (!last || last <= shiftDate(todayStr, -7)) return null;
+  const answer = ankle.days[last].morning || ankle.days[last].now;
+  return answer === "fine" ? null : answer;
 }

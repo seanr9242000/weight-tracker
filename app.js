@@ -710,6 +710,7 @@ runSaveForm.addEventListener("submit", (e) => {
 
   enterIdleState();
   renderRunList();
+  renderToday(); // a long enough run is a session (coach.js)
   // An update that arrived mid-run was held back until now (updates.js).
   if (typeof applyPendingUpdate === "function") applyPendingUpdate();
 });
@@ -816,6 +817,7 @@ function renderRunList() {
       const remaining = loadRuns().filter((r) => r.id !== run.id);
       saveRuns(remaining);
       renderRunList();
+      renderToday();
     });
     actions.appendChild(deleteBtn);
 

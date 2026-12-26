@@ -26,7 +26,7 @@ function injuryChip(dateStr) {
   if (!injuryActive(injury, dateStr)) return null;
   const chip = el("button", "hero-chip injury-chip", `🩹 ${injuryLine(injury, dateStr)}`);
   chip.type = "button";
-  chip.addEventListener("click", openInjuryEditor);
+  chip.addEventListener("click", () => openInjuryEditor());
   return chip;
 }
 
@@ -77,10 +77,17 @@ function fillInjuryForm() {
   document.getElementById("injury-form-status").textContent = "";
 }
 
-function openInjuryEditor() {
+/* With `part` (the ankle question's link), a new injury starts filled in
+   from today. One that's already on or coming up is opened as it is. */
+function openInjuryEditor(part) {
   activateTab("today-panel");
   injuryEditing = true;
   fillInjuryForm();
+  if (part && !currentInjury()) {
+    document.getElementById("injury-part").value = part;
+    document.getElementById("injury-note").value = "";
+    setDateField(injuryStart, todayLocalDateString());
+  }
   renderInjury();
   document.getElementById("injury-card").scrollIntoView({ block: "start" });
 }
@@ -139,6 +146,9 @@ function renderInjury() {
   endBtn.textContent = upcoming ? "Cancel this injury" : "End injury mode now";
   renderPtList(currentInjury());
   renderRunsPaused(injury, today);
+  // lift.js and train.js load after this file.
+  if (typeof renderLifts === "function") renderLifts();
+  if (typeof renderAnkleStopped === "function") renderAnkleStopped();
 }
 
 document.getElementById("injury-edit-btn").addEventListener("click", () => {

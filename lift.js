@@ -38,23 +38,23 @@ function liftSessionId(dateStr) {
 
 /* The Today lift item's button (coach.js). */
 function liftStartButton(dateStr) {
-  const day = liftDayFor(currentPlan(), dateStr, loadSessions());
-  return actionBtn(loadActive() ? "Resume workout" : `Start workout · ${liftDayName(day)}`, () => startWorkout(dateStr), "pill-btn dark lift-start-btn");
+  return actionBtn(loadActive() ? "Resume workout" : `Start workout · ${liftDayName(nextLiftDay(dateStr))}`, () => startWorkout(dateStr), "pill-btn dark lift-start-btn");
 }
 
 function nextLiftDay(dateStr) {
-  return liftDayFor(currentPlan(), dateStr, loadSessions());
+  return liftDayFor(currentPlan(), loadSessions(), injuryOn(loadInjuries(), dateStr));
 }
 
 function startWorkout(dateStr, { short = false } = {}) {
   if (!loadActive()) {
     const plan = currentPlan();
-    const day = liftDayFor(plan, dateStr, loadSessions());
-    if (!plan.days[day].length) {
+    const day = nextLiftDay(dateStr);
+    const injury = injuryOn(loadInjuries(), dateStr);
+    if (!workoutRows(plan, day, injury).length) {
       showToast(`${liftDayName(day)} has no exercises. Add some in Edit plan.`);
       return;
     }
-    saveActive(newWorkout(plan, day, dateStr, loadSessions(), Date.now(), short));
+    saveActive(newWorkout(plan, day, dateStr, loadSessions(), Date.now(), { short, injury }));
   }
   openWorkout();
 }
@@ -132,10 +132,10 @@ function updateActive(mutate) {
   renderWorkout();
 }
 
-function targetLine(e, type) {
+function targetLine(e, { type, unit }) {
   if (type === "timed") return `${e.repMin} min`;
   const reps = e.repMin === e.repMax ? `${e.repMin}` : `${e.repMin}–${e.repMax}`;
-  return `${e.sets} × ${reps}${e.rest ? ` · rest ${formatDuration(e.rest)}` : ""}`;
+  return `${e.sets} × ${reps}${unit ? ` ${unit}` : ""}${e.rest ? ` · rest ${formatDuration(e.rest)}` : ""}`;
 }
 
 function renderWorkout() {
@@ -143,7 +143,9 @@ function renderWorkout() {
   if (!active) return;
   const anyDone = active.exercises.some((e) => e.log.some((s) => s.done));
   workoutDaySelect.innerHTML = "";
-  for (const day of LIFT_DAY_ORDER) {
+  const injury = injuryOn(loadInjuries(), active.date);
+  const order = liftOrder(currentPlan(), injury);
+  for (const day of order.includes(active.day) ? order : [active.day, ...order]) {
     const opt = el("option", null, liftDayName(day));
     opt.value = day;
     opt.selected = day === active.day;
@@ -152,23 +154,28 @@ function renderWorkout() {
   workoutDaySelect.disabled = anyDone;
   const note = document.getElementById("workout-note");
   // The ankle only limits leg days; any other part gets its note every day.
-  const injury = injuryOn(loadInjuries(), active.date);
   const showNote = Boolean(injury) && (LIFT_DAYS[active.day].lower || !isAnkle(injury.part));
   note.hidden = !showNote;
   note.textContent = showNote ? injuryLiftNote(injury.part, true) : "";
   workoutBody.innerHTML = "";
-  active.exercises.forEach((e, i) => workoutBody.appendChild(renderExercise(e, i)));
+  active.exercises.forEach((e, i) => {
+    if (startsPrep(active.exercises, i)) workoutBody.appendChild(el("div", "prep-label", PREP_LABEL));
+    workoutBody.appendChild(renderExercise(e, i));
+  });
 }
 
+const PREP_LABEL = "Prep · about 5 minutes";
+const startsPrep = (rows, i) => Boolean(rows[i].prep && !(rows[i - 1] || {}).prep);
+
 function renderExercise(e, i) {
-  const type = LIFT_EXERCISES[e.exId].type;
+  const { type, unit } = exInfo(e.exId);
   const card = el("section", `workout-ex${e.skipped ? " skipped" : ""}`);
   const head = el("div", "workout-ex-head");
-  head.append(el("div", "workout-ex-name", exerciseName(e.exId)), el("div", "workout-ex-target", targetLine(e, type)));
+  head.append(el("div", "workout-ex-name", exerciseName(e.exId)), el("div", "workout-ex-target", targetLine(e, { type, unit })));
   card.appendChild(head);
-  card.appendChild(el("div", "workout-ex-last", e.last ? `Last: ${formatSets(type, e.last.sets)}` : e.suggestion.text || "First time."));
+  card.appendChild(el("div", "workout-ex-last", e.last ? `Last: ${formatSets(type, e.last.sets, unit)}` : e.suggestion.text || "First time."));
   if (e.last && e.suggestion.text) card.appendChild(el("div", `workout-ex-suggest ${e.suggestion.kind}`, e.suggestion.text));
-  if (!e.skipped) e.log.forEach((set, j) => card.appendChild(renderSetRow(i, set, j, type)));
+  if (!e.skipped) e.log.forEach((set, j) => card.appendChild(renderSetRow(i, set, j, { type, unit })));
 
   const started = e.log.some((s) => s.done);
   const actions = el("div", "workout-ex-actions");
@@ -196,7 +203,7 @@ function renderExercise(e, i) {
   return card;
 }
 
-function renderSetRow(i, set, j, type) {
+function renderSetRow(i, set, j, { type, unit = "reps" }) {
   const row = el("div", `set-row${set.done ? " done" : ""}`);
   row.appendChild(el("span", "set-num", String(j + 1)));
   const field = (cls, key, placeholder, mode) => {
@@ -221,7 +228,7 @@ function renderSetRow(i, set, j, type) {
     row.append(field("set-min", "min", "min", "decimal"), el("span", "set-x", "min"));
   } else {
     if (type === "weighted") row.append(field("set-w", "w", "lb", "decimal"), el("span", "set-x", "×"));
-    row.appendChild(field("set-reps", "reps", "reps", "numeric"));
+    row.appendChild(field("set-reps", "reps", unit, "numeric"));
   }
   const check = actionBtn("✓", () => toggleSet(i, j), "set-check");
   check.setAttribute("aria-label", set.done ? `Undo set ${j + 1}` : `Log set ${j + 1}`);
@@ -232,12 +239,12 @@ function renderSetRow(i, set, j, type) {
 function toggleSet(i, j) {
   const a = loadActive();
   if (!a) return;
-  const type = LIFT_EXERCISES[a.exercises[i].exId].type;
+  const { type, unit } = exInfo(a.exercises[i].exId);
   const set = a.exercises[i].log[j];
   if (!set.done) {
     const ok = type === "timed" ? set.min > 0 : set.reps > 0 && (type !== "weighted" || (Number.isFinite(set.w) && set.w >= 0));
     if (!ok) {
-      showToast({ timed: "Enter the minutes first.", weighted: "Enter the weight and reps first.", bodyweight: "Enter the reps first." }[type]);
+      showToast({ timed: "Enter the minutes first.", weighted: "Enter the weight and reps first.", bodyweight: `Enter the ${unit === "sec" ? "seconds" : "reps"} first.` }[type]);
       return;
     }
     haptic();
@@ -338,7 +345,7 @@ workoutEl.addEventListener("click", unlockAudio);
 workoutDaySelect.addEventListener("change", () => {
   const a = loadActive();
   if (!a || a.exercises.some((e) => e.log.some((s) => s.done))) return;
-  saveActive({ ...newWorkout(currentPlan(), workoutDaySelect.value, a.date, loadSessions(), a.start, a.short), id: a.id });
+  saveActive({ ...newWorkout(currentPlan(), workoutDaySelect.value, a.date, loadSessions(), a.start, { short: a.short, injury: injuryOn(loadInjuries(), a.date) }), id: a.id });
   swapOpenFor = null;
   renderWorkout();
 });
@@ -376,6 +383,17 @@ function markLiftDone(dateStr, startedAt) {
   if (dateStr === todayLocalDateString()) feelOpenFor = "lift";
 }
 
+/* A deleted workout takes its check-off with it, and the Lift item too if
+   finishing it added one (from v42 on, only markLiftDone adds them). */
+function unmarkLiftDone(dateStr) {
+  setCheckin(dateStr, "lift", null);
+  const { [dateStr]: day } = loadJSON(OVERRIDES_KEY, {});
+  if (day && dateStr >= localStorage.getItem(SESSIONS_START_KEY)) {
+    updateOverride(dateStr, (o) => { o.added = o.added.filter((it) => it.id !== "lift"); });
+  }
+  if (feelOpenFor === "lift") feelOpenFor = null;
+}
+
 function finishActive() {
   const a = loadActive();
   if (!a) return;
@@ -402,9 +420,9 @@ function discardWorkout() {
 /* ---- Train tab: Lifts card and Edit plan ---- */
 
 let planEditing = false;
-let planDay = "upperA";
+let planDay = null; // the day open in Edit plan
 
-function nextLiftLine(plan, sessions) {
+function nextLiftLine() {
   const today = todayLocalDateString();
   const checkins = loadJSON(CHECKINS_KEY, {});
   for (let i = 0; i < 8; i++) {
@@ -412,14 +430,14 @@ function nextLiftLine(plan, sessions) {
     const lift = scheduleFor(d).find((it) => it.id === "lift" || it.id === "train");
     if (!lift || (i === 0 && checkins[`${d}|${lift.id}`])) continue;
     const when = i === 0 ? "Today" : parseLocalDate(d).toLocaleDateString(undefined, { weekday: "short" });
-    return `Next: ${liftDayName(liftDayFor(plan, d, sessions))} · ${when} ${formatTime12(lift.time)}`;
+    return `Next: ${liftDayName(nextLiftDay(d))} · ${when} ${formatTime12(lift.time)}`;
   }
   return "No training planned yet. Pick days in the weekly check.";
 }
 
 function renderLifts() {
   const sessions = loadSessions();
-  document.getElementById("lift-next").textContent = nextLiftLine(currentPlan(), sessions);
+  document.getElementById("lift-next").textContent = nextLiftLine();
   document.getElementById("lift-start-btn").textContent = loadActive() ? "Resume workout" : "Start workout";
   const list = document.getElementById("lift-history");
   list.innerHTML = "";
@@ -432,26 +450,63 @@ function renderLifts() {
     main.appendChild(el("div", "entry-weight", `${liftDayName(s.day)} · ${Math.max(1, Math.round((s.end - s.start) / 60000))} min`));
     main.appendChild(el("div", "entry-meta", `${formatDate(s.date)} · ${sets} ${sets === 1 ? "set" : "sets"}`));
     li.append(main, actionBtn("Delete", () => {
-      if (!confirm("Delete this workout? Its numbers stop counting toward suggestions.")) return;
+      if (!confirm("Delete this workout? It stops counting for that week and toward suggestions.")) return;
       saveJSON(LIFT_SESSIONS_KEY, loadSessions().filter((x) => x.id !== s.id));
+      if (!loadSessions().some((x) => x.date === s.date)) unmarkLiftDone(s.date);
+      renderToday();
       renderLifts();
     }, "delete-btn"));
     list.appendChild(li);
   }
+  document.getElementById("lift-mode-card").hidden = Boolean(currentPlan().mode || injuryOn(loadInjuries(), todayLocalDateString()));
   renderPlanEditor();
 }
 
+/* "full" or "split". Undo puts the old plan back as it was. */
+function chooseLiftMode(mode) {
+  const before = loadJSON(LIFT_PLAN_KEY, null);
+  const refresh = () => {
+    renderToday();
+    renderLifts();
+  };
+  saveJSON(LIFT_PLAN_KEY, pickLiftMode(before, mode));
+  refresh();
+  showToast(`${mode === "full" ? "Full body" : "Upper/Lower"} · next is ${liftDayName(nextLiftDay(todayLocalDateString()))}`, () => {
+    saveJSON(LIFT_PLAN_KEY, before);
+    refresh();
+  });
+}
+
+document.getElementById("lift-mode-full").addEventListener("click", () => chooseLiftMode("full"));
+document.getElementById("lift-mode-split").addEventListener("click", () => chooseLiftMode("split"));
+
 /* Each edit saves at once; liftPlan() cleans the values on read. The
    workout in progress is a snapshot, so edits never change it. */
-function savePlan(mutate) {
-  const plan = currentPlan();
-  mutate(plan.days[planDay]);
-  saveJSON(LIFT_PLAN_KEY, { days: plan.days });
+function savePlan(mutate, custom) {
+  const stored = loadJSON(LIFT_PLAN_KEY, null) || {};
+  const rows = currentPlan().days[planDay];
+  mutate(rows);
+  // Until he picks a plan, an ankle-safe day and its lower day are one.
+  const day = (!stored.mode && Object.keys(SAFE_DAYS).find((d) => SAFE_DAYS[d] === planDay)) || planDay;
+  saveJSON(LIFT_PLAN_KEY, { ...stored, days: { ...stored.days, [day]: rows }, ...(custom ? { custom: { ...stored.custom, ...custom } } : {}) });
   renderLifts();
 }
 
+/* New lifts go above the prep block. */
+function addPlanRow(rows, row) {
+  const prep = rows.findIndex((r) => r.prep);
+  rows.splice(row.prep || prep < 0 ? rows.length : prep, 0, row);
+}
+
+/* An exercise of his own, by name: 2 × 10 in the prep block. */
+function addOwnExercise(name) {
+  const { custom } = currentPlan();
+  const id = Object.keys(custom).find((k) => custom[k].name.toLowerCase() === name.toLowerCase()) || `own-${Date.now()}`;
+  savePlan((rows) => addPlanRow(rows, prepRow(id, 2, 10, 10)), custom[id] ? undefined : { [id]: { name } });
+}
+
 function renderPlanRow(row, i, count) {
-  const type = LIFT_EXERCISES[row.exId].type;
+  const { type, unit } = exInfo(row.exId);
   const li = el("li", "plan-row");
   const pick = el("select", "plan-ex");
   for (const id of [row.exId, ...swapOptions(row)]) {
@@ -482,9 +537,11 @@ function renderPlanRow(row, i, count) {
   if (type === "timed") {
     nums.append(num("repMin", "Minutes", "plan-min"), el("span", "set-x", "min"));
   } else {
-    nums.append(num("sets", "Sets", "plan-sets"), el("span", "set-x", "×"), num("repMin", "Fewest reps", "plan-rep-min"),
-      el("span", "set-x", "–"), num("repMax", "Most reps", "plan-rep-max"), el("span", "set-x", "rest"),
-      num("rest", "Rest seconds", "plan-rest"), el("span", "set-x", "s"));
+    nums.append(num("sets", "Sets", "plan-sets"), el("span", "set-x", "×"), num("repMin", unit ? "Shortest hold" : "Fewest reps", "plan-rep-min"),
+      el("span", "set-x", "–"), num("repMax", unit ? "Longest hold" : "Most reps", "plan-rep-max"));
+    if (unit) nums.append(el("span", "set-x", unit));
+    // Prep has no rest timer.
+    if (!row.prep) nums.append(el("span", "set-x", "rest"), num("rest", "Rest seconds", "plan-rest"), el("span", "set-x", "s"));
   }
   li.appendChild(nums);
 
@@ -508,17 +565,31 @@ function renderPlanEditor() {
   box.hidden = !planEditing;
   if (!planEditing) return;
   box.innerHTML = "";
+  const plan = currentPlan();
+  const order = liftOrder(plan, injuryOn(loadInjuries(), todayLocalDateString()));
+  if (!order.includes(planDay)) planDay = order[0];
+  // An ankle injury has its own days, so switching would show nothing.
+  if (plan.mode && order === LIFT_ORDERS[plan.mode]) {
+    const modes = el("div", "segmented plan-modes");
+    for (const [mode, label] of [["full", "Full body"], ["split", "Upper/Lower"]]) {
+      modes.appendChild(actionBtn(label, () => { if (mode !== plan.mode) chooseLiftMode(mode); }, `seg-btn${mode === plan.mode ? " active" : ""}`));
+    }
+    box.appendChild(modes);
+  }
   const seg = el("div", "segmented plan-days");
-  for (const day of LIFT_DAY_ORDER) {
+  for (const day of order) {
     seg.appendChild(actionBtn(liftDayName(day), () => {
       planDay = day;
       renderPlanEditor();
     }, `seg-btn${day === planDay ? " active" : ""}`));
   }
   box.appendChild(seg);
-  const rows = currentPlan().days[planDay];
+  const rows = plan.days[planDay];
   const list = el("ul", "plan-list");
-  rows.forEach((row, i) => list.appendChild(renderPlanRow(row, i, rows.length)));
+  rows.forEach((row, i) => {
+    if (startsPrep(rows, i)) list.appendChild(el("li", "prep-label", PREP_LABEL));
+    list.appendChild(renderPlanRow(row, i, rows.length));
+  });
   box.appendChild(list);
   if (!rows.length) box.appendChild(el("p", "hint", "No exercises. Add one below."));
   const add = el("div", "plan-add");
@@ -529,11 +600,21 @@ function renderPlanEditor() {
     o.value = id;
     pick.appendChild(o);
   }
-  add.append(pick, actionBtn("Add", () => savePlan((r) => { r.push(newPlanRow(pick.value)); })));
+  add.append(pick, actionBtn("Add", () => savePlan((r) => addPlanRow(r, newPlanRow(pick.value)))));
   box.appendChild(add);
+  const own = el("div", "plan-add plan-own");
+  const name = el("input");
+  name.type = "text";
+  name.maxLength = 40;
+  name.placeholder = "A PT exercise, by name";
+  name.setAttribute("aria-label", "Your own exercise");
+  const addOwn = () => { if (name.value.trim()) addOwnExercise(name.value.trim()); };
+  name.addEventListener("keydown", (e) => { if (e.key === "Enter") addOwn(); });
+  own.append(name, actionBtn("Add my own", addOwn));
+  box.appendChild(own);
   box.appendChild(actionBtn("Reset to default", () => {
-    if (!confirm("Reset all four days to the default plan?")) return;
-    saveJSON(LIFT_PLAN_KEY, null);
+    if (!confirm(`Reset ${order.map(liftDayName).join(", ")} to the default plan?`)) return;
+    saveJSON(LIFT_PLAN_KEY, resetLiftDays(loadJSON(LIFT_PLAN_KEY, null), order));
     renderLifts();
   }, "link-btn"));
 }
@@ -555,6 +636,7 @@ document.addEventListener("visibilitychange", () => {
   tickWorkout();
 });
 
+currentPlan(); // his own exercises' names, before anything is drawn
 // A workout left in progress (reload, update, iOS closing the app) reopens.
 if (loadActive()) openWorkout();
 // coach.js rendered Today before this file loaded; add the Start button now.

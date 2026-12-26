@@ -520,3 +520,32 @@ often open before the Shortcut finishes, and a reminder sync brings the
 weight in first, so it can't put the weigh-in ping back to pending.
 Shipped as v41 on 2026-12-26. The database functions were checked on the
 live project inside a transaction that rolled back.
+
+## 2026-12-26 — Batch 2 step 4 built: weekly sessions and the ankle (v42)
+
+Any training now counts toward 3 a week, and 2 is a good week. "Train
+today" suggests a kind and lists the rest, each with a version of about
+10 minutes that counts the same. Planned days became a "Train today" item
+from the day v42 first runs (`coach-sessions-start`), so earlier days keep
+their Lift. Conditioning has an interval timer that works from its start
+time, so a locked phone doesn't throw it off. The rules are in
+`train-core.js`.
+
+Lifting offers two full-body days with a jump, balance and calf block.
+Nothing changes until he picks. Days go in order now, not by weekday,
+because lifting twice a week by weekday would never reach Upper B. Before
+v42 one edit stored all four days, so picking a plan drops lower days that
+still equal the old ankle-safe default; that is how they become normal leg
+days. The ankle-safe days live on as "Safe legs" for an ankle injury.
+
+"How's the ankle?" comes after a game, play or conditioning and once more
+the next morning, until six training days in a row were fine both times.
+
+The test harness now blocks every call to the real Supabase project,
+because three scripts had been signing in and writing rows there.
+
+One Opus review of the whole branch. The three that mattered, all fixed:
+a saved run didn't reach Today or stop its ping, a Train sheet left open
+overnight logged to the wrong day, and starting a second timer opened the
+first one. Left for later: every Today render re-reads all stored runs,
+GPS paths included, about six times; it could lag with many long routes.

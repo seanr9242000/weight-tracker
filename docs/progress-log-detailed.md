@@ -267,3 +267,9 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | Time | Change | Elapsed |
 |-------|------------------------------------------------------------|---------|
 | 14:23 | Weight from the VeSync scale: Shortcut, scale-weight function, import on open, body-fat trend; v41 (8bdb907) | — |
+
+## Session: 2026-12-26 — Batch 2 step 4 build (v42)
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|
+| 15:27 | Weekly sessions: Train today sheet, 10-minute versions, interval timer; tests can't reach Supabase (066fa93) | — |

@@ -99,3 +99,65 @@ eq("moved", app().scheduleFor(today).find((i) => i.id === "train").time, "18:30"
 await reload(planned, "food-panel", "item=train");
 await wait(200);
 check("the reminder opens the sheet", !sheet().hidden);
+
+// ---- found in review ----
+// A tracked run shows up at once, and so does deleting it.
+await reload({ ...planned });
+tab("train-panel");
+app().eval("runType='run'; stoppedDurationSeconds=1500; stoppedStartedAt=Date.now()-1500000;");
+const runForm = $("#run-save-form");
+runForm.hidden = false;
+fill($("input[type=number]", runForm), "2");
+fill($("input[type=date]", runForm), today);
+runForm.requestSubmit();
+eq("a saved run counts at once", [line(), ping().status], ["1 session this week", "done"]);
+app().confirm = () => true;
+click("#run-list .delete-btn");
+eq("and stops counting when deleted", [line(), ping().status], ["0 sessions this week", "pending"]);
+
+// The sheet left open past midnight.
+await reload(base);
+click("#train-btn");
+const realToday = app().todayLocalDateString;
+app().todayLocalDateString = () => day(1);
+clickText("I played", row("play"));
+eq("a tap from yesterday's sheet logs nothing", [(ls("coach-sessions") || []).length, sheet().hidden], [0, false]);
+clickText("I played", row("play"));
+eq("the redrawn sheet logs today", ls("coach-sessions").map((s) => s.date), [day(1)]);
+click("#train-btn");
+app().todayLocalDateString = realToday;
+app().document.dispatchEvent(new Event("visibilitychange"));
+check("coming back redraws it", buttons("play").includes("I played"), buttons("play").join());
+click("#train-close");
+
+// One timer at a time.
+await reload(base);
+click("#train-btn");
+clickText("10 min brisk walk", row("conditioning"));
+click("#interval-min");
+click("#train-btn");
+clickText("10-minute version", row("play"));
+check("says which timer is running", $("#toast-text").textContent.includes("conditioning timer"), $("#toast-text").textContent);
+check("and shows it", !$("#intervals").hidden && $("#interval-name").textContent === "Brisk walk");
+app().saveJSON("coach-injury", { part: "wrist", start: today, until: day(9), note: "", pt: [] });
+click("#interval-min");
+click("#train-btn");
+check("a hard timer isn't offered as easy cardio", !buttons("conditioning").includes("Resume timer"));
+click("#train-close");
+
+// Saved after its week ended.
+await reload({ ...base, "coach-interval-active": { id: "i", date: day(-8), kind: "conditioning", short: true, phases: [{ name: "Brisk walk", sec: 600, kind: "easy" }], start: Date.now() - 8 * 864e5, pausedAt: null } });
+clickText("Save", $("#interval-finish"));
+eq("no count from another week", $("#toast-text").textContent, "Conditioning logged");
+
+// Deleting a workout takes its Lift with it.
+await reload(planned);
+click("#train-btn");
+clickText("10-minute version", row("lift"));
+$$(".set-row", $("#workout")).slice(0, 1).forEach((r) => { fill($(".set-w", r), "100"); fill($(".set-reps", r), "8"); click(".set-check", r); });
+click("#workout-stop");
+clickText("Finish", $("#workout-finish"));
+tab("train-panel");
+app().confirm = () => true;
+clickText("Delete", $("#lift-history"));
+eq("the day stops counting", [line(), Boolean(item("Lift — 45 min")), Boolean(trainItem())], ["0 sessions this week", false, true]);

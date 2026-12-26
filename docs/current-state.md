@@ -12,17 +12,18 @@ replace what's out of date instead of adding to it. History lives in
 Weight & Save, a PWA on Sean's iPhone that works as a personal coach.
 Four tabs (Today, Food, Progress, Train) plus a + button that logs
 anything. Today: a two-item minimum ("I'm up", weigh in), any game or
-lift, and days shown up this week vs. the best week; rings, meals, water
+planned training, days shown up this week, and sessions toward 3 a week
+(the "Train today" sheet, with an ankle question after hard days); rings, meals, water
 checks and habits are folded under More. Pings (Supabase) cover the
-minimum, games, lifts and the weekly check; the rest have switches.
+minimum, games, training and the weekly check; the rest have switches.
 Injury mode, cloud backup with a restore code.
 Food: a meal tray, Breakfast/Lunch/Dinner/Snacks sections, USDA search,
 Chick-fil-A and Chipotle items, processing tags. Progress: weight (typed or sent by
 his VeSync scale through a Shortcut), body fat, a Zyn
 taper he steps himself, savings in dollars from confirmed days. Train: an
 editable basketball season, a weekly check that plans games, lifts and
-the taper step, 4-day Upper/Lower lifting with a
-workout mode and rest timer, runs and walks.
+the taper step, full-body or Upper/Lower lifting with a
+workout mode and rest timer, an interval timer, runs and walks.
 Details: `README.md`.
 
 ## Branch and version
@@ -39,8 +40,9 @@ Details: `README.md`.
 
 ## Next
 
-- **Batch 2 step 4**, weekly sessions and the ankle (v42), on branch
-  `batch2-step4`. Plan:
+- **Batch 2 step 4**, weekly sessions and the ankle (v42), is built,
+  reviewed and tested on branch `batch2-step4`. Left: push, merge to
+  `main`, check the live files, then Sean's phone check. Plan:
   `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-4.md`.
 - Sean checked v41 on their phone on 2026-12-26: a real weigh-in arrived
   with body fat, and the finished Shortcut has since run by itself. Still

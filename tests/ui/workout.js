@@ -18,7 +18,7 @@ check("lift item has Start workout", Boolean(start) && start.textContent.startsW
 click(start);
 check("workout mode open", !$("#workout").hidden);
 const active = ls("lift-active");
-eq("active workout saved on start", [active.date, active.day], [today, app().liftDayFor(app().liftPlan(null), today, [])]);
+eq("active workout saved on start", [active.date, active.day], [today, app().liftDayFor(app().liftPlan(null), [], null)]);
 eq("first exercise shown", $(".workout-ex-name", exs()[0]).textContent, app().exerciseName(active.exercises[0].exId));
 check("first-time hint", $(".workout-ex-last", exs()[0]).textContent.startsWith("First time"));
 check("bar hidden while open", $("#workout-bar").hidden);
@@ -82,7 +82,7 @@ eq("check-in links the session", ls("coach-feel-log").at(-1).workoutId, sessions
 // Next time: last numbers shown and pre-filled.
 click(".check-box", item(LIFT)); // undo the check-off so Start shows again
 click($(".lift-start-btn", item(LIFT)));
-// On an unmapped weekday the rotation moves on, so pick the same day again.
+// The order moves on, so pick the same day again.
 fill("#workout-day", sessions[0].day);
 eq("last time shown", $(".workout-ex-last", exs()[0]).textContent, "Last: 45 lb × 8");
 eq("pre-filled from last time", [$(".set-w", exs()[0]).value, $(".set-reps", exs()[0]).value], ["45", "8"]);

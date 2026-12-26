@@ -170,6 +170,12 @@ function injuryLiftNote(part, short) {
   return `Work around your ${part || "injury"}. Stick to what your doctor or PT has cleared.`;
 }
 
+function injuryTrainNote(part) {
+  return isAnkle(part)
+    ? "A lift with ankle-safe legs, PT exercises or easy cardio. Stick to what your doctor or PT has cleared."
+    : `A lift, PT exercises or easy cardio. ${injuryLiftNote(part)}`;
+}
+
 function painWarning(part) {
   return isAnkle(part) ? PAIN_WARNING : "Ease off and mention it to your doctor or PT.";
 }
@@ -197,6 +203,7 @@ function injuryItems(items, injury, dateStr, inLoop) {
     .filter((item) => !INJURY_REMOVED.includes(item.id))
     .map((item) => {
       if (item.id === "lift") return { ...item, note: ankleText ? INJURY_LIFT_NOTE : injuryLiftNote(injury.part) };
+      if (item.id === "train") return { ...item, note: injuryTrainNote(injury.part) };
       if (!INJURY_TITLES[item.id] || !ankleText) return item;
       const changed = { ...item, title: INJURY_TITLES[item.id] };
       delete changed.note; // "before tip", "note shots" no longer fit

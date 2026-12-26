@@ -48,6 +48,7 @@
         <p class="min-line" id="min-line" hidden></p>
         <ul id="min-list" class="checklist"></ul>
         <div id="zyn-ask" class="growth-offer" hidden></div>
+        <div id="ankle-ask" class="growth-offer" hidden></div>
         <div id="growth-offer" class="growth-offer" hidden></div>
       </section>
       <section class="card area-train" id="plan-card" hidden>
@@ -167,6 +168,10 @@
           <button type="button" id="injury-edit-btn" class="pill-btn">Edit</button>
         </div>
         <p class="hint" id="injury-summary"></p>
+        <div id="ankle-stopped" hidden>
+          <p class="hint">"How's the ankle?" stopped after 6 good training days in a row.</p>
+          <button type="button" id="ankle-again" class="pill-btn">Ask again</button>
+        </div>
         <form id="injury-form" class="food-settings" hidden>
           <div class="field-row"><label for="injury-part">Injury</label><input id="injury-part" type="text" placeholder="ankle" autocomplete="off"></div>
           <div class="field-grid">
@@ -496,6 +501,16 @@
         </form>
       </section>
 
+      <section class="card area-train" id="lift-mode-card" hidden>
+        <h2>Two full-body days?</h2>
+        <p class="hint">With 1 or 2 lifts a week, four Upper/Lower days leave some muscles out for weeks. Full body covers everything in two, and each day ends with 5 minutes of jumps, balance and calves.</p>
+        <p class="hint">If you keep Upper/Lower, the lower days go back to normal leg work. Your edits and history stay either way.</p>
+        <div class="chip-row">
+          <button type="button" id="lift-mode-full" class="pill-btn dark">Switch to full body</button>
+          <button type="button" id="lift-mode-split" class="pill-btn">Keep Upper/Lower</button>
+        </div>
+      </section>
+
       <section class="card area-train" id="lifts-card">
         <div class="card-head">
           <h2>Lifts</h2>
@@ -755,6 +770,7 @@
     <div class="sheet-handle"></div>
     <div class="sheet-title">Train today</div>
     <p class="hint">Any kind counts, and 10 minutes counts the same. 3 a week is the goal, 2 is a good week.</p>
+    <p class="train-advice" id="train-advice" hidden></p>
     <div id="train-rows"></div>
     <button type="button" id="train-close" class="link-btn">Close</button>
   </div>

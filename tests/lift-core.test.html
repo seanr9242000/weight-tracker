@@ -11,8 +11,9 @@ run(() => {
   eq("timed swaps stay timed", ids.filter((id) => LIFT_EXERCISES[id].swaps.some((s) => (LIFT_EXERCISES[s].type === "timed") !== (LIFT_EXERCISES[id].type === "timed"))), []);
   eq("no hip thrusts", ids.filter((id) => /thrust/i.test(LIFT_EXERCISES[id].name)), []);
   const plan = liftPlan(null);
-  eq("four days", Object.keys(plan.days), ["upperA", "lowerA", "upperB", "lowerB"]);
-  eq("weekday map", plan.dayByWeekday, { 1: "upperA", 3: "lowerA", 5: "upperB", 6: "lowerB" });
+  eq("eight days, nothing picked", [Object.keys(plan.days).sort(), plan.mode], [["fullA", "fullB", "lowerA", "lowerB", "safeA", "safeB", "upperA", "upperB"], null]);
+  eq("seconds swaps stay seconds", ids.filter((id) => LIFT_EXERCISES[id].swaps.some((s) => LIFT_EXERCISES[s].unit !== LIFT_EXERCISES[id].unit)), []);
+  eq("new main lifts have swaps", ["leg-press", "goblet-squat", "db-rdl", "plank", "calf-raise", "small-jumps", "sl-balance"].filter((id) => !LIFT_EXERCISES[id].swaps.length), []);
   eq("Upper A lineup", plan.days.upperA.map((r) => [r.exId, r.sets, r.repMin, r.repMax, r.rest]), [
     ["bench-press", 3, 6, 8, 120], ["seated-cable-row", 3, 8, 10, 120], ["seated-db-press", 3, 8, 10, 120],
     ["lat-pulldown", 3, 10, 12, 75], ["triceps-pushdown", 2, 12, 15, 75], ["db-curl", 2, 12, 15, 75]]);
@@ -27,8 +28,45 @@ run(() => {
   eq("lower days stay off the ankle", [...plan.days.lowerA, ...plan.days.lowerB]
     .flatMap((r) => [r.exId, ...LIFT_EXERCISES[r.baseId].swaps])
     .filter((id) => /squat|lunge|step-up|calf|jump|sled|rower|run|press|standing|kneeling/i.test(exerciseName(id))), []);
-  eq("day names", LIFT_DAY_ORDER.map(liftDayName), ["Upper A", "Lower A", "Upper B", "Lower B"]);
-  eq("lower flags", LIFT_DAY_ORDER.map((d) => LIFT_DAYS[d].lower), [false, true, false, true]);
+  const allDays = ["fullA", "fullB", "upperA", "lowerA", "upperB", "lowerB", "safeA", "safeB"];
+  eq("day names", allDays.map(liftDayName), ["Full A", "Full B", "Upper A", "Lower A", "Upper B", "Lower B", "Safe legs A", "Safe legs B"]);
+  eq("days with leg work", allDays.filter((d) => LIFT_DAYS[d].lower), ["fullA", "fullB", "lowerA", "lowerB", "safeA", "safeB"]);
+
+  // ---- full body and the lift plan (v42) ----
+  const rowsOf = (p, day) => p.days[day].map((r) => [r.exId, r.sets, r.repMin, r.repMax, ...(r.prep ? ["prep", r.rest] : [])]);
+  const prepRows = [["small-jumps", 2, 10, 10, "prep", 0], ["sl-balance", 2, 30, 30, "prep", 0], ["calf-raise", 2, 12, 15, "prep", 0]];
+  const full = liftPlan({ mode: "full" });
+  eq("Full A", rowsOf(full, "fullA"), [["leg-press", 3, 8, 10], ["bench-press", 3, 6, 8], ["seated-cable-row", 3, 8, 10], ["db-rdl", 3, 8, 10], ["plank", 3, 30, 45], ...prepRows]);
+  eq("Full B", rowsOf(full, "fullB"), [["goblet-squat", 3, 8, 10], ["lat-pulldown", 3, 8, 10], ["seated-db-press", 3, 8, 10], ["seated-leg-curl", 3, 10, 12], ["dead-bug", 3, 10, 12], ...prepRows]);
+  const split = liftPlan({ mode: "split" });
+  eq("normal Lower A", rowsOf(split, "lowerA"), [["leg-press", 3, 8, 10], ["db-rdl", 3, 8, 10], ["leg-extension", 3, 10, 12], ["seated-leg-curl", 3, 10, 12], ["calf-raise", 3, 12, 15], ["machine-crunch", 3, 12, 15]]);
+  eq("normal Lower B", rowsOf(split, "lowerB"), [["goblet-squat", 3, 10, 12], ["seated-leg-curl", 3, 10, 12], ["leg-extension", 2, 12, 15], ["hip-abduction", 2, 12, 15], ["hip-adduction", 2, 12, 15], ["calf-raise", 3, 12, 15], ["dead-bug", 3, 10, 12]]);
+  eq("the ankle-safe days are kept", [split.days.safeA, split.days.safeB], [plan.days.lowerA, plan.days.lowerB]);
+  eq("nothing picked: safe days are the lower days", [plan.days.safeA, plan.days.safeB], [plan.days.lowerA, plan.days.lowerB]);
+
+  // Before v42 one edit stored all four days.
+  const four = (over) => ({ days: { upperA: plan.days.upperA, lowerA: plan.days.lowerA, upperB: plan.days.upperB, lowerB: plan.days.lowerB, ...over } });
+  const upEdit = plan.days.upperA.slice(1);
+  const picked = pickLiftMode(four({ upperA: upEdit }), "split");
+  eq("edited upper kept, untouched lowers go normal", [liftPlan(picked).days.upperA, rowsOf(liftPlan(picked), "lowerA"), liftPlan(picked).days.safeA], [upEdit, rowsOf(split, "lowerA"), plan.days.lowerA]);
+  const lowEdit = plan.days.lowerA.slice(2);
+  const kept = pickLiftMode(four({ lowerA: lowEdit }), "full");
+  eq("edited lower kept and copied to the safe day", [liftPlan(kept).days.lowerA, liftPlan(kept).days.safeA, rowsOf(liftPlan(kept), "lowerB")], [lowEdit, lowEdit, rowsOf(split, "lowerB")]);
+  const later = pickLiftMode({ ...kept, days: { ...kept.days, lowerA: lowEdit.slice(1) } }, "split");
+  eq("a second pick copies nothing", [later.mode, liftPlan(later).days.safeA, liftPlan(later).days.lowerA], ["split", lowEdit, lowEdit.slice(1)]);
+  eq("picking with nothing stored", liftPlan(pickLiftMode(null, "full")).mode, "full");
+
+  // Your own exercises, and seconds.
+  const own = liftPlan({ mode: "full", custom: { "own-1": { name: "Band ankle turns" } }, days: { fullA: [{ exId: "own-1", baseId: "own-1", sets: 2, repMin: 10, repMax: 10, rest: 0, prep: true }] } });
+  eq("a custom exercise survives", [own.days.fullA, exerciseName("own-1"), own.custom], [[{ exId: "own-1", baseId: "own-1", sets: 2, repMin: 10, repMax: 10, rest: 0, prep: true }], "Band ankle turns", { "own-1": { name: "Band ankle turns" } }]);
+  eq("round trip with everything", liftPlan(JSON.parse(JSON.stringify(own))), own);
+  eq("no swaps on it", swapOptions(own.days.fullA[0]), []);
+  eq("format seconds", formatSets("bodyweight", [{ reps: 30 }, { reps: 40 }], "sec"), "30, 40 sec");
+  const plank = full.days.fullA[4];
+  eq("first plank", suggestNext(plank, []).text, "First time: aim for 30–45 seconds.");
+  eq("plank goes up 5 seconds", suggestNext(plank, [{ sets: [45, 45, 45].map((reps) => ({ reps })) }]), { kind: "up", reps: 50, text: "↑ Every set hit. Aim for 50 seconds." });
+  eq("new plank row", newPlanRow("plank"), { exId: "plank", baseId: "plank", sets: 3, repMin: 30, repMax: 45, rest: 75 });
+  eq("long holds are allowed", cleanRow({ exId: "plank", sets: 3, repMin: 90, repMax: 180, rest: 60 }).repMax, 180);
 
   // ---- stored plans ----
   const edited = liftPlan({ days: { upperA: [{ exId: "db-bench-press", baseId: "bench-press", sets: "4", repMin: 8, repMax: 6, rest: 90 }, { exId: "nope", sets: 3 }] } });
@@ -45,11 +83,30 @@ run(() => {
   eq("swap options", swapOptions({ exId: "db-bench-press", baseId: "bench-press" }), ["bench-press", "machine-chest-press", "push-up"]);
   eq("good-leg slot swaps", swapOptions(plan.days.lowerA[3]), ["sl-leg-curl"]);
 
-  // ---- which day ----  2026-10-26 Mon, 27 Tue, 28 Wed, 30 Fri, 31 Sat
-  eq("day by weekday", ["2026-10-26", "2026-10-28", "2026-10-30", "2026-10-31"].map((d) => liftDayFor(plan, d, [])), ["upperA", "lowerA", "upperB", "lowerB"]);
-  eq("unmapped day, no history: Upper A", liftDayFor(plan, "2026-10-27", []), "upperA");
-  eq("unmapped day: next after the last session", liftDayFor(plan, "2026-10-27", [{ day: "upperA", start: 1 }, { day: "upperB", start: 2 }]), "lowerB");
-  eq("rotation wraps", liftDayFor(plan, "2026-10-27", [{ day: "lowerB", start: 5 }]), "upperA");
+  // ---- which day ----
+  const ankle = { part: "Left ankle" };
+  const wrist = { part: "wrist" };
+  eq("orders", [liftOrder(plan, null), liftOrder(split, null), liftOrder(full, null)], [["upperA", "lowerA", "upperB", "lowerB"], ["upperA", "lowerA", "upperB", "lowerB"], ["fullA", "fullB"]]);
+  eq("ankle: safe days in any mode", [plan, split, full].map((p) => liftOrder(p, ankle).join()), Array(3).fill("upperA,safeA,upperB,safeB"));
+  eq("wrist: his plan", liftOrder(full, wrist), ["fullA", "fullB"]);
+  const did = (...days) => days.map((day, i) => ({ day, start: i + 1 }));
+  eq("no history: the first", [liftDayFor(plan, [], null), liftDayFor(full, [], null)], ["upperA", "fullA"]);
+  eq("each day in turn", ["upperA", "lowerA", "upperB", "lowerB"].map((d) => liftDayFor(plan, did(d), null)), ["lowerA", "upperB", "lowerB", "upperA"]);
+  eq("full wraps", [liftDayFor(full, did("fullA"), null), liftDayFor(full, did("fullA", "fullB"), null)], ["fullB", "fullA"]);
+  eq("the latest wins, whatever the order stored", liftDayFor(plan, did("upperA", "upperB").reverse(), null), "lowerB");
+  eq("switched mid-history", [liftDayFor(full, did("upperA", "lowerA"), null), liftDayFor(split, did("upperA", "fullA", "fullB"), null)], ["fullA", "lowerA"]);
+  eq("a safe day holds the lower day's place", [liftDayFor(split, did("safeA"), null), liftDayFor(split, did("lowerB"), ankle), liftDayFor(split, did("upperA"), ankle)], ["upperB", "upperA", "safeA"]);
+
+  // ---- the prep block ----
+  const exIds = (rows) => rows.map((r) => r.exId);
+  eq("prep on a healthy day", workoutRows(full, "fullA", null).length, 8);
+  eq("none with an ankle or a wrist", [ankle, wrist].map((i) => workoutRows(full, "fullA", i).some((r) => r.prep)), [false, false]);
+  const safePrep = liftPlan({ mode: "full", days: { safeA: [{ exId: "sl-balance", sets: 2, repMin: 30, repMax: 30, rest: 0, prep: true }] } });
+  eq("what he adds to a safe day stays", exIds(workoutRows(safePrep, "safeA", ankle)), ["sl-balance"]);
+  eq("the workout follows", newWorkout(full, "fullB", "x", [], 1, { injury: wrist }).exercises.length, 5);
+  eq("10 minutes: 2 exercises, never prep", newWorkout({ days: { fullA: [full.days.fullA[7], ...full.days.fullA.slice(0, 5)] } }, "fullA", "x", [], 1, { short: true }).exercises.map((e) => [e.exId, e.log.length]), [["leg-press", 2], ["bench-press", 2]]);
+  const jumps = newWorkout(full, "fullA", "x", [], 1);
+  eq("a swap stays in the prep block", swapExercise(jumps, 5, swapOptions(jumps.exercises[5])[0], []).exercises[5].prep, true);
 
   // ---- history and suggestions ----
   const S = (start, exId, sets) => ({ id: `s${start}`, date: "2026-10-20", day: "upperA", start, end: start + 1, exercises: [{ exId, baseId: exId, sets }] });

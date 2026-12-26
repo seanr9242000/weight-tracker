@@ -11,16 +11,22 @@ training orange).
 
 - **Today** — opens with the day's minimum: "I'm up" and "Weigh in
   before you brush". Doing both counts the day as shown up. Below it
-  are today's plan (a game, a lift, an injury recheck or the weekly
+  are today's plan (a game, "Train today", an injury recheck or the weekly
   check, when there is one) and your week: days shown up this week, your
-  best week, and the total. Coming back after three or more days gets a
+  best week, the total, and training sessions toward 3 a week (2 is a
+  good week). **Train today** opens a sheet with a suggestion first: lift,
+  conditioning with an interval timer, play or a game. Each has a version
+  of about 10 minutes that counts the same, and all but the game can be
+  logged by hand. After a game, play or conditioning it asks "How's the
+  ankle?", and once more the next morning; six good training days in a
+  row and it stops asking. Coming back after three or more days gets a
   short hello, never a tally of what was left out. After "I'm up" it asks
   "Yesterday: 4 pouches. Right?", and that answer never affects whether
   the day counts. Everything else is
   folded under **More for today**: four rings (calories, protein, water,
   pouches vs. the taper limit), chips, and the rest of the checklist
   (meals, snacks, water checks, habits, sleep). Edit day moves or
-  removes items for one day, and adds a game or lift. Meal items log
+  removes items for one day, and adds a game or training. Meal items log
   their planned meal in one tap ("As planned") or open food search, and
   tapping a reminder opens straight to its item. Snack items list ideas
   with exact portions for the kind of day. Checking off a game or lift
@@ -54,13 +60,19 @@ training orange).
   a craving log with triggers and replacement tips (opens in the +
   sheet), and progress stats.
 - **Train** — the basketball season (game days, dates, playoffs) in an
-  editable Season card, 4-day Upper/Lower lifting with a workout mode
-  and rest timer, and runs and walks with a live timer, GPS distance and
+  editable Season card, lifting with a workout mode and rest timer (two
+  full-body days with a short jump, balance and calf block, or 4-day
+  Upper/Lower; days go in order, and you can edit them or add your own
+  exercises), and runs and walks with a live timer, GPS distance and
   route map. The **weekly check**, on Sunday or Monday, asks about a
   Thursday game, tip-off times and which days you'll train; those
-  answers put games and lifts on Today. It also asks whether to step the
+  answers put games and training on Today. It also asks whether to step the
   taper down or stay; no answer means stay. Changing the season never
   changes past days.
+- **Injury mode** (a card on Today) takes games and play off, and offers
+  a lift, PT exercises or easy cardio, which count toward the same week.
+  For an ankle the leg days are the ankle-safe ones; for anything else
+  your plan stays, without the jump and balance block.
 
 Zyn savings, pouches avoided and the best week use **tracked** days only:
 from the day v40 first runs, a day counts once its total is confirmed;
@@ -143,7 +155,7 @@ Add `--dark` to render in dark mode.
 - Data lives in the browser's local storage for this specific
   installed app — clearing Safari/site data will erase it. Turn on
   cloud backup on Today and keep the restore code.
-- Push reminders cover the minimum, games, planned lifts and the weekly
+- Push reminders cover the minimum, games, planned training and the weekly
   check; meals, water, habits and sleep each have a switch, off by
   default. A ping repeats at most once, 15 minutes later, and stops when
   the item is checked off or skipped. If yesterday didn't count and

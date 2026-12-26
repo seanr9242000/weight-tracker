@@ -16,10 +16,13 @@ function refreshTraining() {
   renderLifts();
 }
 
-/* "Play logged · 2 sessions this week" */
-function sessionToast(kind, onUndo) {
-  const { count } = weekSessions(todayLocalDateString(), loadTraining());
-  showToast(`${capitalize(TRAIN_NAMES[kind])} logged · ${count} ${count === 1 ? "session" : "sessions"} this week`, onUndo);
+/* "Play logged · 2 sessions this week". No count for one saved after its
+   week ended. */
+function sessionToast(kind, dateStr, onUndo) {
+  const today = todayLocalDateString();
+  const { count } = weekSessions(today, loadTraining());
+  const total = weekDates(today).includes(dateStr) ? ` · ${count} ${count === 1 ? "session" : "sessions"} this week` : "";
+  showToast(`${capitalize(TRAIN_NAMES[kind])} logged${total}`, onUndo);
 }
 
 function removeSession(id) {
@@ -33,7 +36,7 @@ function logSession(fields) {
   saveJSON(SESSIONS_KEY, [...loadJSON(SESSIONS_KEY, []), session]);
   haptic();
   refreshTraining();
-  sessionToast(session.kind, () => removeSession(session.id));
+  sessionToast(session.kind, session.date, () => removeSession(session.id));
 }
 
 /* A lift done without workout mode: a checked Lift item, like the one a
@@ -44,7 +47,7 @@ function logLiftByHand() {
   markLiftDone(today, Date.now());
   haptic();
   refreshTraining();
-  sessionToast("lift", () => {
+  sessionToast("lift", today, () => {
     const overrides = loadJSON(OVERRIDES_KEY, {});
     if (before[0]) overrides[today] = before[0];
     else delete overrides[today];
@@ -73,7 +76,8 @@ function trainChoices(dateStr) {
 function trainOptions(kind, today, injured) {
   const done = { label: "Already did it" };
   const timer = loadInterval();
-  if (timer && timer.kind === kind) return [{ label: "Resume timer", run: openIntervals }];
+  // A hard timer started before an injury isn't the easy cardio offered now.
+  if (timer && timer.kind === kind && (!injured || timer.easy)) return [{ label: "Resume timer", run: openIntervals }];
   if (kind === "lift") {
     if (loadActive()) return [{ label: "Resume workout", run: openWorkout }];
     return [
@@ -123,7 +127,8 @@ const TRAIN_SUBS = {
   pt: "The exercises your PT gave you.",
 };
 
-function renderTrainRow(kind, { today, suggested, injured, doneToday }) {
+function renderTrainRow(kind, { today, suggested, injury, doneToday }) {
+  const injured = Boolean(injury);
   const row = el("div", "train-row");
   row.dataset.kind = kind;
   const cardio = injured && kind === "conditioning";
@@ -132,7 +137,9 @@ function renderTrainRow(kind, { today, suggested, injured, doneToday }) {
   if (doneToday) head.appendChild(el("span", "train-tag done", "Done today"));
   else if (suggested) head.appendChild(el("span", "train-tag", "Suggested"));
   row.appendChild(head);
-  if (!doneToday) row.appendChild(el("div", "weekly-sub", cardio ? "Only what your doctor or PT has cleared." : TRAIN_SUBS[kind]));
+  let sub = cardio ? "Only what your doctor or PT has cleared." : TRAIN_SUBS[kind];
+  if (kind === "lift" && injured) sub = `${isAnkle(injury.part) ? "Upper days as normal, ankle-safe legs." : injuryLiftNote(injury.part)} ${sub}`;
+  if (!doneToday) row.appendChild(el("div", "weekly-sub", sub));
 
   const logged = loadJSON(SESSIONS_KEY, []).filter((s) => s.date === today && s.kind === kind);
   const options = !doneToday ? trainOptions(kind, today, injured)
@@ -140,6 +147,7 @@ function renderTrainRow(kind, { today, suggested, injured, doneToday }) {
   if (options.length) {
     const actions = el("div", "chip-row");
     options.forEach((o, i) => actions.appendChild(actionBtn(o.label, () => {
+      if (refreshTrainSheet()) return;
       closeTrainSheet();
       o.run();
     }, `pill-btn${suggested && i === 0 ? " dark" : ""}`)));
@@ -150,14 +158,31 @@ function renderTrainRow(kind, { today, suggested, injured, doneToday }) {
 
 function openTrainSheet() {
   const today = todayLocalDateString();
-  const injured = Boolean(injuryOn(loadInjuries(), today));
+  const injury = injuryOn(loadInjuries(), today);
+  const advice = injury && isAnkle(injury.part) ? null : ankleAdvice(loadAnkle(), today);
+  const adviceEl = document.getElementById("train-advice");
+  adviceEl.hidden = !advice;
+  adviceEl.textContent = advice ? ANKLE_ADVICE[advice] : "";
   const did = trainedKinds(today, loadTraining());
+  trainSheet.dataset.date = today;
   document.getElementById("train-rows").replaceChildren(...trainChoices(today).map((kind, i) =>
-    renderTrainRow(kind, { today, injured, suggested: i === 0 && !did.includes(kind), doneToday: did.includes(kind) })));
+    renderTrainRow(kind, { today, injury, suggested: i === 0 && !did.includes(kind), doneToday: did.includes(kind) })));
   trainSheet.hidden = false;
   trainScrim.hidden = false;
   trainSheet.scrollTop = 0;
 }
+
+/* Left open past midnight, the sheet still shows the day before: redraw it
+   instead of logging to the wrong day. True if it was out of date. */
+function refreshTrainSheet() {
+  if (trainSheet.hidden || trainSheet.dataset.date === todayLocalDateString()) return false;
+  openTrainSheet();
+  return true;
+}
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") refreshTrainSheet();
+});
 
 function closeTrainSheet() {
   trainSheet.hidden = true;
@@ -168,6 +193,71 @@ document.getElementById("train-btn").addEventListener("click", openTrainSheet);
 document.getElementById("train-close").addEventListener("click", closeTrainSheet);
 trainScrim.addEventListener("click", closeTrainSheet);
 attachSwipeClose(trainSheet, { close: closeTrainSheet, scrim: trainScrim });
+
+/* ---- "How's the ankle?" ---- */
+
+const ANKLE_ANSWERS = [["fine", "Fine"], ["sore", "A bit sore"], ["swollen", "Swollen or painful"]];
+const ANKLE_ADVICE = {
+  sore: "Ankle a bit sore. Make the next one easier.",
+  swollen: "Ankle swollen or painful. Rest it and check with your PT.",
+};
+
+function loadAnkle() {
+  return { from: null, days: {}, ...loadJSON(ANKLE_KEY, null) };
+}
+
+/* `answer` undefined takes it back. */
+function saveAnkle(date, when, answer) {
+  const ankle = loadAnkle();
+  const answers = { ...ankle.days[date], [when]: answer };
+  saveJSON(ANKLE_KEY, { ...ankle, days: { ...ankle.days, [date]: answers } });
+  renderToday();
+  renderAnkleStopped();
+}
+
+/* Under the minimum: the question, or what today's answer means. */
+function renderAnkleAsk(dateStr, checkins) {
+  const box = document.getElementById("ankle-ask");
+  const ankle = loadAnkle();
+  const injuries = loadInjuries();
+  const training = loadTraining();
+  const ask = ankleAsk({
+    todayStr: dateStr, ankle, injuries,
+    kindsOn: (d) => trainedKinds(d, training),
+    sessionsFrom: localStorage.getItem(SESSIONS_START_KEY),
+    up: (checkins[`${dateStr}|wake`] || {}).status === "done",
+  });
+  box.replaceChildren();
+  if (ask) {
+    box.appendChild(el("p", "growth-text", ask.when === "now" ? "How's the ankle?" : "How's the ankle after yesterday?"));
+    const row = el("div", "chip-row");
+    for (const [answer, label] of ANKLE_ANSWERS) {
+      row.appendChild(actionBtn(label, () => {
+        saveAnkle(ask.date, ask.when, answer);
+        showToast("Ankle saved", () => saveAnkle(ask.date, ask.when, undefined));
+      }, "chip small"));
+    }
+    box.appendChild(row);
+  } else if (!ankleHurtOn(injuries, dateStr)) {
+    const answer = (ankle.days[dateStr] || {}).now || (ankle.days[shiftDate(dateStr, -1)] || {}).morning;
+    if (ANKLE_ADVICE[answer]) box.appendChild(el("p", "growth-text", ANKLE_ADVICE[answer]));
+    if (answer === "swollen") box.appendChild(actionBtn("Turn on Injury mode", () => openInjuryEditor("ankle"), "link-btn"));
+  }
+  box.hidden = !box.childElementCount;
+}
+
+/* On the Injury card, once the question has stopped. */
+function renderAnkleStopped() {
+  const injuries = loadInjuries();
+  document.getElementById("ankle-stopped").hidden = ankleHurtOn(injuries, todayLocalDateString()) || !ankleStopped(loadAnkle(), injuries);
+}
+
+document.getElementById("ankle-again").addEventListener("click", () => {
+  saveJSON(ANKLE_KEY, { ...loadAnkle(), from: todayLocalDateString() });
+  renderToday();
+  renderAnkleStopped();
+  showToast("It will ask after your next game, play or conditioning.");
+});
 
 /* ---- Interval timer ---- */
 
@@ -184,9 +274,13 @@ function intervalNow(a) {
   return intervalAt(a.phases, ((a.pausedAt || Date.now()) - a.start) / 1000);
 }
 
-/* fields: what logSession will save; `type` is an intervalPhases type. */
+/* fields: what logSession will save; `type` is an intervalPhases type.
+   Only one timer runs at a time, so another one is shown instead. */
 function startIntervals(fields, type) {
-  if (!loadInterval()) {
+  const running = loadInterval();
+  if (running) {
+    showToast(`Your ${TRAIN_NAMES[running.kind]} timer is still open. Save or discard it first.`);
+  } else {
     saveJSON(INTERVAL_KEY, { ...fields, date: todayLocalDateString(), phases: intervalPhases(type, fields.rounds), start: Date.now(), pausedAt: null });
   }
   unlockAudio();
@@ -308,5 +402,6 @@ document.addEventListener("visibilitychange", () => {
 });
 
 if (loadInterval()) openIntervals();
+renderAnkleStopped();
 // coach.js rendered Today before this file loaded; draw the planned day now.
 renderToday();
