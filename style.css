@@ -165,7 +165,8 @@ main {
   padding: 8px 16px calc(116px + env(safe-area-inset-bottom));
 }
 
-.tab-panel {
+.tab-panel,
+.more-body {
   display: flex;
   flex-direction: column;
   gap: 14px;
@@ -862,20 +863,72 @@ button[type="submit"]:active,
   color: var(--danger);
 }
 
-/* ---- Today: schedule ---- */
+/* ---- Today: the minimum, this week, More ---- */
 
-.sched-progress {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 12px;
+.min-line {
+  margin: -4px 0 8px;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.35;
 }
 
-.sched-score {
-  font-size: 22px;
-  font-weight: 800;
+.week-line {
+  font-size: 18px;
+  font-weight: 750;
   font-variant-numeric: tabular-nums;
 }
+
+.total-line {
+  margin-top: 3px;
+  font-size: 15px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.more-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+  border: 0;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.more-count {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--text-2);
+}
+
+.more-count::after {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: translateY(-2px) rotate(45deg);
+}
+
+.more-toggle[aria-expanded="true"] .more-count::after {
+  transform: translateY(2px) rotate(-135deg);
+}
+
+.add-plan {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+/* ---- Today: schedule ---- */
 
 .today-head {
   display: flex;
@@ -1015,10 +1068,6 @@ button[type="submit"]:active,
   display: none;
 }
 
-.check-item.missed {
-  background: color-mix(in srgb, var(--danger) 5%, transparent);
-}
-
 .check-item.done .check-body,
 .check-item.skipped .check-body {
   opacity: 0.5;
@@ -1101,10 +1150,6 @@ button[type="submit"]:active,
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: var(--text-2);
-}
-
-.missed-tag {
-  color: var(--danger);
 }
 
 .check-title {

@@ -12,8 +12,8 @@ const VAPID_PUBLIC_KEY = "BGqrXbBSxMYYuNmuBtyxh4O_f56dXpt-68xJMFPSDSaJ7F6Ew4TdXK
 
 const REMINDERS_KEY = "coach-reminders-on";
 const SYNC_DAYS = 7;
-/* Repeats run for an hour - the same point an item shows as Missed. */
-const REPEAT_WINDOW_MINUTES = MISSED_AFTER_MINUTES;
+/* Repeats run for an hour. */
+const REPEAT_WINDOW_MINUTES = 60;
 /* No repeats after lights-out; an item scheduled later still gets one ping. */
 const QUIET_START = "22:45";
 const LATE_ITEM_WINDOW_MINUTES = 5;

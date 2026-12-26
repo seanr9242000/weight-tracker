@@ -1,6 +1,9 @@
 // "How did it go?" after a game or lift, saved with what was eaten in
 // the 4 hours before; Fuel vs feel card on the Food tab.
-await reload({ "coach-started-at": "0", "coach-injury": null });
+const wd = new Date(`${today}T12:00`).getDay();
+const loop = { "coach-started-at": "0", "coach-injury": null, "coach-loop-start": today, "coach-weeks": {},
+  "coach-season": { start: today, weeks: 8, gameDays: [wd], playoffsUntil: null } };
+await reload(loop);
 const title = item("League game") ? "League game" : item("Lift — 45 min") ? "Lift — 45 min" : null;
 const id = title === "League game" ? "game" : "lift";
 
@@ -8,7 +11,7 @@ if (title) {
   // A snack logged into a slot in the window before the game/lift.
   const slot = item("Afternoon snack") ? "snack-pm" : "breakfast";
   await reload({
-    "coach-started-at": "0", "coach-injury": null,
+    ...loop,
     "food-log": [{ id: "f1", date: today, at: Date.now(), slot, name: "PB-banana toast", servings: 1, confidence: "exact",
       n: { kcal: 377, protein: 12, carbs: 0, fat: 0, fiber: 0, sugar: 0, addedSugar: 0, sodium: 0, alcohol: 0 } }],
   });
@@ -35,7 +38,7 @@ if (title) {
   check("no Rate it once rated", !$(".rate-btn", item(title)));
 
   // Skipping leaves a "Rate it" link; it reopens the card.
-  await reload({ "coach-started-at": "0", "coach-injury": null });
+  await reload(loop);
   click(".check-box", item(title));
   clickText("Skip", item(title));
   check("Rate it link after skip", !!$(".rate-btn", item(title)));

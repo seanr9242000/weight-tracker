@@ -499,44 +499,6 @@ function atOnDate(dateStr, hhmm) {
 
 /* ---- Check-in stats ---- */
 
-/* An item is "due" once its time has passed. A day's score is the share
-   of due items checked off as done; skips with a reason still count
-   against the score, so the number stays honest. Optional items (Injury
-   mode walks) never count either way, and neither do water checks. */
-function dayCompletion(items, checkins, dateStr, nowMinutes) {
-  const due = items.filter((item) => {
-    if (item.optional || item.kind === "water") return false;
-    if (nowMinutes === undefined) return true;
-    const [h, m] = item.time.split(":").map(Number);
-    return h * 60 + m <= nowMinutes;
-  });
-  const done = due.filter((item) => {
-    const c = checkins[`${dateStr}|${item.id}`];
-    return c && c.status === "done";
-  }).length;
-  return { due: due.length, done, pct: due.length ? Math.round((done / due.length) * 100) : 0 };
-}
-
-/* Consecutive past days (ending yesterday) where at least 80% of the
-   day's items were done, plus today if today has already reached 80%.
-   Days before the first-ever check-in don't break or extend it. */
-function completionStreak(checkins, overrides, todayStr, nowMinutes, injury) {
-  const STREAK_PCT = 80;
-  const dates = Object.keys(checkins).map((k) => k.split("|")[0]).sort();
-  if (dates.length === 0) return 0;
-  const first = dates[0];
-  let streak = 0;
-  let d = shiftDate(todayStr, -1);
-  while (d >= first) {
-    if (dayCompletion(itemsForDate(d, overrides, injury), checkins, d).pct < STREAK_PCT) break;
-    streak++;
-    d = shiftDate(d, -1);
-  }
-  const today = dayCompletion(itemsForDate(todayStr, overrides, injury), checkins, todayStr, nowMinutes);
-  if (today.due > 0 && today.pct >= STREAK_PCT) streak++;
-  return streak;
-}
-
 /* Hours between last night's lights-out check-in and this morning's
    wake check-in, or null if either is missing. */
 function sleepHours(checkins, todayStr) {
@@ -551,8 +513,8 @@ if (typeof module !== "undefined") {
   module.exports = {
     WEEK_TEMPLATE, TAPER_WEEKS, TRIGGER_TIPS, MISS_REASONS,
     addMinutes, shiftDate, daysBetween, itemsForDate, nextMonday, taperStepFor,
-    quitDate, nicotineFreeStreak, pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, dayCompletion, completionStreak, sleepHours,
+    quitDate, nicotineFreeStreak, pouchTimeline, lastPouchAt, formatGap, clockTime, timeOnDate, timeInputValue, atOnDate, sleepHours,
     WATER_CHECK_DEFAULTS, waterCheckSettings, withWaterChecks, waterAutoCheckIds,
-    INJURY_LIFT_NOTE, INJURY_LIFT_AVOID, INJURY_WALK_TITLE, PAIN_WARNING, capitalize, injuryActive, injuryDays, endInjury, injuryPainFlag, injuryOn,
+    INJURY_LIFT_NOTE, INJURY_LIFT_AVOID, INJURY_WALK_TITLE, PAIN_WARNING, isAnkle, injuryLiftNote, painWarning, settleAnkle, capitalize, injuryActive, injuryDays, endInjury, injuryPainFlag, injuryOn,
   };
 }

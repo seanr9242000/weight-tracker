@@ -99,7 +99,7 @@ const byText = (text, root) => $$("*", root).filter((e) => e.textContent.trim() 
 const need = (el, what) => { if (!el) throw new Error("nothing matches " + what); return el; };
 const click = (target, root) => need(typeof target === "string" ? $(target, root) : target, target).click();
 const clickText = (text, root) => need(byText(text, root), JSON.stringify(text)).click();
-const item = (title) => $$("#checklist li").find((li) => $(".check-title", li)?.textContent === title) || null;
+const item = (title) => $$(".checklist li").find((li) => $(".check-title", li)?.textContent === title) || null;
 const fill = (target, value) => {
   const el = need(typeof target === "string" ? $(target) : target, target);
   el.value = value;

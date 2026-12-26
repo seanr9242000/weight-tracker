@@ -8,17 +8,14 @@ const OVERRIDES_KEY = "coach-overrides";
 const HABIT_LOG_KEY = "coach-habit-log";
 const TAPER_START_KEY = "coach-taper-start";
 const DOCTOR_NOTE_KEY = "coach-doctor-note-dismissed";
-const COACH_START_KEY = "coach-started-at";
+const LOOP_START_KEY = "coach-loop-start";
+const SEASON_KEY = "coach-season";
+const SEASON_PAST_KEY = "coach-season-past";
+const WEEKS_KEY = "coach-weeks";
+const VISITS_KEY = "coach-visits";
+const MORE_OPEN_KEY = "ui-more-open";
 const INJURY_KEY = "coach-injury";
 const INJURY_PAST_KEY = "coach-injury-past";
-
-/* Items scheduled before the coach was first opened never show as
-   missed - otherwise the first launch mid-afternoon would greet you
-   with a wall of red for things you couldn't have checked off. */
-if (!localStorage.getItem(COACH_START_KEY)) {
-  localStorage.setItem(COACH_START_KEY, String(Date.now()));
-}
-const coachStartedAt = Number(localStorage.getItem(COACH_START_KEY));
 
 /* Sean's ankle (avulsion fracture, 2026-10-21): brace 6 weeks, no
    basketball, lifting OK, recheck Dec 7. Seeded once; after that the
@@ -30,7 +27,14 @@ if (localStorage.getItem(INJURY_KEY) === null) {
   }));
 }
 
-const MISSED_AFTER_MINUTES = 60;
+/* v39: the schedule rules in loop-core.js apply from the day this first
+   runs; earlier days keep the old weekly template. A v38 backup has no
+   start date, so restoring one seeds it again. */
+if (!localStorage.getItem(LOOP_START_KEY)) {
+  saveJSON(INJURY_KEY, settleAnkle(loadInjury()));
+  localStorage.setItem(LOOP_START_KEY, todayLocalDateString());
+}
+if (loadJSON(SEASON_KEY, null) === null) saveJSON(SEASON_KEY, SEASON_SEED);
 
 function loadJSON(key, fallback) {
   try {
@@ -55,13 +59,28 @@ function loadInjuries() {
   return [loadInjury(), ...loadJSON(INJURY_PAST_KEY, []).slice().reverse()].filter(Boolean);
 }
 
+/* The season and weekly answers, in the shape loop-core.js takes. */
+function loadLoop() {
+  return {
+    start: localStorage.getItem(LOOP_START_KEY),
+    season: loadJSON(SEASON_KEY, null) || SEASON_SEED,
+    pastSeasons: loadJSON(SEASON_PAST_KEY, []),
+    weeks: loadJSON(WEEKS_KEY, {}),
+  };
+}
+
+/* Every date with a weight entry; any of them counts as that day's weigh-in. */
+function weightDates() {
+  return new Set(loadEntries().map((e) => e.date));
+}
+
 /* A day's checklist: the weekly plan, Injury mode, that day's edits, then
    the generated water checks (step D). Everything that reads the schedule
    goes through here. food.js loads after this file, so the goal's weight
    is read only once it exists, and settings come straight from storage. */
 function scheduleFor(dateStr) {
   const overrides = loadJSON(OVERRIDES_KEY, {});
-  const items = itemsForDate(dateStr, overrides, loadInjuries());
+  const items = itemsForDate(dateStr, overrides, loadInjuries(), loadLoop());
   const food = loadJSON("food-settings", null) || {};
   const weight = typeof latestWeight === "function" ? latestWeight() : null;
   const goal = waterGoal(food, weight, dayType(items));
@@ -158,10 +177,22 @@ function syncWeighInFromEntries(dateStr) {
   }
 }
 
-function renderTodaySummary(dateStr, items, checkins, overrides) {
-  const now = minutesNow();
-  const { due, done, pct } = dayCompletion(items, checkins, dateStr, now);
+/* The latest date with anything logged, for the first v39 run. */
+function lastActiveDate(checkins) {
+  const dates = Object.keys(checkins).map((k) => k.split("|")[0]);
+  for (const key of [HABIT_LOG_KEY, "food-log", "water-log"]) dates.push(...loadJSON(key, []).map((e) => e.date));
+  return [...dates, ...weightDates()].filter(Boolean).sort().pop() || null;
+}
 
+/* Records today's visit; true when today gets the welcome line. */
+function welcomeToday(dateStr, checkins) {
+  const prev = loadJSON(VISITS_KEY, null);
+  const next = visit(prev, dateStr, prev ? null : lastActiveDate(checkins));
+  if (JSON.stringify(prev) !== JSON.stringify(next)) saveJSON(VISITS_KEY, next);
+  return next.welcome === dateStr;
+}
+
+function renderTodaySummary(dateStr, items, checkins) {
   document.getElementById("today-date").textContent = new Date().toLocaleDateString(undefined, {
     weekday: "long", month: "long", day: "numeric",
   });
@@ -172,24 +203,15 @@ function renderTodaySummary(dateStr, items, checkins, overrides) {
     pill.textContent = { game: "Game day", lift: "Lift day", rest: "Rest day" }[type];
     pill.className = `day-pill ${type === "rest" ? "area-sleep-pill" : "area-train"}`;
   }
-  const total = items.filter((i) => i.kind !== "water").length;
-  document.getElementById("today-sub").textContent =
-    due === 0 ? `${total} items today` : `${done} of ${due} due done · ${total} total`;
-  document.getElementById("today-score").textContent = `${pct}%`;
-  document.getElementById("today-progress").style.width = `${pct}%`;
 
   const stats = document.getElementById("today-stats");
   stats.innerHTML = "";
-  const streak = completionStreak(checkins, overrides, dateStr, now, loadInjuries());
   const sleep = sleepHours(checkins, dateStr);
-  const chip = (icon, strong, rest) => {
+  if (sleep !== null) {
     const c = el("span", "hero-chip");
-    c.append(icon + " ", el("b", "", strong), rest ? ` ${rest}` : "");
+    c.append("🌙 ", el("b", "", `${Math.floor(sleep)}h ${Math.round((sleep % 1) * 60)}m`), " sleep");
     stats.appendChild(c);
-  };
-  if (streak > 0) chip("🔥", `${streak}`, `day streak`);
-  else chip("🔥", "80%", "today starts a streak");
-  if (sleep !== null) chip("🌙", `${Math.floor(sleep)}h ${Math.round((sleep % 1) * 60)}m`, "sleep");
+  }
   // injury.js loads after this file; the first render happens without it.
   const injuryTag = typeof injuryChip === "function" ? injuryChip(dateStr) : null;
   if (injuryTag) stats.appendChild(injuryTag);
@@ -199,15 +221,52 @@ function renderTodaySummary(dateStr, items, checkins, overrides) {
   if (typeof renderFuelRow === "function") renderFuelRow(dateStr);
 }
 
+let minimumWasDone = null; // null until the first render, so a reload never celebrates
+
+function renderMinimum(dateStr, checkins) {
+  const done = isShownUp(checkins, weightDates(), dateStr);
+  const welcome = welcomeToday(dateStr, checkins);
+  const line = document.getElementById("min-line");
+  line.textContent = done ? "That's today's minimum. Anything else is extra."
+    : welcome ? "Good to see you. Just today's two." : "";
+  line.hidden = !line.textContent;
+  if (done && minimumWasDone !== true && claimCelebration(dateStr, "minimum") && minimumWasDone === false) {
+    celebrate("That's today's minimum 🙌", cssVar("--train"));
+  }
+  minimumWasDone = done;
+}
+
+/* This week against the best one, plus the personal bests on Habits. */
+function renderShownUp(dateStr, checkins) {
+  const { total, thisWeek, best, run } = shownUpStats(checkins, weightDates(), dateStr);
+  document.getElementById("week-line").textContent = `This week: ${thisWeek} of 7${best ? ` · best ${best}` : ""}`;
+  document.getElementById("total-line").textContent = total ? `${total} ${total === 1 ? "day" : "days"} shown up` : "Today can be day one.";
+  const grid = document.getElementById("bests-stats");
+  grid.innerHTML = "";
+  const count = (n, unit) => (n ? `${n} ${unit}${n === 1 ? "" : "s"}` : "–");
+  for (const [label, value] of [["Best week", count(best, "day")], ["Longest run", count(run, "week")], ["Days shown up", `${total}`]]) {
+    const tile = el("div", "stat-tile");
+    tile.append(el("div", "stat-value", value), el("div", "stat-label", label));
+    grid.appendChild(tile);
+  }
+}
+
+/* "More for today" stays open for the day it was opened on. */
+function moreIsOpen(dateStr) {
+  return localStorage.getItem(MORE_OPEN_KEY) === dateStr;
+}
+
+function setMoreOpen(open) {
+  if (open) localStorage.setItem(MORE_OPEN_KEY, todayLocalDateString());
+  else localStorage.removeItem(MORE_OPEN_KEY);
+}
+
 function renderChecklistItem(dateStr, item, checkin, now) {
   const li = el("li", "check-item");
   li.dataset.itemId = item.id;
   li.dataset.kind = item.kind || "routine";
   const isDue = timeToMinutes(item.time) <= now;
-  const scheduledAt = new Date(`${dateStr}T${item.time}`).getTime();
-  const isMissed = !checkin && !item.optional && timeToMinutes(item.time) + MISSED_AFTER_MINUTES <= now && scheduledAt >= coachStartedAt && item.kind !== "water";
   if (checkin) li.classList.add(checkin.status);
-  else if (isMissed) li.classList.add("missed");
   else if (isDue) li.classList.add("due");
 
   if (editingDay) {
@@ -227,7 +286,8 @@ function renderChecklistItem(dateStr, item, checkin, now) {
       renderToday();
     });
     li.classList.add("editing");
-    li.append(time, title, remove);
+    li.append(time, title);
+    if (!MINIMUM_IDS.includes(item.id)) li.appendChild(remove);
     return li;
   }
 
@@ -259,7 +319,6 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   const body = el("div", "check-body");
   const head = el("div", "check-head");
   head.appendChild(el("span", "check-time", formatTime12(item.time)));
-  if (isMissed) head.appendChild(el("span", "check-tag missed-tag", "Missed"));
   if (checkin && checkin.status === "skipped") head.appendChild(el("span", "check-tag", `Skipped · ${checkin.reason}`));
   body.appendChild(head);
   body.appendChild(el("div", "check-title", item.title));
@@ -313,10 +372,10 @@ function renderChecklistItem(dateStr, item, checkin, now) {
 
   li.append(box, body);
 
-  if (!checkin) {
-    const skip = el("button", isMissed ? "pill-btn danger" : "pill-btn", isMissed ? "Why?" : "Skip");
+  if (!checkin && item.id !== "wake") {
+    const skip = el("button", "pill-btn", "Skip");
     skip.type = "button";
-    skip.addEventListener("click", () => openReasonSheet(dateStr, item, isMissed));
+    skip.addEventListener("click", () => openReasonSheet(dateStr, item));
     li.appendChild(skip);
   }
 
@@ -340,29 +399,85 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   return li;
 }
 
+/* Today's three lists: the minimum, today's plan (games, lifts, the
+   injury recheck and the weekly check), and the rest under More. */
+const PLAN_IDS = ["game", "lift", "injury-recheck", "plan-week"];
+
+function minimumItems(items) {
+  return items.filter((item) => MINIMUM_IDS.includes(item.id));
+}
+
+function planItems(items) {
+  return items.filter((item) => PLAN_IDS.includes(item.id));
+}
+
 function renderToday() {
   const dateStr = todayLocalDateString();
   syncWeighInFromEntries(dateStr);
-  const overrides = loadJSON(OVERRIDES_KEY, {});
   const checkins = loadJSON(CHECKINS_KEY, {});
   const items = scheduleFor(dateStr);
   const now = minutesNow();
+  const moreOpen = moreIsOpen(dateStr);
+  if (!moreOpen) editingDay = false; // its Done button is inside More
 
-  renderTodaySummary(dateStr, items, checkins, overrides);
+  renderTodaySummary(dateStr, items, checkins);
+  renderMinimum(dateStr, checkins);
+  renderShownUp(dateStr, checkins);
 
-  const list = document.getElementById("checklist");
-  list.innerHTML = "";
-  for (const item of items) {
-    list.appendChild(renderChecklistItem(dateStr, item, checkins[`${dateStr}|${item.id}`], now));
-  }
-  document.getElementById("checklist-empty").style.display = items.length ? "none" : "block";
+  const fillList = (id, listItems) => {
+    const list = document.getElementById(id);
+    list.innerHTML = "";
+    for (const item of listItems) {
+      list.appendChild(renderChecklistItem(dateStr, item, checkins[`${dateStr}|${item.id}`], now));
+    }
+  };
+  const minimum = minimumItems(items);
+  const plan = planItems(items);
+  const rest = items.filter((item) => !minimum.includes(item) && !plan.includes(item));
+  fillList("min-list", minimum);
+  fillList("plan-list", plan);
+  fillList("checklist", rest);
+  document.getElementById("plan-card").hidden = plan.length === 0;
+  document.getElementById("checklist-empty").style.display = rest.length ? "none" : "block";
+
+  const open = rest.filter((item) => item.kind !== "water" && !checkins[`${dateStr}|${item.id}`]).length;
+  document.getElementById("more-count").textContent = open ? `${open} more` : "All done";
+  document.getElementById("more-toggle").setAttribute("aria-expanded", String(moreOpen));
+  document.getElementById("more-body").hidden = !moreOpen;
 
   document.getElementById("edit-day-btn").textContent = editingDay ? "Done" : "Edit day";
   document.getElementById("edit-day-tools").hidden = !editingDay;
+  const has = (id) => items.some((item) => item.id === id);
+  document.getElementById("add-game-btn").hidden = has("game") || Boolean(injuryOn(loadInjuries(), dateStr));
+  document.getElementById("add-lift-btn").hidden = has("lift");
 
   // reminders.js loads after this file; it skips the sync if nothing changed.
   if (typeof schedulePingSync === "function") schedulePingSync();
 }
+
+document.getElementById("more-toggle").addEventListener("click", () => {
+  setMoreOpen(!moreIsOpen(todayLocalDateString()));
+  renderToday();
+});
+
+/* Edit day's "+ Game" and "+ Lift". Undoing a removal is enough when the
+   season or the weekly check already has one that day. */
+function addPlanItem(item) {
+  const dateStr = todayLocalDateString();
+  updateOverride(dateStr, (o) => { o.removed = o.removed.filter((id) => id !== item.id); });
+  if (!scheduleFor(dateStr).some((i) => i.id === item.id)) {
+    updateOverride(dateStr, (o) => { o.added.push(item); });
+  }
+  renderToday();
+}
+
+document.getElementById("add-game-btn").addEventListener("click", () => {
+  addPlanItem({ id: "game", time: tipoffFor(loadLoop(), todayLocalDateString()), title: "League game", kind: "game" });
+});
+
+document.getElementById("add-lift-btn").addEventListener("click", () => {
+  addPlanItem({ id: "lift", time: LOOP_LIFT_TIMES[new Date().getDay()], title: "Lift — 45 min", kind: "train" });
+});
 
 document.getElementById("edit-day-btn").addEventListener("click", () => {
   editingDay = !editingDay;
@@ -398,8 +513,9 @@ function openChecklistItem(id) {
   if (item && hasMealPanel(item)) mealOpenFor = id;
   if (item && hasWaterPanel(item)) waterOpenFor = id;
   if (item && hasRecheckPanel(item)) recheckOpenFor = id;
+  if (item && !minimumItems([item]).length && !planItems([item]).length) setMoreOpen(true);
   renderToday();
-  const li = document.querySelector(`#checklist li[data-item-id="${CSS.escape(id)}"]`);
+  const li = document.querySelector(`.checklist li[data-item-id="${CSS.escape(id)}"]`);
   if (li) li.scrollIntoView({ block: "center" });
 }
 
@@ -417,21 +533,19 @@ if ("serviceWorker" in navigator) {
   });
 }
 
-/* ---- Skip / miss reason sheet ---- */
+/* ---- Skip reason sheet ---- */
 
 const reasonSheet = document.getElementById("reason-sheet");
 
-function openReasonSheet(dateStr, item, wasMissed) {
-  document.getElementById("reason-sheet-title").textContent = wasMissed
-    ? `Missed: ${item.title}`
-    : `Skipping: ${item.title}`;
+function openReasonSheet(dateStr, item) {
+  document.getElementById("reason-sheet-title").textContent = `Skipping: ${item.title}`;
   const options = document.getElementById("reason-options");
   options.innerHTML = "";
   for (const reason of MISS_REASONS) {
     const btn = el("button", "chip", reason);
     btn.type = "button";
     btn.addEventListener("click", () => {
-      setCheckin(dateStr, item.id, { status: "skipped", reason, missed: wasMissed, at: Date.now() });
+      setCheckin(dateStr, item.id, { status: "skipped", reason, at: Date.now() });
       closeReasonSheet();
       renderToday();
     });
@@ -702,12 +816,12 @@ document.getElementById("doctor-note-dismiss").addEventListener("click", () => {
 renderToday();
 renderHabits();
 
-/* Re-render each minute so items flip to due/missed on time, and when
+/* Re-render each minute so items turn due on time, and when
    the app comes back to the foreground (iOS freezes timers while it's
    backgrounded, and the date may have rolled over). */
 setInterval(() => {
   // Rebuilding the list mid-typing would drop focus (weigh-in, notes).
-  if (!document.activeElement || !document.activeElement.closest("#checklist")) renderToday();
+  if (!document.activeElement || !document.activeElement.closest(".checklist")) renderToday();
   renderPouchTimes();
 }, 60000);
 document.addEventListener("visibilitychange", () => {

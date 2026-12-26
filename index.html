@@ -42,6 +42,24 @@
       </section>
 
       <button type="button" id="workout-bar" class="workout-bar" hidden></button>
+      <section class="card area-today" id="min-card">
+        <h2>Today's minimum</h2>
+        <p class="min-line" id="min-line" hidden></p>
+        <ul id="min-list" class="checklist"></ul>
+      </section>
+      <section class="card area-train" id="plan-card" hidden>
+        <h2>On today's plan</h2>
+        <ul id="plan-list" class="checklist"></ul>
+      </section>
+      <section class="card area-today" id="week-card">
+        <div class="week-line" id="week-line"></div>
+        <div class="total-line" id="total-line"></div>
+      </section>
+      <button type="button" id="more-toggle" class="card more-toggle" aria-expanded="false" aria-controls="more-body">
+        <span>More for today</span>
+        <span class="more-count" id="more-count"></span>
+      </button>
+      <div id="more-body" class="more-body" hidden>
       <section class="card glass-card hero">
         <div class="rings" id="today-fuel"></div>
         <div class="hero-stats" id="today-stats"></div>
@@ -52,11 +70,6 @@
           <h2>Schedule</h2>
           <button type="button" id="edit-day-btn" class="pill-btn">Edit day</button>
         </div>
-        <div class="sched-progress">
-          <div class="today-sub" id="today-sub"></div>
-          <div class="sched-score" id="today-score">0%</div>
-        </div>
-        <div class="progress"><div class="progress-fill" id="today-progress"></div></div>
         <div id="edit-day-tools" class="edit-day-tools" hidden>
           <p class="hint">Change times or remove items for today only. Your weekly plan stays the same.</p>
           <form id="add-item-form" class="add-item-form">
@@ -64,11 +77,16 @@
             <input id="add-item-title" type="text" placeholder="Add an item" required>
             <button type="submit" class="pill-btn dark">Add</button>
           </form>
+          <div class="add-plan">
+            <button type="button" id="add-game-btn" class="pill-btn">+ Game</button>
+            <button type="button" id="add-lift-btn" class="pill-btn">+ Lift</button>
+          </div>
           <button type="button" id="reset-day-btn" class="link-btn">Reset today to the plan</button>
         </div>
         <ul id="checklist" class="checklist"></ul>
-        <p id="checklist-empty" class="empty-message">Nothing scheduled today.</p>
+        <p id="checklist-empty" class="empty-message">Nothing else today.</p>
       </section>
+      </div>
 
       <section class="card area-neutral" id="reminders-card">
         <div class="card-head">
@@ -319,6 +337,10 @@
       </div>
 
       <div id="habits-view" class="seg-view area-habits" hidden>
+        <section class="card area-habits" id="bests-card">
+          <h2>Personal bests</h2>
+          <div class="stat-grid three" id="bests-stats"></div>
+        </section>
         <section class="card area-habits" id="habit-progress" hidden>
           <h2>Progress</h2>
           <div class="stat-grid" id="habit-stats"></div>

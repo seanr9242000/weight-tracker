@@ -48,5 +48,11 @@ run(() => {
   eq("after the last game", keys("2027-03-01", "2027-02-28"), ["train", "playoffs"]);
   eq("season over", keys("2027-03-15", "2027-03-14"), ["train", "next-season"]);
   eq("defaults are unconfirmed", weeklyCheckRows(loop(), "2027-01-04", "2027-01-03").map((r) => [r.value, r.confirmed]), [[false, false], ["19:00", false], [[], false]]);
+  eq("3 days away: welcome", visit({ last: "2026-12-20", welcome: null }, "2026-12-23"), { last: "2026-12-23", welcome: "2026-12-23" });
+  eq("2 days: none", visit({ last: "2026-12-21", welcome: null }, "2026-12-23").welcome, null);
+  eq("lasts the day", visit({ last: "2026-12-23", welcome: "2026-12-23" }, "2026-12-23").welcome, "2026-12-23");
+  eq("gone tomorrow", visit({ last: "2026-12-23", welcome: "2026-12-23" }, "2026-12-24").welcome, null);
+  eq("first run uses the last log", visit(null, "2026-12-26", "2026-11-20").welcome, "2026-12-26");
+  eq("new install", visit(null, "2026-12-26", null).welcome, null);
 });
 </script></body></html>

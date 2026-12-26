@@ -105,7 +105,7 @@ fill("#weight-input", "179.2");
 $("#entry-form").requestSubmit();
 eq("Weight form stores a time", [lastEntry().weight, typeof lastEntry().at], [179.2, "number"]);
 await reload({ "coach-started-at": "0", "coach-injury": null });
-click(".check-box", item("Weigh in"));
+click(".check-box", item("Weigh in before you brush"));
 fill(".weigh-inline input", "178.8");
 $(".weigh-inline").requestSubmit();
 eq("checklist weigh-in stores a time", [lastEntry().weight, typeof lastEntry().at], [178.8, "number"]);

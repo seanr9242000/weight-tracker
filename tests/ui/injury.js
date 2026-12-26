@@ -10,17 +10,24 @@ await reload({ "coach-started-at": "0" });
 const seeded = ls("coach-injury");
 eq("seeded", seeded && [seeded.part, seeded.start, seeded.until], ["ankle", "2026-10-21", "2026-12-07"]);
 
-await reload({ "coach-started-at": "0", "coach-injury": ankle(day(-3), day(10)) });
+// A loop that started 3 days ago, with games on today's weekday and a lift
+// planned for today and tomorrow, so the 14-day scan has both.
+const wd = new Date(`${today}T12:00`).getDay();
+const planned = {};
+for (const d of [today, day(1)]) (planned[app().weekDates(d)[0]] ||= { games: {}, tipoffs: {}, train: [], confirmed: {} }).train.push(d);
+const loop = { "coach-loop-start": day(-3), "coach-weeks": planned,
+  "coach-season": { start: day(-3), weeks: 8, gameDays: [wd], playoffsUntil: null } };
+await reload({ "coach-started-at": "0", ...loop, "coach-injury": ankle(day(-3), day(10)) });
 check("no games while injured", !item("League game") && !item("Pre-game prep: shot routine + reset cue"));
 check("no game-day pill", $("#day-pill").textContent !== "Game day");
 check("old walk title gone", !item("After lunch: water + short walk") && !item("After dinner: water + short walk"));
-if (item(LIFT)) check("lift note is the ankle-safe plan", $(".check-note", item(LIFT)).textContent.startsWith("Ankle-safe legs"));
+check("lift note is the ankle-safe plan", $(".check-note", item(LIFT)).textContent.startsWith("Ankle-safe legs"));
 if (item(WALK)) check("walks never show as missed", !item(WALK).classList.contains("missed"));
 
 // Unconditional: scan the 14 seeded days through the app's own functions so
 // these can't pass vacuously on days with no game, lift or walk.
 const range = Array.from({ length: 14 }, (_, i) => day(i - 3));
-const plain = (d) => app().itemsForDate(d, {});
+const plain = (d) => app().itemsForDate(d, {}, null, app().loadLoop());
 const injured = (d) => app().scheduleFor(d);
 check("range has a game day", range.some((d) => plain(d).some((i) => i.id === "game")));
 check("range has a lift day", range.some((d) => plain(d).some((i) => i.id === "lift")));
@@ -228,10 +235,11 @@ app().saveJSON("coach-injury", ankle(day(-3), day(10)));
 app().document.dispatchEvent(new Event("visibilitychange"));
 check("chip after visibilitychange", Boolean($(".injury-chip")));
 
-// Injured Monday: the lift shows on Today only on a Monday.
-await reload({ "coach-started-at": "0", "coach-injury": ankle(day(-3), day(10)) });
-const isMonday = new Date(`${today}T12:00`).getDay() === 1;
-if (isMonday) check("injured Monday shows the lift", Boolean(item(LIFT)));
-check("every injured Monday in range has a lift", Array.from({ length: 14 }, (_, i) => day(i - 3))
-  .filter((d) => new Date(`${d}T12:00`).getDay() === 1)
-  .every((d) => app().scheduleFor(d).some((i) => i.id === "lift")));
+// v39: Injury mode no longer adds a Monday lift from loop start.
+await reload({ "coach-started-at": "0", ...loop, "coach-weeks": {}, "coach-injury": ankle(day(-3), day(10)) });
+check("no lift is added on any injured day", range.every((d) => !app().scheduleFor(d).some((i) => i.id === "lift")));
+
+// Any other body part gets general wording, and its normal walks.
+await reload({ "coach-started-at": "0", ...loop, "coach-injury": { ...ankle(day(-3), day(10)), part: "wrist" } });
+eq("wrist lift note", $(".check-note", item(LIFT)).textContent, "Work around your wrist. Stick to what your doctor or PT has cleared.");
+check("wrist keeps the normal walk", !item(WALK));

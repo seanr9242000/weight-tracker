@@ -18,12 +18,10 @@ eq("then every two hours", water().slice(1).map((w, i) => mins(w.time) - mins(wa
 check("none after 8 PM", water().every((w) => w.time <= "20:00"), water().map((w) => w.time).join());
 check("title and pace note", water().every((w) => w.title === "Water check" && /^Aim for ~\d+ oz by now$/.test(w.note)));
 eq("all rendered, droplet kind", $$('#checklist li[data-kind="water"]').length, ids.length);
-eq("never tagged Missed", $$('#checklist li[data-kind="water"] .missed-tag').length, 0);
 
-// Score and total ignore the checks.
-const plain = app().scheduleFor(today).filter((i) => i.kind !== "water");
-const subText = $("#today-sub").textContent;
-check("header total excludes water", subText.endsWith(`${plain.length} total`) || subText === `${plain.length} items today`, subText);
+// The "More for today" count ignores the checks.
+const others = $$("#checklist li").filter((li) => li.dataset.kind !== "water").length;
+eq("count excludes water", $("#more-count").textContent, `${others} more`);
 
 // Pings: one per check, no repeats.
 const rows = app().pingRows(today).filter((r) => r.day === today && r.item_id.startsWith("water-"));

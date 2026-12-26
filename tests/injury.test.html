@@ -43,20 +43,6 @@ run(() => {
   eq("Edit day can remove the recheck", itemsForDate("2026-10-19", { "2026-10-19": { removed: ["injury-recheck"] } }, inj).some((i) => i.id === "injury-recheck"), false);
   eq("Edit day can move a PT item", itemsForDate("2026-10-13", { "2026-10-13": { moved: { "pt-1": "08:00" } } }, withPt).find((i) => i.id === "pt-1").time, "08:00");
 
-  // Optional walks never count against the score.
-  const day = [{ id: "a", time: "08:00" }, { id: "w", time: "09:00", optional: true }];
-  eq("optional items left out of the score", dayCompletion(day, {}, "2026-10-12"), { due: 1, done: 0, pct: 0 });
-  eq("score with the real item done", dayCompletion(day, { "2026-10-12|a": { status: "done" } }, "2026-10-12").pct, 100);
-
-  // The streak judges injured days by the injured schedule. Edit day strips
-  // both days down to the evening game block, so the plain schedule (game,
-  // prep, walk not done) scores 2/5 = 40%, while the injured one scores 100%.
-  const strip = { removed: ["wake", "weigh", "brush-am", "breakfast", "snack-am", "snack-pm", "close-food-log", "wind-down", "brush-pm", "lights-out", "lunch"], moved: {}, added: [] };
-  const ov = { "2026-10-12": strip, "2026-10-13": strip };
-  const full = {};
-  for (const d of ["2026-10-12", "2026-10-13"]) for (const i of itemsForDate(d, ov, inj)) if (!i.optional) full[`${d}|${i.id}`] = { status: "done", at: 0 };
-  eq("streak uses the injured schedule", completionStreak(full, ov, "2026-10-14", 0, inj), 2);
-  eq("without it, the missing games break it", completionStreak(full, ov, "2026-10-14", 0), 0);
 
   // Water and snacks follow from the day type.
   eq("game-day water bonus off (injured Monday is a lift day now)", waterGoal({}, 200, dayType(itemsForDate("2026-10-12", {}, inj))), 120);

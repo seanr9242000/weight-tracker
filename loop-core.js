@@ -51,6 +51,15 @@ function shownUpStats(checkins, weightDates, todayStr) {
   return { total, thisWeek: byWeek[thisMonday] || 0, best, run };
 }
 
+/* When he last opened the app, and whether today gets the welcome line
+   (3+ days since then). `lastActive` is the latest date with anything
+   logged, used the first time v39 runs. */
+function visit(prev, todayStr, lastActive) {
+  if (prev && prev.welcome === todayStr) return { last: todayStr, welcome: todayStr };
+  const since = prev ? prev.last : lastActive;
+  return { last: todayStr, welcome: since && daysBetween(since, todayStr) >= 3 ? todayStr : null };
+}
+
 /* ---- The season ---- */
 
 /* The Sunday of the regular season's last week. */
