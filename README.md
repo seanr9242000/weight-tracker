@@ -9,23 +9,29 @@ Follows the iPhone's light/dark setting; each area has its own color
 (food green, protein pink, water blue, habits teal, weight purple,
 training orange).
 
-- **Today** — a daily checklist built from a weekly schedule (wake,
-  weigh-in, meals, lifts, league games, wind-down, lights out). Check
-  items off, skip or explain misses with a reason, and edit a single
-  day's plan without changing the weekly template. Four rings up top
-  (calories, protein, water, pouches vs. the taper limit); tap one for
-  its details and actions. Closing the protein or water ring for the
-  first time in a day plays a small celebration. Also shows completion,
-  streak and last night's sleep. Every meal and
-  snack is an item (weekday mid-morning and afternoon snacks, a lift-day
-  evening snack), so each one gets a reminder. Meal items log their
-  planned meal in one tap ("As planned") or open food search; tapping a
-  meal's reminder opens straight to that item. Snack items also list
-  ideas with exact portions, picked for the kind of day (game, lift,
-  rest). Checking off a game or lift opens a quick "how did it go?"
-  check-in (energy, stomach, legs, shooting / weights), saved with what
-  you ate in the 4 hours before; the Food tab's "Fuel vs feel" card
-  lines the two up once there are 3+ check-ins.
+- **Today** — opens with the day's minimum: "I'm up" and "Weigh in
+  before you brush". Doing both counts the day as shown up. Below it
+  are today's plan (a game, a lift, an injury recheck or the weekly
+  check, when there is one) and your week: days shown up this week, your
+  best week, and the total. Coming back after three or more days gets a
+  short hello, never a tally of what was left out. Everything else is
+  folded under **More for today**: four rings (calories, protein, water,
+  pouches vs. the taper limit), chips, and the rest of the checklist
+  (meals, snacks, water checks, habits, sleep). Edit day moves or
+  removes items for one day, and adds a game or lift. Meal items log
+  their planned meal in one tap ("As planned") or open food search, and
+  tapping a reminder opens straight to its item. Snack items list ideas
+  with exact portions for the kind of day. Checking off a game or lift
+  opens a quick "how did it go?" check-in (energy, stomach, legs,
+  shooting / weights), saved with what you ate in the 4 hours before;
+  the Food tab's "Fuel vs feel" card lines the two up once there are 3+
+  check-ins.
+  - *Growing the minimum*: after two weeks, if you showed up on 10 or
+    more of the last 14 days, Today offers to add one thing (morning
+    shake, log lunch, first water check, or close the food log). If an
+    added one isn't getting done, it offers to take it back off. It
+    asks at most once every 14 days, and added items never decide
+    whether a day counts.
 - **Food** — search (past entries first, then saved meals, foods,
   chains, takeout, plus "Search online" against the USDA food
   database; picked results are saved to My foods), calories and protein against a weekly budget with a
@@ -42,15 +48,23 @@ training orange).
   3 mg, then a quit date), a pouch counter against the day's allowance,
   a craving log with triggers and replacement tips (opens in the +
   sheet), and progress stats.
-- **Train** — runs and walks: live timer, GPS distance, route map.
+- **Train** — the basketball season (game days, dates, playoffs) in an
+  editable Season card, 4-day Upper/Lower lifting with a workout mode
+  and rest timer, and runs and walks with a live timer, GPS distance and
+  route map. The **weekly check**, on Sunday or Monday, asks about a
+  Thursday game, tip-off times and which days you'll train; those
+  answers put games and lifts on Today. Changing the season never
+  changes past days.
 
-Schedule/taper rules live in `coach-core.js` and food math in
+Schedule/taper rules live in `coach-core.js`, the shown-up, season,
+ping and growth rules in `loop-core.js`, and food math in
 `food-core.js` (no DOM, testable on their own); seed foods and meals
 are in `food-data.js`; the UI is `coach.js` (Today checklist, Habits),
-`food.js` (Food, Today rings), `quickadd.js` (the + sheet) and `ui.js`
+`food.js` (Food, Today rings), `season.js` (Season card, weekly check),
+`reminders.js` (pings), `quickadd.js` (the + sheet) and `ui.js`
 (toast, haptics, celebrations). App data is stored on your device
 (`localStorage`/IndexedDB). Two things use a server (Supabase, see
-`supabase/`): the next 7 days of checklist items sync so `send-pings`
+`supabase/`): the next 30 days of pings sync so `send-pings`
 can notify you, and "Search online" goes through the `food-search`
 function, which holds the USDA FoodData Central API key as a secret
 (`supabase secrets set USDA_API_KEY=...`).
@@ -97,8 +111,12 @@ Add `--dark` to render in dark mode.
 
 - Weight is stored in lbs only for now.
 - Data lives in the browser's local storage for this specific
-  installed app — clearing Safari/site data will erase it. There is
-  no backup/export yet.
-- Push reminders repeat every 15 minutes until an item is checked
-  off or skipped. Logging a meal checks its item off, so its pings
-  stop.
+  installed app — clearing Safari/site data will erase it. Turn on
+  cloud backup on Today and keep the restore code.
+- Push reminders cover the minimum, games, planned lifts and the weekly
+  check; meals, water, habits and sleep each have a switch, off by
+  default. A ping repeats at most once, 15 minutes later, and stops when
+  the item is checked off or skipped. If yesterday didn't count and
+  today hasn't yet, one more comes at 7 PM.
+- Without opening the app, daily pings run for a week, then one gentle
+  ping comes on days 10, 14, 21 and 28, then nothing.

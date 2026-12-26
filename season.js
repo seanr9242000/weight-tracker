@@ -146,11 +146,17 @@ function weeklyDateField(value, onChange) {
   return field;
 }
 
+/* Goes through saveSeason, so the answer counts from today and days
+   already past keep the games they had. */
+function setPlayoffs(until) {
+  const { from, ...season } = loadLoop().season;
+  if (season.playoffsUntil !== until) saveSeason({ ...season, playoffsUntil: until });
+}
+
 /* Yes runs games two weeks past the last regular one; the date can change. */
 function answerPlayoffs(row, yes) {
   const season = loadLoop().season;
-  const until = yes ? season.playoffsUntil || shiftDate(lastRegularGame(season), PLAYOFF_DAYS) : false;
-  saveJSON(SEASON_KEY, { ...season, playoffsUntil: until });
+  setPlayoffs(yes ? season.playoffsUntil || shiftDate(lastRegularGame(season), PLAYOFF_DAYS) : false);
   saveAnswer(row, {});
   renderWeeklyRows();
 }
@@ -202,7 +208,7 @@ const WEEKLY_CONTROLS = {
       const season = loadLoop().season;
       box.append(el("div", "weekly-sub", "Games until"), weeklyDateField(season.playoffsUntil, (until) => {
         if (!until) return;
-        saveJSON(SEASON_KEY, { ...loadLoop().season, playoffsUntil: until });
+        setPlayoffs(until);
         saveAnswer(row, {});
       }));
     }
@@ -335,6 +341,8 @@ seasonForm.addEventListener("submit", (e) => {
     seasonStatus.textContent = "Add a start date, weeks and at least one game day.";
     return;
   }
+  // A date from before this season's last game is left over from the old one.
+  if (next.playoffsUntil && next.playoffsUntil <= lastRegularGame(next)) next.playoffsUntil = null;
   seasonForm.hidden = true;
   const { from, ...current } = season;
   if (JSON.stringify(current) === JSON.stringify(next)) renderSeason();

@@ -443,3 +443,32 @@ app, the default lift plan is still ankle-safe, and days with no pouches
 logged count as zero in Savings. Points and badges wait until he's used
 the app steadily for about a month. The batch 1 restaurant test (step E)
 comes after batch 2.
+
+## 2026-12-26 — Batch 2 step 1 built: a two-tap day (v39)
+
+Today now opens with just "I'm up" and a weigh-in. Doing both counts the
+day, and the card under it shows this week against the best week plus a
+total of days shown up, instead of an 80% streak. Everything else is
+folded under More, and after two steady weeks the app offers to add one
+thing to the minimum. Games come from an editable season (Tuesdays from
+2027-01-05) and lifts from a weekly check on Sunday or Monday, not a
+fixed weekly template; days before the update keep their old schedule.
+Pings cover only the minimum, games, lifts and the weekly check unless a
+switch is turned on, repeat once at most, and are queued 30 days ahead so
+a long absence gets a few gentle ones instead of silence after a week.
+The rules are in `loop-core.js`, the season and weekly check in
+`season.js`. Built inline on branch `batch2-step1`.
+
+One Opus review of the whole branch found four things worth fixing, all
+fixed: the playoffs answer could change past days, a new season kept the
+old playoffs date, the evening snack had no ideas on nights without a
+lift, and a tip-off moved with Edit day wasn't the next default. Left for
+later: the first water check stays open if the first drink comes after a
+later check is due; one-time pings have only a one-minute delivery window;
+a half-filled "next session" row clears when another row is tapped; the
+first greeting ignores runs and lifts; the weekly check's buttons are all
+read aloud as "OK"; and the Reminders card says nothing goes out after
+10:45 PM, though an item due later pings once. The old
+clock-dependent `water-pouches` failures no longer happen: the test now
+plans its own lift and passes on every weekday and at five hours of the
+day. What caused them was never pinned down.

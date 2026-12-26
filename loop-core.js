@@ -119,6 +119,12 @@ function tipoffFor(loop, dateStr, override) {
   if (added) return added.time;
   const set = {};
   for (const week of Object.values(loop.weeks || {})) Object.assign(set, week.tipoffs);
+  // A time set with Edit day was the one used, so it carries on too.
+  for (const [date, o] of Object.entries(loop.overrides || {})) {
+    if (date < loop.start || (o.removed || []).includes("game")) continue;
+    const time = (o.moved && o.moved.game) || (addedGame(o) || {}).time;
+    if (time) set[date] = time;
+  }
   const latest = Object.keys(set).filter((d) => d <= dateStr).sort().pop();
   return latest ? set[latest] : DEFAULT_TIPOFF;
 }

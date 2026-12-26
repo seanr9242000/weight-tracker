@@ -49,6 +49,18 @@ run(() => {
   eq("bonus still on normally", waterGoal({}, 200, dayType(itemsForDate("2026-10-12", {}))), 132);
   eq("rest-day ideas for former game-day snacks",
     ["snack-am", "pregame-snack", "postgame"].map((s) => snackIdeasFor(SNACK_IDEAS, SNACK_PLAN, s, "rest").length > 0), [true, true, true]);
+  // Every snack on every kind of day from loop start: each weekday, with and
+  // without a lift, with no game, a midday game and an evening game.
+  const bare = [];
+  for (let i = 0; i < 7; i++) for (const train of [false, true]) for (const tip of [null, "11:00", "19:00"]) {
+    const d = shiftDate("2027-01-04", i);
+    const lp = { start: "2026-12-28", season: { ...SEASON_SEED, gameDays: [] }, pastSeasons: [], weeks: { "2027-01-04": { games: { [d]: Boolean(tip) }, tipoffs: tip ? { [d]: tip } : {}, train: train ? [d] : [] } } };
+    const items = itemsForDate(d, {}, null, lp);
+    for (const it of items.filter((x) => x.id in SNACK_PLAN)) {
+      if (!snackIdeasFor(SNACK_IDEAS, SNACK_PLAN, it.id, dayType(items)).length) bare.push(`${it.id}/${dayType(items)}`);
+    }
+  }
+  eq("no snack is left without ideas", [...new Set(bare)], []);
 
   // Day counter, ending.
   const sean = { part: "ankle", start: "2026-10-21", until: "2026-12-07" };

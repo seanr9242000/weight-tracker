@@ -55,6 +55,11 @@ run(() => {
   eq("first run uses the last log", visit(null, "2026-12-26", "2026-11-20").welcome, "2026-12-26");
   eq("new install", visit(null, "2026-12-26", null).welcome, null);
 
+  // "Last one used" includes a time set with Edit day, from loop start on.
+  const ovs = { "2026-12-22": { moved: { game: "21:00" } }, "2027-01-05": { moved: { game: "20:15" } }, "2027-01-14": { added: [{ id: "game", time: "18:00" }] }, "2027-01-19": { moved: { game: "22:00" }, removed: ["game"] } };
+  eq("a tip-off moved or added with Edit day carries on; a removed game's doesn't", ["2026-12-29", "2027-01-05", "2027-01-12", "2027-01-19", "2027-01-26"].map((d) => tipoffFor(loop({ overrides: ovs }), d)), ["19:00", "20:15", "20:15", "18:00", "18:00"]);
+  eq("a later weekly answer wins over an earlier move", tipoffFor(loop({ overrides: ovs, weeks: { "2027-01-11": { tipoffs: { "2027-01-12": "19:30" } } } }), "2027-01-13"), "19:30");
+
   /* ---- Pings ---- */
   const loopP = { start: "2026-12-28", season: SEASON_SEED, pastSeasons: [], weeks: {} };
   const itemsFor = (d) => withWaterChecks(itemsForDate(d, {}, null, loopP), undefined, 100);

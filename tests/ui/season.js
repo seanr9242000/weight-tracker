@@ -94,6 +94,40 @@ clickText("Save", row("next-season"));
 eq("next season saved", [ls("coach-season").start, ls("coach-season").weeks, ls("coach-season").playoffsUntil, ls("coach-season-past").length], [day(30), 6, null, 1]);
 app().closeWeeklyCheck();
 
+// The playoffs answer never changes days already past.
+const playoffWeek = { [thisMon]: { games: {}, tipoffs: {}, train: [], confirmed: { playoffs: 1 } } };
+const everyDay = { start: day(-14), weeks: 1, gameDays: [0, 1, 2, 3, 4, 5, 6] };
+const early = { ...seed, "coach-loop-start": day(-20) };
+await reload({ ...early, "coach-weeks": playoffWeek, "coach-season": { ...everyDay, playoffsUntil: day(3) } });
+eq("playoff games before the answer", [gameTime(day(-1)), gameTime(today)], ["19:00", "19:00"]);
+app().openWeeklyCheck(thisMon);
+clickText("No", row("playoffs"));
+eq("No keeps yesterday's game, drops today's", [gameTime(day(-1)), gameTime(today)], ["19:00", undefined]);
+eq("No is selected", $(".chip.active", row("playoffs")).textContent, "No");
+app().closeWeeklyCheck();
+await reload({ ...early, "coach-weeks": playoffWeek, "coach-season": { ...everyDay, playoffsUntil: day(3) } });
+app().openWeeklyCheck(thisMon);
+fill($("input[type=date]", row("playoffs")), day(-3));
+eq("an earlier end date keeps yesterday's game", [gameTime(day(-1)), gameTime(today)], ["19:00", undefined]);
+app().closeWeeklyCheck();
+await reload({ ...early, "coach-season": { ...everyDay, playoffsUntil: null } });
+app().openWeeklyCheck(thisMon);
+clickText("Yes", row("playoffs"));
+eq("a late Yes adds no game to yesterday", [gameTime(day(-1)), gameTime(today)], [undefined, "19:00"]);
+app().closeWeeklyCheck();
+
+// Edit day's tip-off is the next game's default.
+await reload({ ...early, "coach-overrides": { [today]: { removed: [], moved: { game: "20:15" }, added: [] } }, "coach-season": { ...everyDay, weeks: 8, playoffsUntil: null } });
+eq("moved tip-off carries on", [gameTime(today), gameTime(day(1))], ["20:15", "20:15"]);
+
+// Adding the next season with Edit leaves the old playoffs date behind.
+await reload({ ...early, "coach-season": { ...everyDay, start: day(-60), playoffsUntil: day(-40) } }, "train-panel");
+click("#season-edit-btn");
+fill("#season-start", day(10));
+$("#season-form").requestSubmit();
+eq("next season asks about its own playoffs", ls("coach-season").playoffsUntil, null);
+check("summary has no old playoffs date", !$("#season-summary").textContent.includes("playoffs"), $("#season-summary").textContent);
+
 // The Season card.
 await reload(seed, "train-panel");
 eq("summary", $("#season-summary").textContent, "Tuesdays · Jan 5 – Feb 23");

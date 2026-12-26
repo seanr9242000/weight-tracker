@@ -211,10 +211,13 @@ const SNACK_PLAN = {
     rest: { tip: "Protein, nothing heavy before bed.", ideas: ["idea-cottage-berries", "idea-cheese-2", "idea-milk-banana"] },
   },
   "post-lift": {
+    game: { tip: "30–45 minutes after: ~20–40 g protein plus carbs.", ideas: ["idea-milk-banana", "idea-tuna-banana"] },
     lift: { tip: "30–45 minutes after: ~20–40 g protein plus carbs.", ideas: ["idea-milk-banana", "idea-tuna-banana"] },
   },
   "snack-eve": {
+    game: { tip: "Light and protein-heavy before sleep.", ideas: ["idea-cottage-berries", "idea-cheese-2"] },
     lift: { tip: "Light and protein-heavy before sleep.", ideas: ["idea-cottage-berries", "idea-cheese-2"] },
+    rest: { tip: "Light and protein-heavy before sleep.", ideas: ["idea-cottage-berries", "idea-cheese-2"] },
   },
 };
 

@@ -67,6 +67,7 @@ function loadLoop() {
     season: loadJSON(SEASON_KEY, null) || SEASON_SEED,
     pastSeasons: loadJSON(SEASON_PAST_KEY, []),
     weeks: loadJSON(WEEKS_KEY, {}),
+    overrides: loadJSON(OVERRIDES_KEY, {}),
   };
 }
 
