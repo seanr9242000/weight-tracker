@@ -5,7 +5,7 @@ replace what's out of date instead of adding to it. History lives in
 [progress-log-summary.md](progress-log-summary.md) (the archive) and
 [progress-log-detailed.md](progress-log-detailed.md).
 
-*Last updated: 2026-12-20*
+*Last updated: 2026-12-26*
 
 ## What the app is now
 
@@ -29,16 +29,21 @@ Details: `README.md`.
 
 ## In progress
 
-- **Batch 2 brainstorm**: a spec is being written in
-  `docs/superpowers/specs/` (Sean chose to do this before step E).
+- **Feedback batch 2**: spec approved 2026-12-26, nothing built yet.
+  `docs/superpowers/specs/2026-12-26-feedback-batch-2-design.md`. Five
+  steps, Sean checks each on his phone before the next.
 
 ## Next
 
-- **Step E, restaurant database test** (batch 1 spec, section E1): on
-  hold until Sean has FatSecret and Spoonacular keys. Plan: a
-  temporary `food-probe` edge function, limited to Sean's account,
-  runs E1's 8 queries against both services; ask before deploying it
-  and delete it afterwards.
+- **Batch 2 step 1** (v39): minimum-first Today, you vs. you, pings that
+  outlast a week away, the season schedule, injury cleanup. Read the
+  spec's "Shared rules" and "Step 1", then write the build plan.
+- Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
+  day; first game is Tuesday 2027-01-05.
+- **After batch 2: step E, restaurant database test** (batch 1 spec,
+  section E1). Needs Sean's FatSecret and Spoonacular keys. A temporary
+  `food-probe` edge function, limited to Sean's account, runs E1's 8
+  queries against both; ask before deploying it, delete it afterwards.
 
 ## Open questions
 
@@ -56,5 +61,6 @@ Details: `README.md`.
 - Why something was built a certain way: the dated entry in
   `progress-log-summary.md`.
 - What a step was meant to do: its section in
-  `docs/superpowers/specs/2026-10-15-feedback-batch-1-design.md`.
+  `docs/superpowers/specs/2026-10-15-feedback-batch-1-design.md` or
+  `2026-12-26-feedback-batch-2-design.md` in the same folder.
 - How chats are run: `docs/claude-workflow.md`.

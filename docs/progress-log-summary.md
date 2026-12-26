@@ -427,3 +427,19 @@ is now one page, `docs/current-state.md` (about 600 tokens instead of
 about 7k for this log). This log is the archive, opened by section only
 when a task needs the history, and handoff briefs name exact sections
 rather than whole files.
+
+## 2026-12-26 — Batch 2 designed: back into the habit, back to basketball
+
+Sean had stopped using the app, so batch 2 is built around a daily
+minimum small enough for a bad day: tap "I'm up", then weigh in.
+Everything else on Today is folded away, streaks give way to this week
+vs. his best week, and the minimum grows one item at a time. The ankle
+is cleared and the season starts 2027-01-05 (Tuesdays, some Thursdays).
+Five steps, in order: Today and the season schedule, the Zyn taper with
+honest savings, weight from his VeSync scale, weekly sessions with an
+ankle check, then meals out and Special week. Reading the code turned up
+three causes for concern: pings stop after 7 days without opening the
+app, the default lift plan is still ankle-safe, and days with no pouches
+logged count as zero in Savings. Points and badges wait until he's used
+the app steadily for about a month. The batch 1 restaurant test (step E)
+comes after batch 2.

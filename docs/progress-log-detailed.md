@@ -227,3 +227,11 @@ Step D (water reminders, v38) built on branch batch1-stepD the same way, not pus
 | 20:23 | Short startup reading: docs/current-state.md, summary log becomes an archive (c9d7153) | 60 min |
 
 Not app code. Also outside the repo: the context-bars mod (`~/.claude/mods/context-bars`, loaded through `CLAUDE_CODE_PLUGIN_DIRS` in `~/.claude/settings.json`), two sidebar sections, and Claude Code updated to 2.1.353. Stray uncommitted edit to the step B plan (dropping the before-4 AM snack rule) undone. Step D pushed after this.
+
+## Session: 2026-12-26 — Batch 2 design spec
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|
+| 12:03 | Feedback batch 2 design spec: minimum-first Today, Zyn taper, scale sync, sessions, meals out (d9d06e1) | — |
+
+Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass, approved by Sean.
