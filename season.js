@@ -78,6 +78,7 @@ const WEEKLY_LABELS = {
   thursday: () => "Game this Thursday?",
   tipoff: (row) => `${SEASON_DAY_NAMES[parseLocalDate(row.date).getDay()]} tip-off`,
   train: () => "Which days will you train?",
+  zyn: (row) => (row.options[0] < row.current ? `Step down to ${row.options[0]} or stay at ${row.current}?` : `Stay at ${row.current}?`),
   playoffs: () => "Made the playoffs?",
   "next-season": () => "Is there a next session?",
 };
@@ -110,6 +111,8 @@ function confirmRow(row, li) {
     saveAnswer(row, { tipoffs: { [row.date]: time } });
   } else if (row.type === "thursday") {
     saveAnswer(row, { games: { [row.date]: row.value } });
+  } else if (row.type === "zyn") {
+    saveAnswer(row, {}); // the step on screen is already saved
   } else {
     saveAnswer(row, { train: row.value });
   }
@@ -200,6 +203,15 @@ const WEEKLY_CONTROLS = {
       chips.appendChild(chip);
     }
     return chips;
+  },
+  zyn: (row, li, locked) => {
+    const box = el("div", "chip-row");
+    box.append(...taperChips(row, locked, (allowance) => {
+      saveTaperStep(weeklyMonday, allowance);
+      saveAnswer(row, {});
+      renderWeeklyRows();
+    }));
+    return box;
   },
   playoffs: (row) => {
     const box = el("div");

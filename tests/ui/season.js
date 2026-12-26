@@ -43,6 +43,31 @@ eq("tap again removes it", app().scheduleFor("2027-01-06").some((i) => i.id === 
 click("#weekly-scrim");
 check("scrim closes it", $("#weekly-sheet").hidden);
 
+// The Zyn row, from the second week.
+const S6 = { from: "2027-01-04", allowance: 6, firstPouch: 30 };
+const S4 = { from: "2027-01-11", allowance: 4, firstPouch: 60 };
+await reload({ ...seed, "coach-taper-steps": [S6] });
+app().openWeeklyCheck(MON);
+check("nothing to choose in week 1", !row("zyn"));
+app().closeWeeklyCheck();
+app().openWeeklyCheck("2027-01-11");
+eq("the question", $(".weekly-label", row("zyn")).textContent, "Step down to 4 or stay at 6?");
+eq("stay is the default", $(".chip.active", row("zyn")).textContent, "Stay at 6");
+click("#weekly-done");
+eq("no answer means stay", ls("coach-taper-steps"), [S6]);
+app().openWeeklyCheck("2027-01-11");
+clickText("Step down to 4", row("zyn"));
+eq("steps down on Monday", ls("coach-taper-steps"), [S6, S4]);
+eq("answered", $(".weekly-ok", row("zyn")).textContent, "✓");
+clickText("✓", row("zyn"));
+eq("OK keeps it", ls("coach-taper-steps"), [S6, S4]);
+app().closeWeeklyCheck();
+await reload({ ...seed, "coach-taper-steps": [{ ...S6, from: "2027-01-04" }, S4] });
+app().todayLocalDateString = () => "2027-01-13";
+app().openWeeklyCheck("2027-01-11");
+check("midweek it's locked", $$(".chip", row("zyn")).every((c) => c.disabled) && !$(".weekly-ok", row("zyn")));
+app().closeWeeklyCheck();
+
 // When it's on Today.
 await reload(seed);
 const wf = (d) => app().weeklyCheckFor(d);

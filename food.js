@@ -379,7 +379,7 @@ function ringData(dateStr) {
   const discovery = inDiscovery(s, dateStr);
   const drank = waterTotal(waterLog(), dateStr);
   const waterGoalOz = waterGoalFor(dateStr);
-  const step = taperStepFor(localStorage.getItem(TAPER_START_KEY), dateStr);
+  const step = taperStepOn(taperSteps(), dateStr);
   const used = pouchesByDate()[dateStr] || 0;
   const allowance = step ? step.allowance : null;
   return {
@@ -398,7 +398,7 @@ function ringData(dateStr) {
       fraction: drank / waterGoalOz, done: drank >= waterGoalOz,
     },
     pouch: allowance === null
-      ? { value: `${used}`, unit: "today", sub: "no taper", fraction: 0 }
+      ? { value: `${used}`, unit: "today", sub: "no limit yet", fraction: 0 }
       : allowance === 0
         ? { value: `${used}`, unit: "today", sub: "goal 0", fraction: 1, color: used > 0 ? "--danger" : null }
         : {
@@ -491,14 +491,14 @@ function ringDetail(key, dateStr, d, detail) {
     if (!d.step) {
       detailStat(stats, `${d.used}`, "", "Pouches today");
       detail.appendChild(stats);
-      line(localStorage.getItem(TAPER_START_KEY) ? "Your taper hasn't started yet. Log now to see your baseline." : "No taper set up yet.");
+      line(taperNeedsStart() ? "Pick the number you're on now under Details." : `${taperHeadline(dateStr)}.`);
     } else {
       const left = d.step.allowance - d.used;
       detailStat(stats, `${d.used}`, "", "Used today");
-      detailStat(stats, `${Math.abs(left)}`, "", left >= 0 ? "Left today" : "Over limit");
+      detailStat(stats, `${Math.abs(left)}`, "", left >= 0 ? "Left today" : "Over today");
       detail.appendChild(stats);
       const last = lastPouchAt(loadJSON(HABIT_LOG_KEY, []));
-      line((d.step.allowance === 0 ? "Quit phase." : `Week ${d.step.week} · ${d.step.mg} mg.`) +
+      line(`Taper: ${d.step.allowance} a day.` +
         (last === null ? "" : ` Last pouch ${formatGap(Math.max(0, Math.floor((Date.now() - last) / 60000)))} ago.`));
     }
     detailButton(actions, "Log a pouch", true, logPouch);

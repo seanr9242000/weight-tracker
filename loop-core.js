@@ -4,7 +4,7 @@
    food-core.js loaded first.
 
    The `loop` object passed around is { start, season, pastSeasons,
-   weeks }. A season is { start, weeks, gameDays, playoffsUntil } plus an
+   weeks, taper }, where taper is the Zyn steps (taper-core.js). A season is { start, weeks, gameDays, playoffsUntil } plus an
    optional `from`, the first date it applies; one in pastSeasons also
    has `until`, the last date it applied. playoffsUntil is null (not
    asked yet), false (no playoffs) or a date. */
@@ -156,6 +156,8 @@ function weeklyCheckRows(loop, monday, todayStr) {
     if (isGameDay(loop, d)) rows.push(row(`tipoff:${d}`, "tipoff", tipoffFor(loop, d), d));
   }
   rows.push(row("train", "train", week.train));
+  const zyn = taperChoice(loop.taper, monday);
+  if (zyn) rows.push({ ...row("zyn", "zyn", zyn.value, monday), options: zyn.options, current: zyn.current });
   const state = seasonState(loop.season, todayStr);
   if (state === "ask-playoffs" || (state !== "regular" && week.confirmed.playoffs)) {
     rows.push(row("playoffs", "playoffs", Boolean(loop.season.playoffsUntil)));

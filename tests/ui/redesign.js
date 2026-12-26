@@ -6,11 +6,11 @@ const ringVal = (key) => $(`.ring-tile[data-ring="${key}"] .ring-value`).textCon
 const ringSub = (key) => $(`.ring-tile[data-ring="${key}"] .ring-sub`).textContent;
 
 // Dock: 4 tabs + the + button.
-await reload({ "coach-started-at": "0", "weight-tracker-entries": [{ id: "w", date: day(-1), weight: 200 }] });
+await reload({ "coach-taper-steps": [{ from: day(5), allowance: 6, firstPouch: 30 }], "weight-tracker-entries": [{ id: "w", date: day(-1), weight: 200 }] });
 eq("four tabs", $$(".nav-btn").map((b) => b.dataset.tab), ["today-panel", "food-panel", "progress-panel", "train-panel"]);
 check("+ button", Boolean($("#fab")));
 eq("four rings", $$(".ring-tile").map((t) => t.dataset.ring), ["kcal", "protein", "water", "pouch"]);
-eq("pouch ring without a taper", ringSub("pouch"), "no taper");
+eq("pouch ring before the taper", ringSub("pouch"), "no limit yet");
 
 // Legacy saved tabs land in the right new place.
 await reload({ "coach-started-at": "0" }, "weight-panel");

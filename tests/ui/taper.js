@@ -1,0 +1,99 @@
+// The Zyn taper (v40): steps Sean picks, the first pouch time, the "which
+// number" question, and confirming a day's pouches. The app's date is moved
+// to fixed days in January 2027, so this passes whatever the real date is.
+const S6 = { from: "2027-01-04", allowance: 6, firstPouch: 30 };
+const S4 = { from: "2027-01-11", allowance: 4, firstPouch: 60 };
+const ZERO = { from: "2027-01-11", allowance: 0, firstPouch: null };
+const seed = {
+  "coach-injury": null, "coach-loop-start": "2026-12-21", "coach-weeks": {}, "coach-taper-start": "2026-10-12",
+  "coach-tracked-from": "2026-12-27", "coach-zyn-note": "1", "coach-taper-steps": [S6],
+  "coach-season": { start: "2027-01-05", weeks: 8, gameDays: [2], playoffsUntil: null },
+};
+const pouches = (date, n) => Array.from({ length: n }, (_, i) => ({ id: `${date}-${i}`, type: "pouch", date, at: Date.parse(`${date}T09:00`) + i * 3600000 }));
+const text = (sel) => ($(sel) || { textContent: "(missing)" }).textContent;
+const shown = (sel) => Boolean($(sel)) && !$(sel).hidden;
+const chips = (sel) => $$(`${sel} .chip`).map((b) => b.textContent);
+const ring = () => text('.ring-tile[data-ring="pouch"] .ring-sub');
+const steps = () => ls("coach-taper-steps");
+async function open(date, over, panel) {
+  await reload({ ...seed, ...over }, panel);
+  app().todayLocalDateString = () => date;
+  app().renderToday();
+  app().renderHabits();
+}
+const THU = "2027-01-07"; // a Thursday in the first week
+
+// ---- The card ----
+await open(THU, { "coach-habit-log": pouches(THU, 4) }, "habits-panel");
+eq("headline", text("#taper-week"), "Taper: 6 a day · best so far 3 a day");
+eq("count and line", [text("#pouch-count"), text("#pouch-sub")], ["4 / 6", "2 left today"]);
+eq("ring", ring(), "of 6");
+check("no restart, no old doctor card", !$("#taper-restart-btn") && !$("#doctor-note"));
+check("quit line on the card", text("#taper-today").includes("A doctor or pharmacist can go over other options, and 1-800-QUIT-NOW is free."));
+eq("it can be tapped", $("#taper-today a").getAttribute("href"), "tel:18007848669");
+eq("plan rows", $$("#taper-plan li").map((li) => li.querySelector(".plan-week").textContent), ["6 a day", "4 a day", "3 a day", "2 a day", "0 a day"]);
+eq("the current one is marked", text("#taper-plan .current .plan-date"), "First pouch 30 min after brushing");
+
+const twos = Object.fromEntries(["2026-12-28", "2026-12-29", "2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"].map((d) => [d, 2]));
+await open(THU, { "coach-pouch-totals": twos }, "habits-panel");
+eq("a better full week is the new best", text("#taper-week"), "Taper: 6 a day · best so far 2 a day");
+
+await open(THU, { "coach-habit-log": pouches(THU, 7) }, "habits-panel");
+eq("over the number", text("#pouch-sub"), "7 today. The plan is still 6 tomorrow.");
+await open("2027-01-13", { "coach-taper-steps": [S6, ZERO], "coach-habit-log": [] }, "habits-panel");
+eq("at zero", [text("#pouch-count"), text("#pouch-sub")], ["0", "None today."]);
+app().logPouch();
+eq("one at zero", text("#pouch-sub"), "1 today. Back to zero tomorrow.");
+check("toast doesn't count against zero", /Pouch logged · 1 today/.test(app().document.body.textContent));
+
+// Before January 4 there's no limit yet.
+await open("2026-12-30", { "coach-habit-log": pouches("2026-12-30", 5) }, "habits-panel");
+eq("starts soon", text("#taper-week"), "Taper starts Mon, Jan 4 at 6 a day · best so far 3 a day");
+eq("just a count", [text("#pouch-count"), ring()], ["5", "no limit yet"]);
+check("nothing to change yet", !shown("#taper-change-btn"));
+
+// ---- Change step ----
+await open(THU, {}, "habits-panel");
+check("choices are folded", !shown("#taper-change"));
+click("#taper-change-btn");
+eq("down one, or stay", chips("#taper-change"), ["Step down to 4", "Stay at 6"]);
+eq("stay is selected", text("#taper-change .chip.active"), "Stay at 6");
+clickText("Step down to 4", $("#taper-change"));
+eq("from the next Monday", steps(), [S6, S4]);
+eq("the card says when", text("#taper-next"), "4 a day from Mon, Jan 11");
+eq("this week stays at 6", text("#pouch-count"), "0 / 6");
+click("#taper-change-btn");
+clickText("Stay at 6", $("#taper-change"));
+eq("change of mind", steps(), [S6]);
+check("no pending line", !shown("#taper-next"));
+await open("2027-01-13", { "coach-taper-steps": [S6, S4] }, "habits-panel");
+click("#taper-change-btn");
+eq("back up one is there", chips("#taper-change"), ["Step down to 3", "Stay at 4", "Go back up to 6"]);
+eq("the start date never moves", app().localStorage.getItem("coach-taper-start"), "2026-10-12");
+
+// ---- First open after January 4 ----
+await open("2027-01-06", {});
+app().localStorage.removeItem("coach-taper-steps");
+app().renderToday();
+app().renderHabits();
+check("Today asks", text("#zyn-ask").includes("Which number are you on now?"));
+eq("five answers", chips("#zyn-ask"), ["6", "4", "3", "2", "0"]);
+check("Habits asks too", shown("#taper-setup") && !shown("#taper-today"));
+eq("no limit until he says", ring(), "no limit yet");
+clickText("4", $("#zyn-ask"));
+eq("starts there, today", steps(), [{ ...S4, from: "2027-01-06" }]);
+check("the question is gone", !text("#zyn-ask").includes("Which number") && !shown("#taper-setup") && shown("#taper-today"));
+
+// ---- The morning item ----
+const brush = () => $('#checklist li[data-item-id="brush-am"] .check-title').textContent;
+await open(THU, {});
+app().setMoreOpen(true);
+app().renderToday();
+eq("before brushing", brush(), "Brush teeth. First pouch 30 min later");
+check("gum is still the suggestion", $('#checklist li[data-item-id="brush-am"]').textContent.includes("mint gum"));
+click('#checklist li[data-item-id="brush-am"] .check-box');
+const at = ls("coach-checkins")[`${THU}|brush-am`].at;
+eq("after brushing", brush(), `Brush teeth. First pouch after ${app().clockTime(at + 30 * 60000)}`);
+click('#checklist li[data-item-id="brush-am"] .check-box');
+eq("undo", brush(), "Brush teeth. First pouch 30 min later");
+eq("days before the plan keep the old title", app().scheduleFor("2026-12-30").find((i) => i.id === "brush-am").title, "Brush teeth → gum, not a pouch");

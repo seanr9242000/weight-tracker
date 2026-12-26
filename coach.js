@@ -7,7 +7,6 @@ const CHECKINS_KEY = "coach-checkins";
 const OVERRIDES_KEY = "coach-overrides";
 const HABIT_LOG_KEY = "coach-habit-log";
 const TAPER_START_KEY = "coach-taper-start";
-const DOCTOR_NOTE_KEY = "coach-doctor-note-dismissed";
 const TAPER_STEPS_KEY = "coach-taper-steps";
 const POUCH_TOTALS_KEY = "coach-pouch-totals";
 const TRACKED_FROM_KEY = "coach-tracked-from";
@@ -82,7 +81,17 @@ function loadLoop() {
     pastSeasons: loadJSON(SEASON_PAST_KEY, []),
     weeks: loadJSON(WEEKS_KEY, {}),
     overrides: loadJSON(OVERRIDES_KEY, {}),
+    taper: taperSteps(),
   };
+}
+
+function taperSteps() {
+  return loadJSON(TAPER_STEPS_KEY, []);
+}
+
+/* First opened after the taper's start date: he says where he is. */
+function taperNeedsStart() {
+  return loadJSON(TAPER_STEPS_KEY, null) === null;
 }
 
 /* What Sean added to his minimum, and when he last answered an offer. */
@@ -102,6 +111,12 @@ function weightDates() {
 function scheduleFor(dateStr) {
   const overrides = loadJSON(OVERRIDES_KEY, {});
   const items = itemsForDate(dateStr, overrides, loadInjuries(), loadLoop());
+  const step = taperStepOn(taperSteps(), dateStr);
+  const brush = step && items.find((i) => i.id === "brush-am");
+  if (brush) {
+    const checkin = loadJSON(CHECKINS_KEY, {})[`${dateStr}|brush-am`];
+    brush.title = brushTitle(step, checkin && checkin.status === "done" ? checkin.at : null);
+  }
   const food = loadJSON("food-settings", null) || {};
   const weight = typeof latestWeight === "function" ? latestWeight() : null;
   const goal = waterGoal(food, weight, dayType(items));
@@ -463,6 +478,15 @@ function renderChecklistItem(dateStr, item, checkin, now) {
   return li;
 }
 
+/* The Zyn question under the minimum. It never affects whether the day
+   counts. */
+function renderZynAsk() {
+  const box = document.getElementById("zyn-ask");
+  box.innerHTML = "";
+  if (taperNeedsStart()) box.append(...taperStartQuestion());
+  box.hidden = !box.childElementCount;
+}
+
 /* "Want to add one thing?", or "keep it lighter?" when the newest one
    isn't sticking. It stays up until he answers. */
 function renderGrowthOffer(dateStr, items, checkins) {
@@ -529,6 +553,7 @@ function renderToday() {
 
   renderTodaySummary(dateStr, items, checkins);
   renderMinimum(dateStr, checkins);
+  renderZynAsk();
   renderGrowthOffer(dateStr, items, checkins);
   renderShownUp(dateStr, checkins);
 
@@ -688,17 +713,94 @@ function addHabitLog(entry) {
   saveJSON(HABIT_LOG_KEY, logs);
 }
 
-function renderTaperPlan(start, today) {
-  const table = document.getElementById("taper-plan");
-  table.innerHTML = "";
-  const current = taperStepFor(start, today);
-  for (const step of TAPER_WEEKS) {
-    const row = el("li", current && current.week === step.week ? "current" : "");
-    const weekStart = start ? formatDate(shiftDate(start, (step.week - 1) * 7)) : "";
-    row.appendChild(el("span", "plan-week", `Week ${step.week}`));
-    row.appendChild(el("span", "plan-date", weekStart));
-    row.appendChild(el("span", "plan-dose", step.allowance === 0 ? "Quit — zero" : `${step.allowance}/day · ${step.mg} mg`));
-    table.appendChild(row);
+/* "Mon, Jan 4" */
+function weekdayDate(dateStr) {
+  return parseLocalDate(dateStr).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" });
+}
+
+function taperHeadline(today) {
+  const steps = taperSteps();
+  const step = taperStepOn(steps, today);
+  const best = `best so far ${countText(bestZyn(trackedNow(), today))} a day`;
+  return step ? `Taper: ${step.allowance} a day · ${best}`
+    : `Taper starts ${weekdayDate(steps[0].from)} at ${steps[0].allowance} a day · ${best}`;
+}
+
+/* The change applies from `monday`, so days already lived keep theirs. */
+function saveTaperStep(monday, allowance) {
+  saveJSON(TAPER_STEPS_KEY, setTaperStep(taperSteps(), monday, allowance));
+  renderHabits();
+  renderToday();
+}
+
+/* One chip per step he can pick; `choice` comes from taperChoice. */
+function taperChips(choice, locked, onPick) {
+  return choice.options.map((allowance) => {
+    const label = allowance === choice.current ? `Stay at ${allowance}`
+      : allowance < choice.current ? `Step down to ${allowance}` : `Go back up to ${allowance}`;
+    const on = allowance === choice.value;
+    const chip = el("button", `chip small${on ? " active" : ""}`, label);
+    chip.type = "button";
+    chip.disabled = locked;
+    chip.setAttribute("aria-pressed", String(on));
+    chip.addEventListener("click", () => onPick(allowance));
+    return chip;
+  });
+}
+
+function taperStartQuestion() {
+  const row = el("div", "chip-row");
+  for (const step of TAPER_STEPS) {
+    const chip = el("button", "chip small", `${step.allowance}`);
+    chip.type = "button";
+    chip.setAttribute("aria-label", `${step.allowance} a day`);
+    chip.addEventListener("click", () => {
+      saveJSON(TAPER_STEPS_KEY, [{ from: todayLocalDateString(), ...step }]);
+      renderHabits();
+      renderToday();
+    });
+    row.appendChild(chip);
+  }
+  return [el("p", "growth-text", "Zyn taper: Which number are you on now?"), row];
+}
+
+let taperChangeOpen = false;
+
+function renderTaperChange(today) {
+  const steps = taperSteps();
+  const pending = steps.find((s) => s.from > today);
+  const next = document.getElementById("taper-next");
+  next.hidden = !pending || !taperStepOn(steps, today);
+  next.textContent = next.hidden ? "" : `${pending.allowance} a day from ${weekdayDate(pending.from)}`;
+  const choice = nextTaperChoice(steps, today);
+  const btn = document.getElementById("taper-change-btn");
+  const box = document.getElementById("taper-change");
+  btn.hidden = !choice;
+  btn.setAttribute("aria-expanded", String(taperChangeOpen));
+  box.hidden = !choice || !taperChangeOpen;
+  box.innerHTML = "";
+  if (box.hidden) return;
+  box.append(...taperChips(choice, false, (allowance) => {
+    taperChangeOpen = false;
+    saveTaperStep(choice.from, allowance);
+  }));
+}
+
+/* The five steps, with the date for the ones he has picked. */
+function renderTaperPlan(today) {
+  const list = document.getElementById("taper-plan");
+  list.innerHTML = "";
+  const steps = taperSteps();
+  const current = taperStepOn(steps, today);
+  for (const step of TAPER_STEPS) {
+    const row = el("li", current && current.allowance === step.allowance ? "current" : "");
+    const picked = steps.filter((s) => s.allowance === step.allowance).pop();
+    row.append(
+      el("span", "plan-week", `${step.allowance} a day`),
+      el("span", "plan-date", firstPouchText(step)),
+      el("span", "plan-dose", picked ? parseLocalDate(picked.from).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : ""),
+    );
+    list.appendChild(row);
   }
 }
 
@@ -751,41 +853,30 @@ function renderCravingTimes() {
 function renderHabits() {
   const today = todayLocalDateString();
   const start = localStorage.getItem(TAPER_START_KEY);
+  const steps = taperSteps();
   const counts = pouchesByDate();
   const logs = loadJSON(HABIT_LOG_KEY, []);
+  const asking = taperNeedsStart();
 
-  document.getElementById("taper-setup").hidden = Boolean(start);
-  document.getElementById("taper-today").hidden = !start;
-  document.getElementById("habit-progress").hidden = !start;
-  document.getElementById("taper-restart-btn").hidden = !start;
-  document.getElementById("doctor-note").hidden = localStorage.getItem(DOCTOR_NOTE_KEY) === "1";
-  renderTaperPlan(start, today);
+  document.getElementById("taper-setup").hidden = !asking;
+  document.getElementById("taper-setup-body").replaceChildren(...(asking ? taperStartQuestion() : []));
+  document.getElementById("taper-today").hidden = asking;
+  renderTaperPlan(today);
   renderPouchTimes();
   renderCravingTimes();
   // savings.js loads after this file; the first render happens without it.
   if (typeof renderEnergyCard === "function") renderEnergyCard();
 
-  if (!start) return;
-
-  const step = taperStepFor(start, today);
+  const step = taperStepOn(steps, today);
   const used = counts[today] || 0;
-  const headline = document.getElementById("taper-week");
   const counter = document.getElementById("pouch-count");
-  const sub = document.getElementById("pouch-sub");
-
-  if (!step) {
-    headline.textContent = `Taper starts ${formatDate(start)}`;
-    counter.textContent = `${used}`;
-    sub.textContent = "Log pouches now to see your baseline.";
-  } else if (step.allowance === 0) {
-    headline.textContent = `Quit phase · day ${step.dayOfTaper - (TAPER_WEEKS.length - 1) * 7}`;
-    counter.textContent = `${used}`;
-    sub.textContent = used === 0 ? "Zero today. Keep it there." : "Slip logged. Reset now — the next one is the one that matters.";
-  } else {
-    headline.textContent = `Week ${step.week} of ${TAPER_WEEKS.length} · ${step.mg} mg`;
-    counter.textContent = `${used} / ${step.allowance}`;
-    const left = step.allowance - used;
-    sub.textContent = left > 0 ? `${left} left today` : left === 0 ? "That's today's limit." : `${-left} over today's limit`;
+  if (!asking) {
+    document.getElementById("taper-week").textContent = taperHeadline(today);
+    counter.textContent = step && step.allowance > 0 ? `${used} / ${step.allowance}` : `${used}`;
+    document.getElementById("pouch-sub").textContent = step
+      ? taperDayLine(used, step, taperStepOn(steps, shiftDate(today, 1)))
+      : "Log pouches now to see where you're starting from.";
+    renderTaperChange(today);
   }
   counter.classList.toggle("over", Boolean(step) && used > step.allowance);
 
@@ -815,40 +906,23 @@ function renderHabits() {
   week.innerHTML = "";
   for (let i = 6; i >= 0; i--) {
     const d = shiftDate(today, -i);
-    const s = taperStepFor(start, d);
+    const limit = d === today ? (step ? step.allowance : null) : taperLabelOn(steps, start, d);
     const n = counts[d] || 0;
-    const row = el("li", s && n > s.allowance ? "over" : "");
+    const row = el("li", limit !== null && n > limit ? "over" : "");
     row.appendChild(el("span", "", new Date(d + "T12:00").toLocaleDateString(undefined, { weekday: "short" })));
     const bar = el("span", "pouch-bar");
     const fill = el("span", "pouch-bar-fill");
     fill.style.width = `${Math.min(100, (n / 8) * 100)}%`;
     bar.appendChild(fill);
     row.appendChild(bar);
-    row.appendChild(el("span", "pouch-num", s ? `${n}/${s.allowance}` : `${n}`));
+    row.appendChild(el("span", "pouch-num", limit !== null ? `${n}/${limit}` : `${n}`));
     week.appendChild(row);
   }
 }
 
-const taperStartInput = document.getElementById("taper-start-input");
-taperStartInput.value = nextMonday(todayLocalDateString());
-const taperStartDisplay = document.getElementById("taper-start-display");
-function syncTaperStartDisplay() {
-  taperStartDisplay.textContent = taperStartInput.value ? formatDate(taperStartInput.value) : "";
-}
-syncTaperStartDisplay();
-taperStartInput.addEventListener("change", syncTaperStartDisplay);
-
-document.getElementById("taper-start-btn").addEventListener("click", () => {
-  if (!taperStartInput.value) return;
-  localStorage.setItem(TAPER_START_KEY, taperStartInput.value);
+document.getElementById("taper-change-btn").addEventListener("click", () => {
+  taperChangeOpen = !taperChangeOpen;
   renderHabits();
-  renderToday();
-});
-
-document.getElementById("taper-restart-btn").addEventListener("click", () => {
-  localStorage.removeItem(TAPER_START_KEY);
-  renderHabits();
-  renderToday();
 });
 
 /* One-tap pouch log (Habits card, Today ring, + sheet), with Undo. */
@@ -859,9 +933,9 @@ function logPouch() {
   renderToday();
   haptic();
   const today = todayLocalDateString();
-  const step = taperStepFor(localStorage.getItem(TAPER_START_KEY), today);
+  const step = taperStepOn(taperSteps(), today);
   const used = pouchesByDate()[today] || 0;
-  showToast(step ? `Pouch logged · ${used} of ${step.allowance} today` : `Pouch logged · ${used} today`, () => {
+  showToast(step && step.allowance > 0 ? `Pouch logged · ${used} of ${step.allowance} today` : `Pouch logged · ${used} today`, () => {
     saveJSON(HABIT_LOG_KEY, loadJSON(HABIT_LOG_KEY, []).filter((l) => l.id !== id));
     renderHabits();
     renderToday();
@@ -928,11 +1002,6 @@ function logCraving(resisted) {
 
 document.getElementById("craving-resisted-btn").addEventListener("click", () => logCraving(true));
 document.getElementById("craving-used-btn").addEventListener("click", () => logCraving(false));
-
-document.getElementById("doctor-note-dismiss").addEventListener("click", () => {
-  localStorage.setItem(DOCTOR_NOTE_KEY, "1");
-  renderHabits();
-});
 
 renderToday();
 renderHabits();

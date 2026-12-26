@@ -46,6 +46,7 @@
         <h2>Today's minimum</h2>
         <p class="min-line" id="min-line" hidden></p>
         <ul id="min-list" class="checklist"></ul>
+        <div id="zyn-ask" class="growth-offer" hidden></div>
         <div id="growth-offer" class="growth-offer" hidden></div>
       </section>
       <section class="card area-train" id="plan-card" hidden>
@@ -339,7 +340,7 @@
       </div>
 
       <div id="habits-view" class="seg-view area-habits" hidden>
-        <section class="card area-habits" id="habit-progress" hidden>
+        <section class="card area-habits" id="habit-progress">
           <h2>Progress</h2>
           <div class="stat-grid" id="habit-stats"></div>
           <ul class="pouch-week" id="pouch-week"></ul>
@@ -353,25 +354,21 @@
           <div class="stat-grid three" id="energy-stats"></div>
           <ul class="pouch-week energy-week" id="energy-week"></ul>
         </section>
-        <section class="card glass-card hero" id="taper-setup">
-          <h2>Quit Zyn</h2>
-          <p class="lead">A 6-week taper: fewer pouches, then a lower strength, then a quit date. Each week starts on a Monday.</p>
-          <div class="field-row">
-            <label for="taper-start-input">Week 1 starts</label>
-            <div class="date-field">
-              <div class="date-display" id="taper-start-display"></div>
-              <input id="taper-start-input" type="date" class="date-input-overlay">
-            </div>
-          </div>
-          <button type="button" id="taper-start-btn" class="primary-btn">Start my taper</button>
+        <section class="card glass-card hero" id="taper-setup" hidden>
+          <h2>Zyn taper</h2>
+          <div id="taper-setup-body"></div>
         </section>
 
-        <section class="card glass-card hero" id="taper-today" hidden>
+        <section class="card glass-card hero" id="taper-today">
           <div class="taper-week" id="taper-week"></div>
           <div class="pouch-count" id="pouch-count">0</div>
           <div class="pouch-sub" id="pouch-sub"></div>
           <button type="button" id="log-pouch-btn" class="primary-btn">Log a pouch</button>
           <button type="button" id="undo-pouch-btn" class="link-btn">Undo last pouch</button>
+          <p class="taper-next" id="taper-next" hidden></p>
+          <button type="button" id="taper-change-btn" class="link-btn" aria-expanded="false" aria-controls="taper-change">Change step</button>
+          <div class="chip-row" id="taper-change" hidden></div>
+          <p class="hint taper-help">A doctor or pharmacist can go over other options, and <a href="tel:18007848669">1-800-QUIT-NOW</a> is free.</p>
         </section>
 
         <section class="card area-habits">
@@ -390,13 +387,6 @@
         <section class="card area-habits">
           <h2>Plan</h2>
           <ul class="taper-plan" id="taper-plan"></ul>
-          <button type="button" id="taper-restart-btn" class="link-btn">Change start date</button>
-        </section>
-
-        <section class="card area-neutral doctor-note" id="doctor-note">
-          <h2>Worth a call</h2>
-          <p class="hint">Talk to your doctor about quitting. Nicotine replacement or prescription options can make a taper much easier, and they can set the right dose. This app tracks your plan; it doesn't give medical advice.</p>
-          <button type="button" id="doctor-note-dismiss" class="link-btn">Got it</button>
         </section>
       </div>
 

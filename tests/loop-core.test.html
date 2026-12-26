@@ -4,6 +4,7 @@
 <script src="../coach-core.js"></script>
 <script src="../food-core.js"></script>
 <script src="../loop-core.js"></script>
+<script src="../taper-core.js"></script>
 <script>
 run(() => {
   const done = { status: "done", at: 1 };
@@ -109,5 +110,12 @@ run(() => {
   eq("8 shown up: neither", G({ growth: g1, shown: firstN(8) }), null);
   eq("added ones aren't offered again", G({ growth: g1 }).choices.includes("lunch"), false);
   eq("all added and holding: none", G({ growth: { items: GROWTH_CHOICES.map(([id]) => ({ id, added: "2026-12-28" })), lastOffer: "2026-12-28" } }), null);
+
+  // ---- the Zyn row (v40) ----
+  const S6 = { from: "2027-01-04", allowance: 6, firstPouch: 30 };
+  const zynRow = (monday, taper) => weeklyCheckRows(loop({ taper }), monday, monday).find((r) => r.type === "zyn");
+  eq("no taper, no row", zynRow("2027-01-11", undefined), undefined);
+  eq("week 1: no row", zynRow("2027-01-04", [S6]), undefined);
+  eq("week 2 row", zynRow("2027-01-11", [S6]), { key: "zyn", type: "zyn", date: "2027-01-11", value: 6, confirmed: false, options: [4, 6], current: 6 });
 });
 </script></body></html>
