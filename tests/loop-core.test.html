@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../coach-core.js"></script>
+<script src="../food-core.js"></script>
+<script src="../loop-core.js"></script>
+<script>
+run(() => {
+  const done = { status: "done", at: 1 };
+  const up = (...ds) => Object.fromEntries(ds.flatMap((d) => [[`${d}|wake`, done], [`${d}|weigh`, done]]));
+  const none = new Set();
+  eq("both done counts", isShownUp(up("2026-12-21"), none, "2026-12-21"), true);
+  eq("wake + any weight entry counts", isShownUp({ "2026-12-21|wake": done }, new Set(["2026-12-21"]), "2026-12-21"), true);
+  eq("weight alone doesn't", isShownUp({}, new Set(["2026-12-21"]), "2026-12-21"), false);
+  eq("skipped weigh doesn't", isShownUp({ "2026-12-21|wake": done, "2026-12-21|weigh": { status: "skipped" } }, none, "2026-12-21"), false);
+  const days = (mon, n) => Array.from({ length: n }, (_, i) => shiftDate(mon, i));
+  const hist = up(...days("2026-11-30", 5), ...days("2026-12-07", 6), ...days("2026-12-21", 4));
+  eq("stats", shownUpStats(hist, none, "2026-12-24"), { total: 15, thisWeek: 4, best: 6, run: 2 });
+  eq("current week joins the run at 5", shownUpStats(up(...days("2026-12-14", 5), ...days("2026-12-21", 5)), none, "2026-12-26").run, 2);
+  eq("no history", shownUpStats({}, none, "2026-12-24"), { total: 0, thisWeek: 0, best: 0, run: 0 });
+
+  const S = SEASON_SEED;
+  const loop = (over) => ({ start: "2026-12-28", season: S, pastSeasons: [], weeks: {}, ...over });
+  eq("last regular game", lastRegularGame(S), "2027-02-23");
+  eq("first game", isGameDay(loop(), "2027-01-05"), true);
+  eq("week before: none", isGameDay(loop(), "2026-12-29"), false);
+  eq("Mon and Thu: none", ["2027-01-04", "2027-01-07"].map((d) => isGameDay(loop(), d)), [false, false]);
+  eq("after the season: none", isGameDay(loop(), "2027-03-02"), false);
+  eq("playoffs keep Tuesdays", ["2027-03-02", "2027-03-09", "2027-03-16"].map((d) => isGameDay(loop({ season: { ...S, playoffsUntil: "2027-03-09" } }), d)), [true, true, false]);
+  eq("states", ["2027-01-01", "2027-02-23", "2027-02-24", "2027-03-09", "2027-03-10"].map((d) => seasonState(S, d)), ["regular", "regular", "ask-playoffs", "ask-playoffs", "over"]);
+  eq("said no", seasonState({ ...S, playoffsUntil: false }, "2027-02-24"), "over");
+
+  const wk = { "2027-01-04": { games: { "2027-01-07": true }, tipoffs: { "2027-01-05": "20:15" }, train: [], confirmed: {} } };
+  eq("added Thursday", isGameDay(loop({ weeks: wk }), "2027-01-07"), true);
+  eq("tip-off: set, then carried on, 7 PM before", ["2027-01-05", "2027-01-12"].map((d) => tipoffFor(loop({ weeks: wk }), d)).concat(tipoffFor(loop(), "2027-01-05")), ["20:15", "20:15", "19:00"]);
+  eq("Edit day removes a game", isGameDay(loop(), "2027-01-05", { removed: ["game"], moved: {}, added: [] }), false);
+
+  const swap = replaceSeason(S, [], { start: "2027-01-06", weeks: 7, gameDays: [3], playoffsUntil: null }, "2027-01-20");
+  const after = loop({ season: swap.season, pastSeasons: swap.pastSeasons });
+  eq("past games stay put", ["2027-01-12", "2027-01-13", "2027-01-19", "2027-01-20", "2027-01-26"].map((d) => isGameDay(after, d)), [true, false, true, true, false]);
+
+  const twice = replaceSeason(swap.season, swap.pastSeasons, { ...S, gameDays: [4] }, "2027-01-20");
+  eq("changed twice in a day: past still put", ["2027-01-12", "2027-01-14", "2027-01-21"].map((d) => isGameDay(loop({ season: twice.season, pastSeasons: twice.pastSeasons }), d)), [true, false, true]);
+  eq("answers merge", setWeekAnswer(wk, "2027-01-04", { train: ["2027-01-06"] }, "train", 5)["2027-01-04"], { games: { "2027-01-07": true }, tipoffs: { "2027-01-05": "20:15" }, train: ["2027-01-06"], confirmed: { train: 5 } });
+  const keys = (mon, now, l) => weeklyCheckRows(l || loop(), mon, now).map((r) => r.key);
+  eq("before the season", keys("2026-12-28", "2026-12-27"), ["train"]);
+  eq("season week", keys("2027-01-04", "2027-01-03"), ["thursday", "tipoff:2027-01-05", "train"]);
+  eq("after the last game", keys("2027-03-01", "2027-02-28"), ["train", "playoffs"]);
+  eq("season over", keys("2027-03-15", "2027-03-14"), ["train", "next-season"]);
+  eq("defaults are unconfirmed", weeklyCheckRows(loop(), "2027-01-04", "2027-01-03").map((r) => [r.value, r.confirmed]), [[false, false], ["19:00", false], [[], false]]);
+});
+</script></body></html>

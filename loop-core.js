@@ -1,0 +1,164 @@
+/* Loop core: the rules that get Sean back into the app. Which days he
+   showed up, the basketball season, and the weekly check's answers.
+   Free of DOM access, like coach-core.js; needs coach-core.js and
+   food-core.js loaded first.
+
+   The `loop` object passed around is { start, season, pastSeasons,
+   weeks }. A season is { start, weeks, gameDays, playoffsUntil } plus an
+   optional `from`, the first date it applies; one in pastSeasons also
+   has `until`, the last date it applied. playoffsUntil is null (not
+   asked yet), false (no playoffs) or a date. */
+
+const MINIMUM_IDS = ["wake", "weigh"];
+const SEASON_SEED = { start: "2027-01-05", weeks: 8, gameDays: [2], playoffsUntil: null };
+const DEFAULT_TIPOFF = "19:00";
+const GOOD_WEEK_DAYS = 5;
+const PLAYOFF_DAYS = 14; // how long after the last regular game we ask, and how long a yes runs
+
+/* ---- Days shown up ---- */
+
+/* Up, plus a weigh-in or any weight entry for that date. */
+function isShownUp(checkins, weightDates, dateStr) {
+  const done = (id) => (checkins[`${dateStr}|${id}`] || {}).status === "done";
+  return done("wake") && (done("weigh") || weightDates.has(dateStr));
+}
+
+/* `best` covers the weeks before this one. `run` is the longest run of
+   weeks with 5+ days; this week joins it only once it has 5. */
+function shownUpStats(checkins, weightDates, todayStr) {
+  const dates = new Set(Object.keys(checkins).map((k) => k.split("|")[0]));
+  const byWeek = {};
+  let total = 0;
+  for (const d of dates) {
+    if (d > todayStr || !isShownUp(checkins, weightDates, d)) continue;
+    const monday = weekDates(d)[0];
+    byWeek[monday] = (byWeek[monday] || 0) + 1;
+    total++;
+  }
+  const thisMonday = weekDates(todayStr)[0];
+  let best = 0;
+  let run = 0;
+  let current = 0;
+  let previous = null;
+  for (const monday of Object.keys(byWeek).sort()) {
+    if (monday !== thisMonday) best = Math.max(best, byWeek[monday]);
+    if (byWeek[monday] >= GOOD_WEEK_DAYS) {
+      current = previous === shiftDate(monday, -7) ? current + 1 : 1;
+      previous = monday;
+      run = Math.max(run, current);
+    }
+  }
+  return { total, thisWeek: byWeek[thisMonday] || 0, best, run };
+}
+
+/* ---- The season ---- */
+
+/* The Sunday of the regular season's last week. */
+function regularSeasonEnd(season) {
+  return shiftDate(weekDates(season.start)[0], season.weeks * 7 - 1);
+}
+
+function lastRegularGame(season) {
+  const end = regularSeasonEnd(season);
+  for (let d = end; d >= season.start; d = shiftDate(d, -1)) {
+    if (season.gameDays.includes(parseLocalDate(d).getDay())) return d;
+  }
+  return end;
+}
+
+function seasonState(season, todayStr) {
+  const last = lastRegularGame(season);
+  if (todayStr <= last) return "regular";
+  if (season.playoffsUntil === null) return todayStr <= shiftDate(last, PLAYOFF_DAYS) ? "ask-playoffs" : "over";
+  return season.playoffsUntil && todayStr <= season.playoffsUntil ? "playoffs" : "over";
+}
+
+/* The season (current first, then past ones) whose dates include this one. */
+function seasonOn(loop, dateStr) {
+  return [loop.season, ...(loop.pastSeasons || [])].find((s) => {
+    if (!s || dateStr < s.start || (s.from && dateStr < s.from) || (s.until && dateStr > s.until)) return false;
+    return dateStr <= regularSeasonEnd(s) || Boolean(s.playoffsUntil && dateStr <= s.playoffsUntil);
+  }) || null;
+}
+
+function isSeasonDate(loop, dateStr) {
+  return seasonOn(loop, dateStr) !== null;
+}
+
+function weekAnswers(weeks, monday) {
+  return { games: {}, tipoffs: {}, train: [], confirmed: {}, ...((weeks || {})[monday] || {}) };
+}
+
+function addedGame(override) {
+  return ((override && override.added) || []).find((i) => i.id === "game");
+}
+
+function isGameDay(loop, dateStr, override) {
+  if (((override && override.removed) || []).includes("game")) return false;
+  if (addedGame(override)) return true;
+  const answer = weekAnswers(loop.weeks, weekDates(dateStr)[0]).games[dateStr];
+  if (answer !== undefined) return answer;
+  const season = seasonOn(loop, dateStr);
+  return Boolean(season && season.gameDays.includes(parseLocalDate(dateStr).getDay()));
+}
+
+/* That date's own tip-off, else the last one set before it, else 7 PM. */
+function tipoffFor(loop, dateStr, override) {
+  const moved = override && override.moved && override.moved.game;
+  if (moved) return moved;
+  const added = addedGame(override);
+  if (added) return added.time;
+  const set = {};
+  for (const week of Object.values(loop.weeks || {})) Object.assign(set, week.tipoffs);
+  const latest = Object.keys(set).filter((d) => d <= dateStr).sort().pop();
+  return latest ? set[latest] : DEFAULT_TIPOFF;
+}
+
+/* A season change applies from today; the old one is kept for the days
+   it already covered. */
+function replaceSeason(season, pastSeasons, next, todayStr) {
+  const past = pastSeasons || [];
+  const started = Boolean(season) && (season.from || season.start) < todayStr;
+  return {
+    season: started || next.start < todayStr ? { ...next, from: todayStr } : { ...next },
+    pastSeasons: started ? [{ ...season, until: shiftDate(todayStr, -1) }, ...past] : past,
+  };
+}
+
+/* ---- The weekly check ---- */
+
+/* The sheet's rows, each with a default. A row he answered stays while
+   it still applies, so answering "Made the playoffs?" doesn't make the
+   row vanish under his thumb. */
+function weeklyCheckRows(loop, monday, todayStr) {
+  const week = weekAnswers(loop.weeks, monday);
+  const row = (key, type, value, date) => ({ key, type, ...(date ? { date } : {}), value, confirmed: Boolean(week.confirmed[key]) });
+  const rows = [];
+  const thursday = shiftDate(monday, 3);
+  const season = seasonOn(loop, thursday);
+  if (season && !season.gameDays.includes(4)) rows.push(row("thursday", "thursday", isGameDay(loop, thursday), thursday));
+  for (const d of weekDates(monday)) {
+    if (isGameDay(loop, d)) rows.push(row(`tipoff:${d}`, "tipoff", tipoffFor(loop, d), d));
+  }
+  rows.push(row("train", "train", week.train));
+  const state = seasonState(loop.season, todayStr);
+  if (state === "ask-playoffs" || (state !== "regular" && week.confirmed.playoffs)) {
+    rows.push(row("playoffs", "playoffs", Boolean(loop.season.playoffsUntil)));
+  }
+  if (state === "over") rows.push(row("next-season", "next-season", null));
+  return rows;
+}
+
+/* Saves one row's answer: patch is any of { games, tipoffs, train }. */
+function setWeekAnswer(weeks, monday, patch, key, at) {
+  const week = weekAnswers(weeks, monday);
+  return {
+    ...weeks,
+    [monday]: {
+      games: { ...week.games, ...patch.games },
+      tipoffs: { ...week.tipoffs, ...patch.tipoffs },
+      train: patch.train || week.train,
+      confirmed: { ...week.confirmed, [key]: at },
+    },
+  };
+}
