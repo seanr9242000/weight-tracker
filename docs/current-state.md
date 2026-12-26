@@ -36,10 +36,9 @@ Details: `README.md`.
 
 ## Next
 
-- **Sean's phone check of v39**: step 7 of Task 7 in
-  `docs/superpowers/plans/2026-12-26-feedback-batch-2-step-1.md`.
-- Then **batch 2 step 2**, the Zyn taper, in a new chat, ideally before
-  2027-01-04. It needs its own plan first.
+- **Batch 2 step 2**, the Zyn taper, in a new chat, ideally shipped
+  before 2027-01-04. It needs its own plan first. Sean checked v39 on
+  his phone on 2026-12-26; the first real morning ping was still to come.
 - Dates that don't wait for the app: Zyn taper starts 2027-01-04 at 6 a
   day; first game is Tuesday 2027-01-05.
 - **After batch 2: step E, restaurant database test** (batch 1 spec,
