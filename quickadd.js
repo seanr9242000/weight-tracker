@@ -173,6 +173,7 @@ for (const tile of document.querySelectorAll(".qa-tile")) {
     }
     closeQuickAdd();
     if (what === "food") openFoodSheet({ title: "Log food" });
+    else if (what === "out") logAteOut();
     else if (what === "pouch") logPouch();
     else if (what === "energy" || what === "coffee") logHabitDrink(what);
     else if (what === "run") {

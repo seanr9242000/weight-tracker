@@ -56,5 +56,15 @@ run(() => {
   eq("two hours apart, across meals", match([tap("t1", { at: at(D, 16, 30) })], D, 18, 30), "t1");
   eq("same meal, over two hours apart", match([tap("t1", { at: at(D, 17, 5) })], D, 20, 0), "t1");
   eq("a morning snack isn't an evening one", match([tap("t1", { at: at(D, 10, 30) })], D, 21, 0), null);
+
+  // ---- the weekly target ----
+  const steps = [{ from: "2027-01-11", target: 5 }];
+  eq("6 until he changes it", mealsTargetOn([], D), 6);
+  eq("before a change", mealsTargetOn(steps, "2027-01-10"), 6);
+  eq("from its Monday", mealsTargetOn(steps, "2027-01-11"), 5);
+  eq("the latest one counts", mealsTargetOn([...steps, { from: "2027-01-18", target: 3 }], "2027-01-20"), 3);
+  eq("a change is added", setMealsTarget(steps, "2027-01-18", 4), [...steps, { from: "2027-01-18", target: 4 }]);
+  eq("the same Monday again replaces it", setMealsTarget(steps, "2027-01-11", 6), [{ from: "2027-01-11", target: 6 }]);
+  eq("a change now drops later ones", setMealsTarget(steps, "2027-01-04", 4), [{ from: "2027-01-04", target: 4 }]);
 });
 </script></body></html>

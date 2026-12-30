@@ -2393,6 +2393,32 @@ button.pouch-day {
   min-width: 0;
 }
 
+/* An "Ate out" tap with no food yet (v43) */
+.ate-out {
+  align-items: center;
+  cursor: default;
+}
+
+.ate-out .food-entry-main {
+  flex: 1;
+}
+
+.ate-out .pill-btn {
+  flex-shrink: 0;
+}
+
+#meals-target-form {
+  margin-bottom: 10px;
+}
+
+#meals-target-form[hidden] {
+  display: none;
+}
+
+#meals-out-line {
+  font-variant-numeric: tabular-nums;
+}
+
 .food-entry-name {
   font-size: 16px;
   font-weight: 650;

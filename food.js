@@ -106,8 +106,10 @@ foodSettings();
 function logFood({ slot = "extra", name, servings = 1, n, confidence, ref, meal }) {
   const date = todayLocalDateString();
   const log = foodLog();
-  log.push({ id: newId(), date, at: Date.now(), slot, name, servings, n, confidence, ref, meal: meal || mealForSlot(slot, minutesNow()) });
+  const entry = { id: newId(), date, at: Date.now(), slot, name, servings, n, confidence, ref, meal: meal || mealForSlot(slot, minutesNow()) };
+  log.push(entry);
   saveJSON(FOOD_LOG_KEY, log);
+  if (trayIsMealOut([entry])) fillMatchingTap(entry.id, entry);
   if (slot !== "extra") setCheckin(date, slot, { status: "done", at: Date.now() });
   refreshFood();
 }
@@ -737,6 +739,8 @@ function renderFoodLog(today, log, days) {
   list.innerHTML = "";
   const entries = log.filter((e) => e.date === today).sort((a, b) => a.at - b.at);
   const titles = slotTitles(today);
+  // Taps with no food yet sit in the meal they were made at.
+  const taps = typeof ateOutRow === "function" ? openTaps(ateOutTaps(), log).filter((t) => t.date === today) : [];
   for (const meal of MEALS) {
     const mine = entries.filter((e) => mealForEntry(e) === meal);
     const section = el("section", "meal-section");
@@ -752,9 +756,11 @@ function renderFoodLog(today, log, days) {
     add.addEventListener("click", () => openFoodSheet({ meal, title: `Add to ${MEAL_LABELS[meal].toLowerCase()}` }));
     head.appendChild(add);
     section.appendChild(head);
-    if (mine.length) {
+    const out = taps.filter((t) => mealForEntry(t) === meal);
+    if (mine.length || out.length) {
       const ul = el("ul", "food-log");
       for (const e of mine) ul.appendChild(foodEntryRow(e, titles));
+      for (const t of out) ul.appendChild(ateOutRow(t));
       section.appendChild(ul);
     }
     list.appendChild(section);
@@ -1099,19 +1105,31 @@ document.getElementById("food-complete").addEventListener("change", (e) => {
 
 const foodSheet = document.getElementById("food-sheet");
 let sheetSlot = "extra";
-/* One tray per slot, in memory: closing the sheet (button or swipe) keeps
+/* One tray per slot (and one per "Ate out" tap being filled in), in memory: closing the sheet (button or swipe) keeps
    it, so reopening the same slot shows the same picks. sheetTray is the
    open picker's tray, and null while the sheet edits an entry. */
 const trays = {};
 let sheetTray = null;
+let sheetTrayKey = "extra";
 
 const SHEET_MODES = [
   ["search", "Search"], ["quick", "Quick add"], ["takeout", "Takeout"], ["chains", "Chains"], ["mine", "My foods"],
 ];
 
-function openFoodSheet({ slot = "extra", title = "Log food", mode = "search", meal } = {}) {
+/* `tap`: an "Ate out" tap (meals.js) this food belongs to. It's logged on
+   the tap's day, at the tap's time unless he changes it. */
+function openFoodSheet({ slot = "extra", title = "Log food", mode = "search", meal, tap } = {}) {
   sheetSlot = slot;
-  sheetTray = trays[slot] || (trays[slot] = { items: [], meal: null, at: null });
+  sheetTrayKey = tap ? `ate-out:${tap.id}` : slot;
+  const fresh = !trays[sheetTrayKey];
+  sheetTray = trays[sheetTrayKey] || (trays[sheetTrayKey] = { items: [], meal: null, at: null });
+  if (tap) {
+    sheetTray.tap = tap;
+    if (fresh) {
+      sheetTray.at = timeInputValue(tap.at);
+      meal = mealForTime(timeToMinutes(sheetTray.at));
+    } else meal = sheetTray.meal;
+  }
   // A section's + Add names its meal; an empty tray takes the default.
   if (meal) sheetTray.meal = meal;
   else if (!sheetTray.items.length) sheetTray.meal = mealForSlot(slot, minutesNow());
@@ -1221,12 +1239,12 @@ function renderTray() {
   }
   const atInput = document.getElementById("food-tray-at");
   // Follows the clock until Sean edits it.
-  if (document.activeElement !== atInput) atInput.value = sheetTray.at || timeInputValue(Date.now());
+  if (document.activeElement !== atInput) atInput.value = sheetTray.at || timeInputValue(sheetTray.tap ? sheetTray.tap.at : Date.now());
   const empty = !items.length;
   document.getElementById("food-tray-hint").hidden = !empty;
   for (const id of ["food-tray-summary", "food-tray-details", "food-tray-log"]) document.getElementById(id).hidden = empty;
   const paidInput = document.getElementById("food-tray-paid");
-  document.getElementById("food-tray-paid-row").hidden = empty || !trayIsMealOut(items);
+  document.getElementById("food-tray-paid-row").hidden = empty || !(sheetTray.tap || trayIsMealOut(items));
   if (document.activeElement !== paidInput) paidInput.value = sheetTray.paid || "";
   paidInput.placeholder = defaultMealPrice().toFixed(2);
   if (empty) return;
@@ -1260,7 +1278,9 @@ function logTray() {
   const tray = sheetTray;
   const slot = sheetSlot;
   if (!tray || !tray.items.length) return;
-  const { date, at } = trayLogTime(todayLocalDateString(), tray.at, Date.now());
+  const { tap } = tray;
+  const { date, at } = tap ? { date: tap.date, at: atOnDate(tap.date, tray.at) ?? tap.at }
+    : trayLogTime(todayLocalDateString(), tray.at, Date.now());
   const group = newId();
   const log = foodLog();
   for (const it of tray.items) {
@@ -1268,12 +1288,15 @@ function logTray() {
   }
   saveJSON(FOOD_LOG_KEY, log);
   // A typed price belongs to this meal out; blank means the default.
-  const paid = trayIsMealOut(tray.items) ? parseMoney(tray.paid) : null;
+  const out = trayIsMealOut(tray.items);
+  const paid = tap || out ? parseMoney(tray.paid) : null;
   if (paid !== null) setMealCost(group, paid);
+  if (tap) fillTap(tap.id, group);
+  else if (out) fillMatchingTap(group, { date, at });
   const prev = loadJSON(CHECKINS_KEY, {})[`${date}|${slot}`] || null;
   if (slot !== "extra") setCheckin(date, slot, { status: "done", at: Date.now() });
   const t = trayTotals(tray.items);
-  delete trays[slot];
+  delete trays[sheetTrayKey];
   sheetTray = null;
   renderTray();
   closeFoodSheet();
@@ -1316,7 +1339,7 @@ for (const type of ["input", "change"]) {
    changes, so a scrolled tray list stays put. */
 function syncTrayClock() {
   const atInput = document.getElementById("food-tray-at");
-  if (foodSheet.hidden || !sheetTray || sheetTray.at || document.activeElement === atInput) return;
+  if (foodSheet.hidden || !sheetTray || sheetTray.at || sheetTray.tap || document.activeElement === atInput) return;
   atInput.value = timeInputValue(Date.now());
 }
 setInterval(syncTrayClock, 60000);
@@ -1673,7 +1696,7 @@ function openEditEntry(entry) {
     meals.appendChild(chip);
   }
   body.appendChild(meals);
-  if (isMealOutEntry(entry, indexById(foodLibrary()), indexById(foodMeals()))) body.appendChild(mealPriceForm(entry));
+  if (trayIsMealOut([entry]) || filledKeys(ateOutTaps()).has(mealKey(entry))) body.appendChild(mealPriceForm(entry));
   // A single food can be retagged; the tag sticks for future logs too.
   const foodId = entry.ref && entry.ref.food;
   if (foodId || !entry.ref) {

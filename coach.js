@@ -724,6 +724,7 @@ function renderToday() {
   if (typeof renderAnkleAsk === "function") renderAnkleAsk(dateStr, checkins);
   renderGrowthOffer(dateStr, items, checkins);
   renderShownUp(dateStr, checkins);
+  if (typeof renderMealsOut === "function") renderMealsOut(dateStr);
 
   const fillList = (id, listItems) => {
     const list = document.getElementById(id);
@@ -1220,7 +1221,7 @@ renderHabits();
    backgrounded, and the date may have rolled over). */
 function minuteTick() {
   // Rebuilding the list mid-typing would drop focus (weigh-in, notes, pouches).
-  if (!document.activeElement || !document.activeElement.closest(".checklist, #zyn-ask")) renderToday();
+  if (!document.activeElement || !document.activeElement.closest(".checklist, #zyn-ask, #meals-target-form")) renderToday();
   renderPouchTimes();
 }
 setInterval(minuteTick, 60000);

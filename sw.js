@@ -19,6 +19,7 @@ const ASSETS = [
   "./app.js",
   "./coach.js",
   "./food.js",
+  "./meals.js",
   "./quickadd.js",
   "./injury.js",
   "./season.js",

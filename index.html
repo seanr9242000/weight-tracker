@@ -73,6 +73,18 @@
         <div class="hero-stats" id="today-stats"></div>
       </section>
 
+      <section class="card area-food" id="meals-out-card">
+        <div class="card-head">
+          <h2 id="meals-out-line"></h2>
+          <button type="button" id="meals-target-btn" class="pill-btn">Change target</button>
+        </div>
+        <form id="meals-target-form" class="weigh-inline" hidden>
+          <input id="meals-target-input" type="number" inputmode="numeric" min="0" max="21" step="1" aria-label="Meals out a week">
+          <button type="submit" class="pill-btn dark">Save</button>
+        </form>
+        <ul id="meals-out-taps" class="food-log"></ul>
+      </section>
+
       <section class="card area-today">
         <div class="card-head">
           <h2>Schedule</h2>
@@ -645,6 +657,10 @@
           <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v5a2.5 2.5 0 0 0 5 0V3"></path><line x1="7.5" y1="3" x2="7.5" y2="21"></line><path d="M18 21V3c-2.2 1.2-3.5 3.8-3.5 7.5V14H18"></path></svg></span>
           <span>Food</span>
         </button>
+        <button type="button" class="qa-tile area-food" data-qa="out">
+          <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 8h14l-1.2 13H6.2z"></path><path d="M9 11V6a3 3 0 0 1 6 0v5"></path></svg></span>
+          <span>Ate out</span>
+        </button>
         <button type="button" class="qa-tile area-habits" data-qa="pouch">
           <span class="qa-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="8" rx="8" ry="3"></ellipse><path d="M4 8v7c0 1.7 3.6 3 8 3s8-1.3 8-3V8"></path></svg></span>
           <span>Pouch</span>
@@ -840,6 +856,7 @@
 <script src="app.js"></script>
 <script src="coach.js"></script>
 <script src="food.js"></script>
+<script src="meals.js"></script>
 <script src="quickadd.js"></script>
 <script src="injury.js"></script>
 <script src="season.js"></script>

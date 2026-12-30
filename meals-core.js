@@ -48,3 +48,19 @@ function matchTap(taps, log, { date, at }) {
     .filter((t) => t.date === date && (sameMeal(t) || away(t) <= MEALS_MATCH_MS))
     .sort((a, b) => away(a) - away(b))[0] || null;
 }
+
+const MEALS_TARGET_DEFAULT = 6;
+const MEALS_TARGET_MAX = 21;
+
+/* The weekly target on a date. `steps` is [{ from: Monday, target }] in
+   date order; finished weeks keep the target they had. */
+function mealsTargetOn(steps, dateStr) {
+  const step = steps.filter((s) => s.from <= dateStr).at(-1);
+  return step ? step.target : MEALS_TARGET_DEFAULT;
+}
+
+/* A target from `monday` on. The newest choice wins, so any step on that
+   Monday or later goes. */
+function setMealsTarget(steps, monday, target) {
+  return [...steps.filter((s) => s.from < monday), { from: monday, target }];
+}
