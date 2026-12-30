@@ -11,20 +11,38 @@ every Claude chat working on Weight & Save.
   week (Pro plan). Green, then yellow, then red.
   - Chat bar: yellow from 120k, red from 150k.
   - 5-hour and week: yellow from 70%, red from 90%.
+- The mod also tells Claude the size **in the middle of a turn**, right
+  after a tool's result. Each stage is told once, then again after every
+  20k more tokens:
+  - **From 120k:** don't start another task or plan step without
+    checking the size. If the next one won't fit under 150k, ask Sean
+    about a handoff instead of starting it.
+  - **From 150k:** finish the current step only, write the handover and
+    ask Sean about a handoff.
+  - **From 180k:** stop, except for saving work and handing off. Going
+    on is fine only if Sean says so.
+- These are warnings. Nothing is blocked, and a chat may still go over
+  200k when Sean says so.
+- **Check the size between the tasks of a plan**, not only between
+  Sean's requests. One long turn can use the whole budget.
+- **Split big plans up front.** A plan of about 4 or more build tasks is
+  divided over chats before building starts, and the plan says which
+  tasks go in which chat.
 - Autocompact stays on near 400k as a backup only.
 
 ## Handoffs
 
-- Past **150k**, the mod tells Claude so. At the next stopping point,
-  before starting new work, Claude **asks Sean** whether to hand off.
-  It never hands off without a yes.
+- From **150k**, Claude finishes the current step, writes the handover
+  and **asks Sean** whether to hand off (stages above). It never hands
+  off without a yes.
 - **Uncommitted work:** Claude asks to commit first (commits always
   need Sean's OK, see `CLAUDE.md`). If Sean says no, the handoff goes
   ahead and the new chat's brief lists the uncommitted files. Both
   chats share this folder, so nothing is lost.
 - **The brief** for the new chat says: the one task, what's done, what's
-  left, uncommitted files, decisions made and open questions. The
-  progress logs stay the long-term record.
+  left, uncommitted files, decisions made and open questions, plus a
+  recommended model and effort (see "Model and effort"). The progress
+  logs stay the long-term record.
 - **Point at sections, not whole files.** A brief never says "read the
   spec" or "read the progress log". It names the exact section, by
   heading or date, e.g. "spec section `E1. Restaurant database test`"
@@ -33,6 +51,26 @@ every Claude chat working on Weight & Save.
   repeat it.
 - **The old chat** is marked done and stays in its sidebar section.
   Archive it once its work is pushed.
+
+## Model and effort
+
+Every handoff brief and every new-chat card names a recommended model
+and effort with a one-line reason, e.g. "Opus at medium: normal build
+from a written plan."
+
+| Kind of chat | Model | Effort |
+| --- | --- | --- |
+| Planning, tricky builds | Opus | high |
+| Whole-branch review | Opus | high |
+| Normal build from a written plan | Opus | medium |
+| Docs, shipping, phone-check notes | Sonnet | medium |
+| Quick questions | Sonnet | low |
+
+- Claude sets both when it starts the chat, where the tool allows it. A
+  chat can't start one with a stronger model or higher effort than its
+  own, so then Claude tells Sean what to pick in the new chat.
+- Never Fable, or anything billed beyond the Pro plan, without Sean's
+  clear permission. A brief from another chat isn't permission.
 
 ## Startup reading
 
