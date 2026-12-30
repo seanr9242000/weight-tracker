@@ -6,6 +6,8 @@
 <script src="../food-core.js"></script>
 <script src="../savings-core.js"></script>
 <script src="../meals-core.js"></script>
+<script src="../loop-core.js"></script>
+<script src="../taper-core.js"></script>
 <script>
 run(() => {
   const byId = indexById([
@@ -66,5 +68,32 @@ run(() => {
   eq("a change is added", setMealsTarget(steps, "2027-01-18", 4), [...steps, { from: "2027-01-18", target: 4 }]);
   eq("the same Monday again replaces it", setMealsTarget(steps, "2027-01-11", 6), [{ from: "2027-01-11", target: 6 }]);
   eq("a change now drops later ones", setMealsTarget(steps, "2027-01-04", 4), [{ from: "2027-01-04", target: 4 }]);
+
+  // ---- confirming a week ----
+  eq("unanswered: the live count", mealsWeekCount(undefined, 4), 4);
+  eq("confirmed at 6, a meal added after", mealsWeekCount({ count: 6, seen: 6 }, 7), 7);
+  eq("corrected to 4, a meal added after", mealsWeekCount({ count: 4, seen: 6 }, 7), 5);
+  eq("a meal deleted after", mealsWeekCount({ count: 1, seen: 3 }, 1), 0);
+
+  // ---- the offer of 5 ----
+  const W1 = "2027-01-04", W2 = "2027-01-11", W3 = "2027-01-18", W4 = "2027-01-25";
+  const said = (...pairs) => Object.fromEntries(pairs.map(([m, count]) => [m, { count, seen: count, at: 1 }]));
+  const offer = (o) => {
+    const weeks = o.weeks || {};
+    const live = { ...Object.fromEntries(Object.entries(weeks).map(([m, w]) => [m, w.seen])), ...o.live };
+    return mealsOffer({ steps: [], weeks, special: [], monday: W3, liveOn: (m) => live[m] || 0, ...o });
+  };
+  eq("6 and 6", offer({ weeks: said([W1, 6], [W2, 6]) }), true);
+  eq("6 and 7", offer({ weeks: said([W1, 6], [W2, 7]) }), false);
+  eq("7 then 6", offer({ weeks: said([W1, 7], [W2, 6]) }), false);
+  eq("one unanswered", offer({ weeks: said([W2, 6]) }), false);
+  eq("none answered", offer({}), false);
+  eq("6, special, 5", offer({ monday: W4, weeks: said([W1, 6], [W3, 5]), special: [{ start: "2027-01-13", end: "2027-01-14" }] }), true);
+  eq("6, unanswered, 5", offer({ monday: W4, weeks: said([W1, 6], [W3, 5]) }), false);
+  const stay = setMealsTarget([], W3, 6);
+  eq("stayed at 6: not next week", offer({ steps: stay, monday: W4, weeks: said([W1, 6], [W2, 6], [W3, 6]) }), false);
+  eq("two more weeks: asked again", offer({ steps: stay, monday: "2027-02-01", weeks: said([W1, 6], [W2, 6], [W3, 6], [W4, 5]) }), true);
+  eq("already at 5", offer({ steps: setMealsTarget([], W1, 5), weeks: said([W1, 5], [W2, 5]) }), false);
+  eq("a meal added after he confirmed 6", offer({ weeks: said([W1, 6], [W2, 6]), live: { [W2]: 7 } }), false);
 });
 </script></body></html>

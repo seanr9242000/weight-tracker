@@ -280,3 +280,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | Time | Change | Elapsed |
 |-------|------------------------------------------------------------|---------|
 | 22:25 | Count meals out: logged restaurant meals plus Ate out taps; plan for step 5; v43 (ea42dfc) | — |
+| 22:30 | Ate out: one tap, the week's count and target, and filling it in later (3ff5635) | 5 min |

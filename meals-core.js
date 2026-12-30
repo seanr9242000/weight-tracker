@@ -1,7 +1,7 @@
 /* Meals out: the pure rules for counting them, confirming a week and the
    weekly target. DOM-free, so it's tested on its own; meals.js is the
-   storage and UI. Uses mealForTime (food-core) and isMealOutEntry/mealKey
-   (savings-core).
+   storage and UI. Uses mealForTime (food-core), isMealOutEntry/mealKey
+   (savings-core) and weekIsSpecial (loop-core).
 
    A tap is one "Ate out" press: { id, date, at, filled? }. `filled` is
    the mealKey of the food he added for it later. */
@@ -63,4 +63,32 @@ function mealsTargetOn(steps, dateStr) {
    Monday or later goes. */
 function setMealsTarget(steps, monday, target) {
   return [...steps.filter((s) => s.from < monday), { from: monday, target }];
+}
+
+/* ---- Confirming a week ---- */
+
+const MEALS_OFFER_TARGET = 5; // what two good weeks lead to
+const MEALS_OFFER_MAX = 6;    // a week at or under this counts toward it
+
+/* A week's count: his confirmed number plus whatever was logged after he
+   answered, or what's logged when he hasn't. `week` is { count, seen, at },
+   `seen` being the live count when he answered. */
+function mealsWeekCount(week, live) {
+  return week ? Math.max(0, week.count + live - week.seen) : live;
+}
+
+/* Whether to offer 5 from `monday`: the two newest weeks before it, not
+   counting special ones, are both confirmed at 6 or under. Weeks from
+   before the last time he picked a target don't count again. */
+function mealsOffer({ steps, weeks, liveOn, special, monday }) {
+  const before = shiftDate(monday, -1);
+  if (mealsTargetOn(steps, before) <= MEALS_OFFER_TARGET) return false;
+  const since = (steps.filter((s) => s.from <= before).at(-1) || { from: "" }).from;
+  let good = 0;
+  for (let m = shiftDate(monday, -7); good < 2; m = shiftDate(m, -7)) {
+    if (weekIsSpecial(special, m)) continue;
+    if (m < since || !weeks[m] || mealsWeekCount(weeks[m], liveOn(m)) > MEALS_OFFER_MAX) return false;
+    good++;
+  }
+  return true;
 }

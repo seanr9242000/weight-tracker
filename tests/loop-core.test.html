@@ -5,6 +5,8 @@
 <script src="../food-core.js"></script>
 <script src="../loop-core.js"></script>
 <script src="../taper-core.js"></script>
+<script src="../savings-core.js"></script>
+<script src="../meals-core.js"></script>
 <script>
 run(() => {
   const done = { status: "done", at: 1 };
@@ -117,5 +119,27 @@ run(() => {
   eq("no taper, no row", zynRow("2027-01-11", undefined), undefined);
   eq("week 1: no row", zynRow("2027-01-04", [S6]), undefined);
   eq("week 2 row", zynRow("2027-01-11", [S6]), { key: "zyn", type: "zyn", date: "2027-01-11", value: 6, confirmed: false, options: [4, 6], current: 6 });
+
+  // ---- meals out (v43) ----
+  const weekOf = (count) => ({ count, seen: count, at: 1 });
+  const mealsLoop = (over, special = []) => loop({ taper: [S6], special, mealsOut: { from: "2026-12-29", steps: [], weeks: {}, liveOn: () => 4, ...over } });
+  const mealRow = (l, monday, now, type = "meals-out") => weeklyCheckRows(l, monday, now || monday).find((r) => r.type === type);
+  eq("Sunday asks about the week ending", mealRow(mealsLoop(), "2027-01-11", "2027-01-10"), { key: "meals-out", type: "meals-out", value: 4, confirmed: false, week: "2027-01-04", live: 4 });
+  eq("after the Zyn row", keys("2027-01-11", "2027-01-10", mealsLoop()).slice(-3), ["train", "zyn", "meals-out"]);
+  eq("the week v43 arrived counts", Boolean(mealRow(mealsLoop(), "2027-01-04")), true);
+  eq("a week over before it doesn't", mealRow(mealsLoop({ from: "2027-01-04" }), "2027-01-04"), undefined);
+  eq("a special week isn't asked about", mealRow(mealsLoop({}, [{ start: "2027-01-10", end: "2027-01-12" }]), "2027-01-11"), undefined);
+  eq("answered: his number, plus what came after", [mealRow(mealsLoop({ weeks: { "2027-01-04": { count: 2, seen: 3, at: 1 } } }), "2027-01-11")].map((r) => [r.value, r.confirmed]), [[3, true]]);
+  const twoWeeks = { "2027-01-04": weekOf(4), "2027-01-11": weekOf(4) };
+  eq("the offer", mealRow(mealsLoop({ weeks: twoWeeks }), "2027-01-18", null, "meals-target"), { key: "meals-target", type: "meals-target", value: null, confirmed: false, current: 6 });
+  eq("no offer yet", mealRow(mealsLoop({ weeks: { "2027-01-04": weekOf(4) } }), "2027-01-18", null, "meals-target"), undefined);
+  const tried = { ...mealsLoop({ weeks: twoWeeks, steps: [{ from: "2027-01-18", target: 5 }] }), weeks: { "2027-01-18": { confirmed: { "meals-target": 1 } } } };
+  eq("answered: the row stays, with the pick", mealRow(tried, "2027-01-18", null, "meals-target"), { key: "meals-target", type: "meals-target", value: 5, confirmed: true, current: 6 });
+
+  // ---- special weeks ----
+  const trip = [{ start: "2026-12-30", end: "2027-01-03", reason: "Trip", noScale: true }];
+  eq("special days", ["2026-12-29", "2026-12-30", "2027-01-03", "2027-01-04"].map((d) => Boolean(specialOn(trip, d))), [false, true, true, false]);
+  eq("Dec 30 to Jan 3 is one week", ["2026-12-21", "2026-12-28", "2027-01-04"].map((m) => weekIsSpecial(trip, m)), [false, true, false]);
+  eq("Jan 2 to 5 is two", ["2026-12-28", "2027-01-04", "2027-01-11"].map((m) => weekIsSpecial([{ start: "2027-01-02", end: "2027-01-05" }], m)), [true, true, false]);
 });
 </script></body></html>

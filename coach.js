@@ -23,6 +23,9 @@ const SESSIONS_START_KEY = "coach-sessions-start";
 const ANKLE_KEY = "coach-ankle";
 const MEALS_START_KEY = "coach-meals-start";
 const ATE_OUT_KEY = "coach-ate-out";
+const MEALS_TARGET_KEY = "coach-meals-target";
+const MEALS_WEEKS_KEY = "coach-meals-weeks";
+const SPECIAL_KEY = "coach-special";
 const INJURY_KEY = "coach-injury";
 const INJURY_PAST_KEY = "coach-injury-past";
 
@@ -100,6 +103,13 @@ function loadLoop() {
     overrides: loadJSON(OVERRIDES_KEY, {}),
     sessionsFrom: localStorage.getItem(SESSIONS_START_KEY),
     taper: taperSteps(),
+    special: loadJSON(SPECIAL_KEY, []),
+    mealsOut: {
+      from: localStorage.getItem(MEALS_START_KEY),
+      steps: loadJSON(MEALS_TARGET_KEY, []),
+      weeks: loadJSON(MEALS_WEEKS_KEY, {}),
+      liveOn: (monday) => mealsOutOn(weekDates(monday), mealsData()), // only the weekly check asks
+    },
   };
 }
 

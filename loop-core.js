@@ -4,7 +4,9 @@
    food-core.js loaded first.
 
    The `loop` object passed around is { start, season, pastSeasons,
-   weeks, taper }, where taper is the Zyn steps (taper-core.js). A season is { start, weeks, gameDays, playoffsUntil } plus an
+   weeks, taper, mealsOut, special }, where taper is the Zyn steps
+   (taper-core.js) and mealsOut is { from, steps, weeks, liveOn }
+   (meals-core.js). A season is { start, weeks, gameDays, playoffsUntil } plus an
    optional `from`, the first date it applies; one in pastSeasons also
    has `until`, the last date it applied. playoffsUntil is null (not
    asked yet), false (no playoffs) or a date. */
@@ -140,6 +142,18 @@ function replaceSeason(season, pastSeasons, next, todayStr) {
   };
 }
 
+/* ---- Special weeks ---- */
+
+/* `list` is [{ start, end, reason, noScale }]: a holiday or a trip. Any
+   week with a special day in it is skipped when weeks are compared. */
+function specialOn(list, dateStr) {
+  return (list || []).find((s) => s.start <= dateStr && dateStr <= s.end) || null;
+}
+
+function weekIsSpecial(list, monday) {
+  return (list || []).some((s) => s.start <= shiftDate(monday, 6) && s.end >= monday);
+}
+
 /* ---- The weekly check ---- */
 
 /* The sheet's rows, each with a default. A row he answered stays while
@@ -158,11 +172,29 @@ function weeklyCheckRows(loop, monday, todayStr) {
   rows.push(row("train", "train", week.train));
   const zyn = taperChoice(loop.taper, monday);
   if (zyn) rows.push({ ...row("zyn", "zyn", zyn.value, monday), options: zyn.options, current: zyn.current });
+  if (loop.mealsOut) rows.push(...mealsRows(loop, monday, week, row));
   const state = seasonState(loop.season, todayStr);
   if (state === "ask-playoffs" || (state !== "regular" && week.confirmed.playoffs)) {
     rows.push(row("playoffs", "playoffs", Boolean(loop.season.playoffsUntil)));
   }
   if (state === "over") rows.push(row("next-season", "next-season", null));
+  return rows;
+}
+
+/* Meals out: is last week's count right, and after two good weeks, a
+   lower target. The count is kept with the week it's about, not here. */
+function mealsRows(loop, monday, week, row) {
+  const { from, steps, weeks, liveOn } = loop.mealsOut;
+  const rows = [];
+  const last = shiftDate(monday, -7);
+  if (shiftDate(monday, -1) >= from && !weekIsSpecial(loop.special, last)) {
+    const live = liveOn(last);
+    rows.push({ ...row("meals-out", "meals-out", mealsWeekCount(weeks[last], live)), confirmed: Boolean(weeks[last]), week: last, live });
+  }
+  if (week.confirmed["meals-target"] || mealsOffer({ steps, weeks, liveOn, special: loop.special, monday })) {
+    const picked = steps.find((s) => s.from === monday);
+    rows.push({ ...row("meals-target", "meals-target", picked ? picked.target : null), current: mealsTargetOn(steps, shiftDate(monday, -1)) });
+  }
   return rows;
 }
 

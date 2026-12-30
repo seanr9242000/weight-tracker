@@ -2,11 +2,11 @@
    Today, and filling a tap with food later. The rules are in
    meals-core.js; this file is storage and rendering. Loads after food.js. */
 
-const MEALS_TARGET_KEY = "coach-meals-target";
 const ATE_OUT_ASK_DAYS = 7; // how long an unfilled tap keeps its row on Today
 
 const ateOutTaps = () => loadJSON(ATE_OUT_KEY, []);
 const mealsTargets = () => loadJSON(MEALS_TARGET_KEY, []);
+const mealsWeeks = () => loadJSON(MEALS_WEEKS_KEY, {});
 
 function mealsData() {
   return { log: foodLog(), taps: ateOutTaps(), byId: indexById(foodLibrary()), mealsById: indexById(foodMeals()) };
@@ -63,7 +63,8 @@ function ateOutRow(tap) {
 
 function renderMealsOut(dateStr) {
   const data = mealsData();
-  const count = mealsOutOn(weekDates(dateStr), data);
+  const week = weekDates(dateStr);
+  const count = mealsWeekCount(mealsWeeks()[week[0]], mealsOutOn(week, data));
   document.getElementById("meals-out-line").textContent = `Meals out: ${count} of ${mealsTargetOn(mealsTargets(), dateStr)}`;
   const from = shiftDate(dateStr, 1 - ATE_OUT_ASK_DAYS);
   const list = document.getElementById("meals-out-taps");
@@ -71,7 +72,76 @@ function renderMealsOut(dateStr) {
   for (const tap of openTaps(data.taps, data.log)) if (tap.date >= from && tap.date <= dateStr) list.appendChild(ateOutRow(tap));
 }
 
+/* ---- Rows in the weekly check (season.js) ---- */
+
+const MAX_WEEK_MEALS = 50;
+let mealsFixing = null; // the week whose count is being typed
+
+/* `row.live` is what's logged for that week, so a meal added after he
+   answers still counts on top. */
+function confirmMealsWeek(row, count) {
+  saveJSON(MEALS_WEEKS_KEY, { ...mealsWeeks(), [row.week]: { count, seen: row.live, at: Date.now() } });
+  mealsFixing = null;
+  refreshSchedule();
+  renderWeeklyRows();
+}
+
+function mealsOutControl(row) {
+  const box = el("div");
+  const chips = el("div", "chip-row");
+  const yes = el("button", "chip", "Yes");
+  const fix = el("button", "chip", "Fix it");
+  yes.type = fix.type = "button";
+  yes.addEventListener("click", () => confirmMealsWeek(row, row.value));
+  fix.addEventListener("click", () => {
+    mealsFixing = mealsFixing === row.week ? null : row.week;
+    renderWeeklyRows();
+  });
+  chips.append(yes, fix);
+  box.appendChild(chips);
+  if (mealsFixing !== row.week) return box;
+  const form = el("form", "weigh-inline");
+  const input = el("input");
+  input.type = "number";
+  input.inputMode = "numeric";
+  input.min = "0";
+  input.max = String(MAX_WEEK_MEALS);
+  input.value = row.value;
+  input.setAttribute("aria-label", "Meals out that week");
+  const save = el("button", "pill-btn dark", "Save");
+  save.type = "submit";
+  form.append(input, save);
+  form.addEventListener("submit", (e) => {
+    e.preventDefault();
+    const count = wholeNumber(input.value, MAX_WEEK_MEALS);
+    if (count !== null) confirmMealsWeek(row, count);
+  });
+  box.appendChild(form);
+  return box;
+}
+
+function mealsTargetControl(row, save) {
+  const chips = el("div", "chip-row");
+  for (const [label, target] of [[`Try ${MEALS_OFFER_TARGET}`, MEALS_OFFER_TARGET], [`Stay at ${row.current}`, row.current]]) {
+    const chip = el("button", `chip${row.value === target ? " active" : ""}`, label);
+    chip.type = "button";
+    chip.setAttribute("aria-pressed", String(row.value === target));
+    chip.addEventListener("click", () => {
+      saveJSON(MEALS_TARGET_KEY, setMealsTarget(mealsTargets(), weeklyMonday, target));
+      save();
+    });
+    chips.appendChild(chip);
+  }
+  return chips;
+}
+
 /* ---- Change target ---- */
+
+/* A typed whole number from 0 to `max`, else null. */
+function wholeNumber(text, max) {
+  const n = Number(text);
+  return text.trim() && Number.isInteger(n) && n >= 0 && n <= max ? n : null;
+}
 
 const mealsTargetForm = document.getElementById("meals-target-form");
 const mealsTargetInput = document.getElementById("meals-target-input");
@@ -85,9 +155,8 @@ document.getElementById("meals-target-btn").addEventListener("click", () => {
 
 mealsTargetForm.addEventListener("submit", (e) => {
   e.preventDefault();
-  const text = mealsTargetInput.value.trim();
-  const target = Number(text);
-  if (!text || !Number.isInteger(target) || target < 0 || target > MEALS_TARGET_MAX) {
+  const target = wholeNumber(mealsTargetInput.value, MEALS_TARGET_MAX);
+  if (target === null) {
     showToast(`Pick a number from 0 to ${MEALS_TARGET_MAX}`);
     return;
   }

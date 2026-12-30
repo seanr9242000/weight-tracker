@@ -41,6 +41,7 @@ function closeWeeklyCheck() {
     setCheckin(sunday, "plan-week", { status: "done", at: Date.now() });
   }
   weeklyMonday = null;
+  mealsFixing = null;
   weeklySheet.hidden = true;
   weeklyScrim.hidden = true;
   refreshSchedule();
@@ -81,6 +82,8 @@ const WEEKLY_LABELS = {
   tipoff: (row) => `${SEASON_DAY_NAMES[parseLocalDate(row.date).getDay()]} tip-off`,
   train: () => "Which days will you train?",
   zyn: (row) => (row.options[0] < row.current ? `Step down to ${row.options[0]} or stay at ${row.current}?` : `Stay at ${row.current}?`),
+  "meals-out": (row) => `Meals out ${todayLocalDateString() <= shiftDate(row.week, 6) ? "this" : "last"} week: ${row.value}. Right?`,
+  "meals-target": () => `Two weeks in a row at ${MEALS_OFFER_MAX} or under. Try ${MEALS_OFFER_TARGET}?`,
   playoffs: () => "Made the playoffs?",
   "next-season": () => "Is there a next session?",
 };
@@ -93,7 +96,10 @@ function renderWeeklyRow(row) {
   const head = el("div", "weekly-head");
   head.appendChild(el("div", "weekly-label", WEEKLY_LABELS[row.type](row)));
   li.appendChild(head);
-  if (row.type !== "next-season" && !locked) {
+  // Meals out has its own Yes, and a default there isn't an answer.
+  if (row.type.startsWith("meals-")) {
+    if (row.confirmed) head.appendChild(el("span", "pill-btn weekly-ok confirmed", "✓"));
+  } else if (row.type !== "next-season" && !locked) {
     const ok = el("button", "pill-btn weekly-ok", "OK");
     ok.type = "button";
     ok.addEventListener("click", () => confirmRow(row, li));
@@ -219,6 +225,11 @@ const WEEKLY_CONTROLS = {
     }));
     return box;
   },
+  "meals-out": (row) => mealsOutControl(row),
+  "meals-target": (row) => mealsTargetControl(row, () => {
+    saveAnswer(row, {});
+    renderWeeklyRows();
+  }),
   playoffs: (row) => {
     const box = el("div");
     box.appendChild(yesNo(row.value, false, (yes) => answerPlayoffs(row, yes)));

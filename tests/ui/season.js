@@ -1,7 +1,7 @@
 // Weekly check sheet and the Season card on Train (v39). Fixed dates, since
 // the real clock decides today's weekday.
 const seed = {
-  "coach-injury": null, "coach-loop-start": "2026-12-21", "coach-sessions-start": "2026-12-21", "coach-weeks": {},
+  "coach-injury": null, "coach-loop-start": "2026-12-21", "coach-meals-start": "2026-12-21", "coach-sessions-start": "2026-12-21", "coach-weeks": {},
   "coach-season": { start: "2027-01-05", weeks: 8, gameDays: [2], playoffsUntil: null },
   "coach-visits": { last: today, welcome: null },
 };
@@ -19,7 +19,7 @@ await reload(seed);
 onSunday("2027-01-03");
 app().openWeeklyCheck(MON);
 check("sheet opens", !$("#weekly-sheet").hidden && !$("#weekly-scrim").hidden);
-eq("three rows", rows().map((r) => r.dataset.key), ["thursday", "tipoff:2027-01-05", "train"]);
+eq("four rows", rows().map((r) => r.dataset.key), ["thursday", "tipoff:2027-01-05", "train", "meals-out"]);
 eq("nothing confirmed", $$(".weekly-ok", $("#weekly-rows")).map((b) => b.textContent), ["OK", "OK", "OK"]);
 eq("defaults selected", [$(".chip.active", row("thursday")).textContent, $("input", row("tipoff:2027-01-05")).value], ["No", "19:00"]);
 click("#weekly-done");
@@ -89,6 +89,71 @@ app().openWeeklyCheck("2027-01-11");
 onSunday("2027-01-13");
 app().document.dispatchEvent(new (app().Event)("visibilitychange"));
 check("coming back redraws it", $$(".chip", row("zyn")).every((c) => c.disabled));
+app().closeWeeklyCheck();
+
+// Meals out: the count of the week that's ending.
+const taps = (...dates) => dates.map((d, i) => ({ id: `${d}-${i}`, date: d, at: new Date(`${d}T12:00`).getTime() }));
+const label = (key) => $(".weekly-label", row(key)).textContent;
+const mealsLine = () => $("#meals-out-line").textContent;
+await reload({ ...seed, "coach-ate-out": taps("2026-12-29", "2026-12-30", "2026-12-31", "2027-01-02", "2027-01-05") });
+onSunday("2027-01-03");
+app().openWeeklyCheck(MON);
+eq("on Sunday", label("meals-out"), "Meals out this week: 4. Right?");
+app().closeWeeklyCheck();
+eq("closing confirms nothing", ls("coach-meals-weeks"), null);
+onSunday(MON);
+app().openWeeklyCheck(MON);
+eq("on Monday", label("meals-out"), "Meals out last week: 4. Right?");
+clickText("Yes", row("meals-out"));
+eq("Yes confirms that week", [ls("coach-meals-weeks")["2026-12-28"].count, ls("coach-meals-weeks")["2026-12-28"].seen, Object.keys(ls("coach-meals-weeks")).length], [4, 4, 1]);
+check("and shows it", Boolean($(".weekly-ok.confirmed", row("meals-out"))));
+app().closeWeeklyCheck();
+onSunday("2027-01-03");
+app().openWeeklyCheck(MON);
+clickText("Fix it", row("meals-out"));
+fill($("input", row("meals-out")), "");
+clickText("Save", row("meals-out"));
+eq("blank saves nothing", ls("coach-meals-weeks")["2026-12-28"].count, 4);
+fill($("input", row("meals-out")), "5");
+clickText("Save", row("meals-out"));
+eq("his number", [label("meals-out"), ls("coach-meals-weeks")["2026-12-28"].count], ["Meals out this week: 5. Right?", 5]);
+eq("Today shows it", mealsLine(), "Meals out: 5 of 6");
+check("no offer after one week", !row("meals-target"));
+app().closeWeeklyCheck();
+app().logAteOut();
+eq("Sunday dinner still counts", mealsLine(), "Meals out: 6 of 6");
+
+// The sheet left open into Monday: the answer goes to the week it's about.
+await reload({ ...seed, "coach-ate-out": taps("2026-12-29", MON) });
+onSunday("2027-01-03");
+app().openWeeklyCheck(MON);
+onSunday(MON);
+clickText("Yes", row("meals-out"));
+eq("the week on the row", Object.entries(ls("coach-meals-weeks")).map(([m, w]) => [m, w.count]), [["2026-12-28", 1]]);
+app().closeWeeklyCheck();
+
+// Two weeks in a row at 6 or under.
+const agreed = { "2026-12-28": { count: 6, seen: 0, at: 1 } };
+const openOffer = async () => {
+  await reload({ ...seed, "coach-meals-weeks": agreed });
+  onSunday("2027-01-10");
+  app().openWeeklyCheck("2027-01-11");
+  check("not until the second week is confirmed", !row("meals-target"));
+  clickText("Yes", row("meals-out"));
+};
+await openOffer();
+eq("the offer", label("meals-target"), "Two weeks in a row at 6 or under. Try 5?");
+clickText("Try 5", row("meals-target"));
+eq("from the coming Monday", ls("coach-meals-target"), [{ from: "2027-01-11", target: 5 }]);
+eq("it's marked", $(".chip.active", row("meals-target")).textContent, "Try 5");
+eq("this week still says 6", mealsLine(), "Meals out: 0 of 6");
+app().closeWeeklyCheck();
+onSunday("2027-01-11");
+app().renderToday();
+eq("next week is out of 5", mealsLine(), "Meals out: 0 of 5");
+await openOffer();
+clickText("Stay at 6", row("meals-target"));
+eq("staying is an answer", [ls("coach-meals-target"), $(".chip.active", row("meals-target")).textContent], [[{ from: "2027-01-11", target: 6 }], "Stay at 6"]);
 app().closeWeeklyCheck();
 
 // When it's on Today.
