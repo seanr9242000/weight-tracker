@@ -49,8 +49,15 @@ every Claude chat working on Weight & Save.
   or "the `2026-11-01 — Step D` entry in progress-log-summary.md".
   Every chat already reads `docs/current-state.md`, so a brief doesn't
   repeat it.
-- **The old chat** is marked done and stays in its sidebar section.
-  Archive it once its work is pushed.
+- **Archive the old chat once its work is handed off**, meaning the new
+  chat has the brief and has started. Don't wait for the push. Claude
+  asks Sean first, and an archived chat can be reopened.
+  - Why: when a new chat finishes a turn, the chat that started it wakes
+    up and rereads its whole history. In a long chain of handoffs the
+    old chats wake one after another, which uses up the Pro plan.
+  - **Detach the new chat first** ("Detach to top level"). That stops it
+    reporting to the old chat, and keeps it from being archived along
+    with the old one.
 
 ## Model and effort
 
