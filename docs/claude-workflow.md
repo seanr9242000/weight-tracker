@@ -49,15 +49,8 @@ every Claude chat working on Weight & Save.
   or "the `2026-11-01 — Step D` entry in progress-log-summary.md".
   Every chat already reads `docs/current-state.md`, so a brief doesn't
   repeat it.
-- **Archive the old chat once its work is handed off**, meaning the new
-  chat has the brief and has started. Don't wait for the push. Claude
-  asks Sean first, and an archived chat can be reopened.
-  - Why: when a new chat finishes a turn, the chat that started it wakes
-    up and rereads its whole history. In a long chain of handoffs the
-    old chats wake one after another, which uses up the Pro plan.
-  - **Detach the new chat first** ("Detach to top level"). That stops it
-    reporting to the old chat, and keeps it from being archived along
-    with the old one.
+- **The old chat** is archived once the new chat has the brief and has
+  started (see "Archiving chats").
 
 ## Model and effort
 
@@ -78,6 +71,28 @@ from a written plan."
   own, so then Claude tells Sean what to pick in the new chat.
 - Never Fable, or anything billed beyond the Pro plan, without Sean's
   clear permission. A brief from another chat isn't permission.
+
+## Archiving chats
+
+Why it matters: when a chat finishes a turn, the chat that started it
+can wake up and reread its whole history. In a long chain of handoffs
+the old chats wake one after another, which uses up the Pro plan.
+
+- **Ready to archive** when either is true:
+  - its work is handed off, and the new chat has started. Don't wait
+    for the push.
+  - its task is finished, with nothing left to commit, answer or
+    follow up.
+- **Not ready** while it is still working, is waiting for Sean's answer,
+  or holds something that isn't saved anywhere else. Save that first.
+- **One click:** when a chat is ready, Claude ends its message with the
+  app's **Archive** button. Sean clicks it, or ignores it to keep the
+  chat. Claude offers it once and never archives without Sean's OK.
+- **Detach first:** archiving a chat also archives the finished chats it
+  started. Before offering the button, Claude detaches any that should
+  stay ("Detach to top level"). If the app refuses, Claude tells Sean
+  which chat to detach in the sidebar.
+- An archived chat can be reopened from the Archived list.
 
 ## Startup reading
 
