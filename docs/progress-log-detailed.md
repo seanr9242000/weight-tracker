@@ -287,3 +287,5 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 22:50 | Workflow: staged chat-size warnings and a model and effort for every handoff (2609f84) | 9 min |
 | 22:53 | Workflow: detach the new chat and archive the old one after a handoff (efa00dc) | 3 min |
 | 23:02 | Meals out and special weeks: review fixes, each with a test (04bebc2) | 9 min |
+| 23:02 | Docs: v43 shipped, phone check next (f402912) | 0 min |
+| 23:37 | Workflow: when a chat is ready to archive, and how to offer it (2b80bfa) | 35 min |
