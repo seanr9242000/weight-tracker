@@ -289,3 +289,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 23:02 | Meals out and special weeks: review fixes, each with a test (04bebc2) | 9 min |
 | 23:02 | Docs: v43 shipped, phone check next (f402912) | 0 min |
 | 23:37 | Workflow: when a chat is ready to archive, and how to offer it (2b80bfa) | 35 min |
+| 23:49 | Workflow: one pinned NEXT chat holds the next step (6ac9447) | 9 min |
