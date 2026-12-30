@@ -283,3 +283,6 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 22:30 | Ate out: one tap, the week's count and target, and filling it in later (3ff5635) | 5 min |
 | 22:33 | Weekly check confirms meals out and offers 5 after two good weeks (7f62e2f) | 3 min |
 | 22:35 | Go-to orders, the shake's new name, and no-cook meals on Wednesdays (7849616) | 2 min |
+| 22:41 | Special weeks: a holiday or trip pauses meals out, sessions and the taper (c2fd1f9) | 6 min |
+| 22:50 | Workflow: staged chat-size warnings and a model and effort for every handoff (2609f84) | 9 min |
+| 22:53 | Workflow: detach the new chat and archive the old one after a handoff (efa00dc) | 3 min |

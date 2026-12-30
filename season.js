@@ -42,7 +42,7 @@ function closeWeeklyCheck() {
   }
   weeklyMonday = null;
   mealsFixing = null;
-  specialRowOpen = false;
+  specialDraft = null;
   weeklySheet.hidden = true;
   weeklyScrim.hidden = true;
   refreshSchedule();

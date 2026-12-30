@@ -67,6 +67,7 @@ run(() => {
   eq("one that already started stays", dropTaperStep([S6, S4], sp("2027-01-11", "2027-01-15"), "2027-01-11"), [S6, S4]);
   eq("another week's step stays", dropTaperStep([S6, S4], sp("2027-01-18", "2027-01-20"), "2027-01-08"), [S6, S4]);
   eq("Change step skips a special week", nextTaperChoice([S6], "2027-01-06", sp("2027-01-13", "2027-01-15")).from, "2027-01-18");
+  eq("before the start, a special first week offers nothing", nextTaperChoice([S6], "2026-12-30", sp("2027-01-04", "2027-01-08")), null);
   eq("without one it's the next Monday", nextTaperChoice([S6], "2027-01-06").from, "2027-01-11");
 });
 </script></body></html>

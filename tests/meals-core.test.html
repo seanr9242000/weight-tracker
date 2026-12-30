@@ -59,6 +59,14 @@ run(() => {
   eq("same meal, over two hours apart", match([tap("t1", { at: at(D, 17, 5) })], D, 20, 0), "t1");
   eq("a morning snack isn't an evening one", match([tap("t1", { at: at(D, 10, 30) })], D, 21, 0), null);
 
+  // The meal he logged it under decides, not the clock.
+  const matchMeal = (taps, h, m, meal) => (matchTap(taps, [], { date: D, at: at(D, h, m), meal }) || { id: null }).id;
+  const both = [tap("lunch"), tap("dinner", { at: at(D, 18, 30) })];
+  eq("lunch logged at 15:00 fills the 12:40 tap", matchMeal([tap("t1")], 15, 0, "lunch"), "t1");
+  eq("lunch logged at 19:00 fills the lunch tap", matchMeal(both, 19, 0, "lunch"), "lunch");
+  eq("dinner logged at 19:00 fills the dinner tap", matchMeal(both, 19, 0, "dinner"), "dinner");
+  eq("a snack only goes by the time", [matchMeal([tap("t1")], 13, 0, "snack"), matchMeal([tap("t1")], 15, 0, "snack")], ["t1", null]);
+
   // ---- the weekly target ----
   const steps = [{ from: "2027-01-11", target: 5 }];
   eq("6 until he changes it", mealsTargetOn([], D), 6);

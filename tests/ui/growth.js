@@ -85,3 +85,7 @@ check("9 of 14: no offer", offer().hidden);
 
 // Final screenshot: the offer.
 await reload(seed);
+
+// Special days are passed over, so it says which 14 it counted.
+await reload({ ...seed, "coach-loop-start": day(-16), "coach-special": [{ start: day(-3), end: day(-2), reason: "Trip", noScale: false }], "coach-checkins": days(16) });
+check("14 regular days", offer().textContent.startsWith("You showed up 14 of the last 14 regular days."), offer().textContent);

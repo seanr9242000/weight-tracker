@@ -708,7 +708,9 @@ function renderGrowthOffer(dateStr, items, checkins) {
     row.appendChild(btn);
   };
   if (offer.type === "add") {
-    box.appendChild(el("p", "growth-text", `You showed up ${offer.shownUp} of the last 14 days. Want to add one thing?`));
+    // Special days were passed over, so these aren't simply the last 14.
+    const skipped = special.some((s) => s.start < dateStr && s.end >= shiftDate(dateStr, -GROWTH_WINDOW));
+    box.appendChild(el("p", "growth-text", `You showed up ${offer.shownUp} of the last 14 ${skipped ? "regular " : ""}days. Want to add one thing?`));
     for (const id of choices) answer(names[id], [...growth.items, { id, added: dateStr }]);
     answer("Not yet", growth.items);
   } else {

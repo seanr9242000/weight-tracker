@@ -256,7 +256,8 @@ function growthItemId(id, items) {
 
 /* What Today asks, if anything: take the newest one off when it isn't
    sticking, else add one when showing up is. Special days are left out:
-   it looks at the last 14 that weren't, and never asks on one. */
+   it looks at the last 14 that weren't, all since the last time it asked,
+   and never asks on one. */
 function growthOffer({ growth, loopStart, todayStr, shown, done, special = () => false }) {
   if (special(todayStr)) return null;
   const days = [];
@@ -264,7 +265,7 @@ function growthOffer({ growth, loopStart, todayStr, shown, done, special = () =>
     if (d < loopStart) return null;
     if (!special(d)) days.push(d);
   }
-  if (growth.lastOffer && daysBetween(growth.lastOffer, todayStr) < GROWTH_WINDOW) return null;
+  if (growth.lastOffer && days.at(-1) < growth.lastOffer) return null;
   const shownUp = days.filter(shown).length;
   const newest = growth.items[growth.items.length - 1];
   if (newest && (shownUp < 8 || days.filter((d) => done(d, newest.id)).length < GROWTH_WINDOW / 2)) {

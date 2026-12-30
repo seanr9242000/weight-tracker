@@ -81,7 +81,7 @@ function renderMealsOut(dateStr) {
 /* ---- Rows in the weekly check (season.js) ---- */
 
 const MAX_WEEK_MEALS = 50;
-let mealsFixing = null; // the week whose count is being typed
+let mealsFixing = null; // { week, text }: the count being typed, kept through a re-render
 
 /* `row.live` is what's logged for that week, so a meal added after he
    answers still counts on top. */
@@ -100,20 +100,21 @@ function mealsOutControl(row) {
   yes.type = fix.type = "button";
   yes.addEventListener("click", () => confirmMealsWeek(row, row.value));
   fix.addEventListener("click", () => {
-    mealsFixing = mealsFixing === row.week ? null : row.week;
+    mealsFixing = mealsFixing && mealsFixing.week === row.week ? null : { week: row.week, text: String(row.value) };
     renderWeeklyRows();
   });
   chips.append(yes, fix);
   box.appendChild(chips);
-  if (mealsFixing !== row.week) return box;
+  if (!mealsFixing || mealsFixing.week !== row.week) return box;
   const form = el("form", "weigh-inline");
   const input = el("input");
   input.type = "number";
   input.inputMode = "numeric";
   input.min = "0";
   input.max = String(MAX_WEEK_MEALS);
-  input.value = row.value;
+  input.value = mealsFixing.text;
   input.setAttribute("aria-label", "Meals out that week");
+  input.addEventListener("input", () => { mealsFixing.text = input.value; });
   const save = el("button", "pill-btn dark", "Save");
   save.type = "submit";
   form.append(input, save);
@@ -246,21 +247,31 @@ function trayAsMealItems(items, library, meals) {
   return { parts, added };
 }
 
+/* Energy drinks, coffees and alcohol keep their own tray rows and log
+   entries: inside a saved meal they'd stop counting as drinks. */
 function saveTrayAsGoTo(name) {
-  const { parts, added } = trayAsMealItems(sheetTray.items, foodLibrary(), foodMeals());
+  const byId = indexById(foodLibrary());
+  const isDrink = (it) => Boolean(entryHabit(it, byId)) || it.n.alcohol > 0;
+  const drinks = sheetTray.items.filter(isDrink);
+  const food = sheetTray.items.filter((it) => !isDrink(it));
+  if (!food.length) {
+    showToast("Add some food first. Drinks are logged on their own.");
+    return;
+  }
+  const { parts, added } = trayAsMealItems(food, foodLibrary(), foodMeals());
   if (added.length) saveJSON(FOOD_LIBRARY_KEY, [...foodLibrary(), ...added]);
   const meal = { id: `meal-${newId()}`, name, items: parts, slots: [], days: [], source: "custom" };
   const ids = goTos().map((m) => m.id);
   saveJSON(FOOD_MEALS_KEY, [...foodMeals(), meal]);
   saveJSON(GO_TOS_KEY, [...ids, meal.id]);
   // The tray now holds the order itself, so logging it counts as one.
-  sheetTray.items = [{ ...goToPick(meal), servings: 1 }];
+  sheetTray.items = [{ ...goToPick(meal), servings: 1 }, ...drinks];
   goToForm.hidden = true;
   goToName.blur();
   renderTray();
   if (refreshSearch) refreshSearch();
   renderToday();
-  showToast(`${name} saved as a go-to`);
+  showToast(`${name} saved as a go-to${drinks.length ? ". Drinks stay separate." : ""}`);
 }
 
 document.getElementById("go-to-save-btn").addEventListener("click", () => {

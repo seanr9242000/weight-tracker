@@ -187,6 +187,11 @@ run(() => {
 
   // Growing the minimum.
   const off5 = (d) => d >= "2027-01-04" && d <= "2027-01-08";
+  const trip14 = (d) => d >= "2027-01-14" && d <= "2027-01-21";
+  const g10 = { items: [{ id: "lunch", added: "2027-01-10" }], lastOffer: "2027-01-10" };
+  const afterTrip = (todayStr) => G({ growth: g10, todayStr, special: trip14, done: (d) => d >= "2027-01-10" });
+  eq("a trip doesn't count toward the 14 days since the last offer", [afterTrip("2027-01-24"), afterTrip("2027-01-31")], [null, null]);
+  eq("14 regular days later it asks again", afterTrip("2027-02-01").type, "add");
   eq("no offer on a special day", G({ special: (d) => d === "2027-01-11" }), null);
   eq("5 special days: 14 others are needed", G({ special: off5 }), null);
   eq("and then it asks", G({ special: off5, todayStr: "2027-01-16" }).type, "add");

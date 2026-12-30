@@ -34,19 +34,22 @@ function mealsOutOn(dates, { log, taps, byId, mealsById }) {
   return meals.size;
 }
 
-/* The open tap a restaurant meal logged the normal way belongs to: the
-   nearest one that day that's the same meal, or within two hours.
-   "Snack" covers most of the day, so there only the two hours count. */
-function matchTap(taps, log, { date, at }) {
+/* The open tap a restaurant meal logged the normal way belongs to: one
+   that day from the same meal, else one within two hours; the nearest if
+   there are several. `meal` is the one he logged it under, so a lunch
+   logged late still finds lunch's tap. "Snack" covers most of the day, so
+   there only the two hours count. */
+function matchTap(taps, log, { date, at, meal }) {
   const mealAt = (ms) => {
     const d = new Date(ms);
     return mealForTime(d.getHours() * 60 + d.getMinutes());
   };
+  const logged = meal || mealAt(at);
   const away = (t) => Math.abs(t.at - at);
-  const sameMeal = (t) => mealAt(at) !== "snack" && mealAt(t.at) === mealAt(at);
+  const sameMeal = (t) => logged !== "snack" && mealAt(t.at) === logged;
   return openTaps(taps, log)
     .filter((t) => t.date === date && (sameMeal(t) || away(t) <= MEALS_MATCH_MS))
-    .sort((a, b) => away(a) - away(b))[0] || null;
+    .sort((a, b) => sameMeal(b) - sameMeal(a) || away(a) - away(b))[0] || null;
 }
 
 const MEALS_TARGET_DEFAULT = 6;

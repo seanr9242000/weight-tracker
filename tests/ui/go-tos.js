@@ -14,7 +14,8 @@ const lunch = () => item(titleOf("lunch"));
 click(".check-box", lunch());
 const goTo = $(".go-to-row", lunch());
 eq("the row", [$(".pick-name", goTo).textContent, $(".pick-meta", goTo).textContent], ["My Chipotle bowl", "730 kcal · 48 g P"]);
-check("under what's planned", Boolean(goTo.compareDocumentPosition($(".meal-name", lunch())) & 2));
+// Weekends have no planned lunch, only its buttons.
+check("under what's planned", Boolean(goTo.compareDocumentPosition($(".meal-name", lunch()) || $(".meal-actions", lunch())) & 2));
 click(goTo);
 eq("logged", ls("food-log").map((e) => [e.name, e.slot, e.meal, e.out, e.n.kcal]), [["My Chipotle bowl", "lunch", "lunch", true, 730]]);
 check("lunch is checked off", lunch().classList.contains("done"));
@@ -84,6 +85,25 @@ eq("still not a meal out", line(), "Meals out: 0 of 6");
 clickText("Eggs, shake, yogurt", $("#food-sheet-body"));
 click("#food-tray-log");
 eq("picked as a go-to, it is", line(), "Meals out: 1 of 6");
+
+// Drinks in the tray stay their own rows, so they still count as drinks.
+await reload(base);
+const trayNames = () => $$("#food-tray-items .tray-name").map((e) => e.textContent);
+const addMine = (name) => { clickText("My foods", $("#food-sheet-tabs")); clickText(name, $("#food-sheet-body")); };
+app().openFoodSheet({ meal: "dinner" });
+for (const name of ["C4 Energy (16 oz)", "Light beer"]) addMine(name);
+click("#go-to-save-btn");
+fill("#go-to-name", "Just drinks");
+$("#go-to-form").requestSubmit();
+eq("drinks alone aren't a go-to", [ls("coach-go-tos"), trayNames(), $("#toast-text").textContent], [null, ["C4 Energy (16 oz)", "Light beer"], "Add some food first. Drinks are logged on their own."]);
+addMine("Banana");
+$("#go-to-form").requestSubmit();
+const bar = ls("food-meals").at(-1);
+eq("only the food is saved", [bar.name, bar.items.map((i) => i.foodId)], ["Just drinks", ["banana"]]);
+eq("the drinks stay in the tray", [trayNames(), $("#toast-text").textContent], [["Just drinks", "C4 Energy (16 oz)", "Light beer"], "Just drinks saved as a go-to. Drinks stay separate."]);
+click("#food-tray-log");
+const byId = app().indexById(ls("food-library"));
+eq("both still count", [ls("food-log").some((e) => app().entryHabit(e, byId) === "energy"), ls("food-log").some((e) => e.n.alcohol > 0), line()], [true, true, "Meals out: 1 of 6"]);
 
 // Wednesday.
 await reload(base);

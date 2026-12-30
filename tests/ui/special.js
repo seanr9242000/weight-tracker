@@ -120,3 +120,37 @@ click("#busy-week-btn");
 eq("that week's dates", $$("input[type=date]", sheet()).map((i) => i.value), [mon, sun]);
 clickText("Save", sheet());
 eq("marked", [meals(), $("#busy-week-btn").hidden], ["Meals out: 9 · special week", true]);
+
+// One that ended earlier this week can still be taken off (v43 review).
+await reload({ ...base, "coach-special": [{ start: "2027-01-05", end: "2027-01-06", reason: "Trip", noScale: false }] });
+on("2027-01-08");
+const listed = () => $$("#special-list .special-text").map((e) => e.textContent);
+eq("it's still listed", listed(), [`Trip · ${short("2027-01-05")} – ${short("2027-01-06")}`]);
+clickText("Edit", $("#special-card"));
+check("it has already ended", !byText("End it early", sheet()));
+clickText("Remove", sheet());
+eq("and can be removed", [ls("coach-special"), listed()], [[], []]);
+clickText("Holiday or trip?", $("#special-card"));
+setDates(sheet(), "2027-01-01", "2027-01-03");
+clickText("Save", sheet());
+eq("a week that's over stays as it was", [$(".special-status", sheet()).textContent, ls("coach-special")], ["That week is already over.", []]);
+click(".special-close", sheet());
+
+// The weekly check keeps what he typed while other rows redraw.
+await reload({ ...base, "coach-weeks": {} });
+on("2027-01-10");
+app().openWeeklyCheck("2027-01-11");
+clickText("Yes", row("special"));
+setDates(row("special"), "2027-01-13", "2027-01-15");
+clickText("Trip", row("special"));
+click("input[type=checkbox]", row("special"));
+click(".chip", row("train"));
+eq("the dates are kept", $$("input[type=date]", row("special")).map((i) => i.value), ["2027-01-13", "2027-01-15"]);
+eq("and the reason and the scale", [$(".chip.small.active", row("special")).textContent, $("input[type=checkbox]", row("special")).checked], ["Trip", true]);
+
+// Dates for another week don't answer this one.
+setDates(row("special"), "2027-01-20", "2027-01-22");
+clickText("Save", row("special"));
+eq("saved for the other week", ls("coach-special").map((s) => s.start), ["2027-01-20"]);
+eq("this week is still open", [Boolean($(".weekly-ok.confirmed", row("special"))), $$(".chip.active", row("special")).length], [false, 0]);
+app().closeWeeklyCheck();

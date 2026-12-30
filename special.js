@@ -5,7 +5,7 @@
 
 const SPECIAL_REASONS = ["Holiday", "Trip", "Busy week"];
 const specialSheet = document.getElementById("special-sheet");
-let specialRowOpen = false; // the weekly check's row is showing its form
+let specialDraft = null; // what the weekly check's form holds while it's open, kept through a re-render
 
 /* "Trip · Dec 30 – Jan 3 · no scale" */
 function specialText(s) {
@@ -31,7 +31,9 @@ function applySpecials(list) {
 function trySaveSpecial(next, replacing) {
   const { list, error } = saveSpecial(loadSpecial(), next, replacing);
   if (error) return error;
-  specialRowOpen = false;
+  // Finished weeks keep what they were.
+  if (next.end < weekDates(todayLocalDateString())[0]) return "That week is already over.";
+  specialDraft = null;
   haptic();
   showToast(applySpecials(list) || "Special week saved");
   return null;
@@ -39,15 +41,14 @@ function trySaveSpecial(next, replacing) {
 
 function changeSpecials(list, text) {
   const before = loadSpecial();
-  specialRowOpen = false;
+  specialDraft = null;
   applySpecials(list);
   showToast(text, () => applySpecials(before));
 }
 
-/* Dates, a reason and "No scale with me". `onSave` gets the values and
-   returns an error to show, or null. */
-function specialForm({ value, onSave }) {
-  const next = { ...value };
+/* Dates, a reason and "No scale with me". Edits `next` as he goes;
+   `onSave` returns an error to show, or null. */
+function specialForm({ next, onSave }) {
   const box = el("div", "special-form");
   for (const [key, label] of [["start", "First day"], ["end", "Last day"]]) {
     const field = weeklyDateField(next[key], (date) => { next[key] = date; });
@@ -83,7 +84,7 @@ function specialForm({ value, onSave }) {
   const status = el("p", "hint special-status");
   const save = el("button", "primary-btn", "Save");
   save.type = "button";
-  save.addEventListener("click", () => { status.textContent = onSave(next) || ""; });
+  save.addEventListener("click", () => { status.textContent = onSave() || ""; });
   box.append(chips, scale, status, save);
   return box;
 }
@@ -100,7 +101,8 @@ function specialExits(special, after) {
     });
     row.appendChild(btn);
   };
-  if (special.start < todayLocalDateString()) {
+  const today = todayLocalDateString();
+  if (special.start < today && special.end >= today) {
     exit("End it early", () => endSpecial(loadSpecial(), special, todayLocalDateString()), "Special week ended");
   }
   exit("Remove", () => loadSpecial().filter((s) => s.start !== special.start), "Special week removed");
@@ -115,9 +117,10 @@ function openSpecialSheet({ special = null, dates } = {}) {
   const [start, end] = dates || [today, weekDates(today)[6]];
   const body = document.getElementById("special-body");
   body.innerHTML = "";
+  const next = special ? { ...special } : { start, end, reason: "", noScale: false };
   body.appendChild(specialForm({
-    value: special || { start, end, reason: "", noScale: false },
-    onSave: (next) => {
+    next,
+    onSave: () => {
       const error = trySaveSpecial(next, special);
       if (!error) closeSpecialSheet();
       return error;
@@ -146,11 +149,12 @@ function renderSpecial(dateStr) {
   const line = document.getElementById("special-line");
   line.hidden = !now;
   line.textContent = now ? `Special week${now.reason ? `: ${now.reason}` : ""}, until ${shortDate(now.end)}` : "";
-  const coming = list.filter((s) => s.end >= dateStr);
+  // One that ended this week still marks the week, so it can be changed.
+  const listed = list.filter((s) => s.end >= weekDates(dateStr)[0]);
   const rows = document.getElementById("special-list");
   rows.innerHTML = "";
-  for (const s of coming) rows.appendChild(specialLine(s, () => openSpecialSheet({ special: s })));
-  document.getElementById("special-add").textContent = coming.length ? "Add another" : "Holiday or trip?";
+  for (const s of listed) rows.appendChild(specialLine(s, () => openSpecialSheet({ special: s })));
+  document.getElementById("special-add").textContent = listed.length ? "Add another" : "Holiday or trip?";
 }
 
 document.getElementById("special-add").addEventListener("click", () => openSpecialSheet());
@@ -166,17 +170,18 @@ attachSwipeClose(specialSheet, { close: closeSpecialSheet });
 function specialControl(row, answer) {
   const box = el("div");
   const toggle = () => {
-    specialRowOpen = !specialRowOpen;
+    specialDraft = specialDraft ? null
+      : { ...(row.value || { start: weeklyMonday, end: shiftDate(weeklyMonday, 6), reason: "", noScale: false }) };
     renderWeeklyRows();
   };
   if (row.value) box.appendChild(specialLine(row.value, toggle));
   else {
     const chips = el("div", "chip-row");
     const no = () => {
-      specialRowOpen = false;
+      specialDraft = null;
       answer();
     };
-    for (const [label, on, onPick] of [["No", row.confirmed && !specialRowOpen, no], ["Yes", specialRowOpen, toggle]]) {
+    for (const [label, on, onPick] of [["No", row.confirmed && !specialDraft, no], ["Yes", Boolean(specialDraft), toggle]]) {
       const chip = el("button", `chip${on ? " active" : ""}`, label);
       chip.type = "button";
       chip.setAttribute("aria-pressed", String(on));
@@ -185,12 +190,14 @@ function specialControl(row, answer) {
     }
     box.appendChild(chips);
   }
-  if (!specialRowOpen) return box;
+  if (!specialDraft) return box;
+  const next = specialDraft;
   box.appendChild(specialForm({
-    value: row.value || { start: weeklyMonday, end: shiftDate(weeklyMonday, 6), reason: "", noScale: false },
-    onSave: (next) => {
+    next,
+    onSave: () => {
       const error = trySaveSpecial(next, row.value);
-      if (!error) answer();
+      // Dates in another week don't answer for this one.
+      if (!error && weekIsSpecial([next], weeklyMonday)) answer();
       return error;
     },
   }));

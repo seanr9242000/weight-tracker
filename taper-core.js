@@ -47,8 +47,10 @@ function taperChoice(steps, monday) {
 
 /* The Monday "Change step" is about: today if there's something to
    change today, else the next one. The number holds through a special
-   week (loop-core.js), so those are passed over. */
+   week (loop-core.js), so those are passed over. Nothing to change until
+   the first step has begun. */
 function nextTaperChoice(steps, todayStr, special = []) {
+  if (!taperStepOn(steps, todayStr)) return null;
   const monday = nextMonday(todayStr);
   const now = monday === todayStr && !weekIsSpecial(special, monday) && taperChoice(steps, monday);
   if (now) return now;

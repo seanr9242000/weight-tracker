@@ -1302,7 +1302,7 @@ function logTray() {
   const paid = tap || out ? parseMoney(tray.paid) : null;
   if (paid !== null) setMealCost(group, paid);
   if (tap) fillTap(tap.id, group);
-  else if (out) fillMatchingTap(group, { date, at });
+  else if (out) fillMatchingTap(group, { date, at, meal: tray.meal });
   const prev = loadJSON(CHECKINS_KEY, {})[`${date}|${slot}`] || null;
   if (slot !== "extra") setCheckin(date, slot, { status: "done", at: Date.now() });
   const t = trayTotals(tray.items);

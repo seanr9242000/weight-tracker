@@ -115,6 +115,8 @@ fill($("input", row("meals-out")), "");
 clickText("Save", row("meals-out"));
 eq("blank saves nothing", ls("coach-meals-weeks")["2026-12-28"].count, 4);
 fill($("input", row("meals-out")), "5");
+click(".chip", row("train"));
+eq("a typed number is kept when another row redraws", $("input", row("meals-out")).value, "5");
 clickText("Save", row("meals-out"));
 eq("his number", [label("meals-out"), ls("coach-meals-weeks")["2026-12-28"].count], ["Meals out this week: 5. Right?", 5]);
 eq("Today shows it", mealsLine(), "Meals out: 5 of 6");

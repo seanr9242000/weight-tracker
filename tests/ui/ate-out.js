@@ -118,3 +118,12 @@ app().todayLocalDateString = () => tomorrow;
 app().Date.now = () => at(tomorrow, "00:20");
 click('[data-qa="out"]');
 eq("the new day", [ls("coach-ate-out")[0].date, ls("coach-ate-out")[0].at], [tomorrow, at(tomorrow, "00:20")]);
+
+// Lunch logged late in the afternoon still fills lunch's tap, not a nearer one.
+await reload({ ...base, "coach-ate-out": [tap("noon", tomorrow), tap("coffee", tomorrow, "14:45")] });
+app().todayLocalDateString = () => tomorrow;
+app().Date.now = () => at(tomorrow, "15:00");
+app().openFoodSheet({ meal: "lunch" });
+clickText("My Chipotle bowl", $("#food-sheet-body"));
+click("#food-tray-log");
+eq("the lunch tap is filled", ls("coach-ate-out").map((t) => [t.id, Boolean(t.filled)]), [["noon", true], ["coffee", false]]);
