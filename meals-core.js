@@ -1,0 +1,50 @@
+/* Meals out: the pure rules for counting them, confirming a week and the
+   weekly target. DOM-free, so it's tested on its own; meals.js is the
+   storage and UI. Uses mealForTime (food-core) and isMealOutEntry/mealKey
+   (savings-core).
+
+   A tap is one "Ate out" press: { id, date, at, filled? }. `filled` is
+   the mealKey of the food he added for it later. */
+
+const MEALS_MATCH_MS = 2 * 60 * 60 * 1000;
+
+/* Taps with no food behind them: never filled in, or filled with food
+   that has since been deleted. */
+function openTaps(taps, log) {
+  const keys = new Set(log.map(mealKey));
+  return taps.filter((t) => !t.filled || !keys.has(t.filled));
+}
+
+/* Meal keys that are a meal out because they fill a tap, whatever the
+   food is. */
+function filledKeys(taps) {
+  return new Set(taps.filter((t) => t.filled).map((t) => t.filled));
+}
+
+/* Meals out on the given dates: restaurant meals, food that fills a tap,
+   and taps still open. One meal counts once however it was logged. */
+function mealsOutOn(dates, { log, taps, byId, mealsById }) {
+  const want = new Set(dates);
+  const filled = filledKeys(taps);
+  const meals = new Set();
+  for (const e of log) {
+    if (want.has(e.date) && (filled.has(mealKey(e)) || isMealOutEntry(e, byId, mealsById))) meals.add(mealKey(e));
+  }
+  for (const t of openTaps(taps, log)) if (want.has(t.date)) meals.add(t.id);
+  return meals.size;
+}
+
+/* The open tap a restaurant meal logged the normal way belongs to: the
+   nearest one that day that's the same meal, or within two hours.
+   "Snack" covers most of the day, so there only the two hours count. */
+function matchTap(taps, log, { date, at }) {
+  const mealAt = (ms) => {
+    const d = new Date(ms);
+    return mealForTime(d.getHours() * 60 + d.getMinutes());
+  };
+  const away = (t) => Math.abs(t.at - at);
+  const sameMeal = (t) => mealAt(at) !== "snack" && mealAt(t.at) === mealAt(at);
+  return openTaps(taps, log)
+    .filter((t) => t.date === date && (sameMeal(t) || away(t) <= MEALS_MATCH_MS))
+    .sort((a, b) => away(a) - away(b))[0] || null;
+}

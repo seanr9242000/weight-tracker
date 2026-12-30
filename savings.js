@@ -56,7 +56,7 @@ const savingsStored = () => loadJSON(SAVINGS_SETTINGS_KEY, null);
 function savingsData(todayStr) {
   const days = foodDays();
   return {
-    log: foodLog(), days, library: foodLibrary(), meals: foodMeals(), costs: foodMealCosts(),
+    log: foodLog(), days, library: foodLibrary(), meals: foodMeals(), costs: foodMealCosts(), taps: loadJSON(ATE_OUT_KEY, []),
     pouches: trackedNow(), taperStart: localStorage.getItem(TAPER_START_KEY),
     savingsStart: savingsStartDate(localStorage.getItem(SAVINGS_START_KEY), days, todayStr),
     energyStart: localStorage.getItem(SAVINGS_ENERGY_START_KEY), today: todayStr,

@@ -5,6 +5,7 @@
 <script src="../food-data.js"></script>
 <script src="../food-core.js"></script>
 <script src="../savings-core.js"></script>
+<script src="../meals-core.js"></script>
 <script>
 run(() => {
   const LIB = [
@@ -160,6 +161,20 @@ run(() => {
     entry(d4, { food: "dunkin" }, { mealGroup: "g2" }), entry(d4, { food: "cfa" }, { mealGroup: "g2" })] }), null).detail.eatingOut.spent, 0, 1e-9);
   near("default price is not reduced", savingsFor(ALL, base({ days: closed(d4), savingsStart: d4, log: [
     entry(d4, { food: "dunkin" }, { mealGroup: "g2" }), entry(d4, { food: "cfa" }, { mealGroup: "g2" })] }), null).detail.eatingOut.spent, 13.5, 1e-9);
+
+  // ---- "Ate out" taps (v43) ----
+  const out43 = (over) => savingsFor(ALL, base({ days: closed(d4), savingsStart: d4, ...over }), null).detail.eatingOut;
+  const tap = (extra) => ({ id: "t1", date: d4, at: 1, ...extra });
+  eq("an open tap on a closed day is one meal at the default price", [out43({ taps: [tap()] }).actual, out43({ taps: [tap()] }).spent], [1, 13.5]);
+  near("so the line is $13.50 lower", out43({}).dollars - out43({ taps: [tap()] }).dollars, 13.5, 1e-9);
+  eq("a tap on an open day changes nothing", out43({ taps: [tap({ date: d5 })] }), out43({}));
+  const home = entry(d4, { food: "banana" }, { mealGroup: "g7" });
+  const paid = out43({ taps: [tap({ filled: "g7" })], log: [home], costs: { g7: 20 } });
+  eq("a filled tap costs what he paid, once", [paid.actual, paid.spent], [1, 20]);
+  eq("a filled tap with no price costs the default", out43({ taps: [tap({ filled: "g7" })], log: [home] }).spent, 13.5);
+  const chain = entry(d4, { food: "cfa" }, { mealGroup: "g7" });
+  eq("filled with a chain meal: still once", out43({ taps: [tap({ filled: "g7" })], log: [chain] }).actual, 1);
+  eq("its food deleted: the tap costs the default again", out43({ taps: [tap({ filled: "g7" })], costs: { g7: 20 } }).spent, 13.5);
 });
 </script>
 </body></html>

@@ -274,3 +274,8 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 |-------|------------------------------------------------------------|---------|
 | 15:27 | Weekly sessions: Train today sheet, 10-minute versions, interval timer; tests can't reach Supabase (066fa93) | — |
 | 15:47 | Full-body lift plan, ankle question, safe sessions when hurt, review fixes; v42 (fa2f5b0) | 20m |
+
+## Session: 2026-12-29 — Batch 2 step 5 build (v43)
+
+| Time | Change | Elapsed |
+|-------|------------------------------------------------------------|---------|

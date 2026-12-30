@@ -145,6 +145,10 @@ function setMealCost(key, dollars) {
 
 const defaultMealPrice = () => savingsSettings(loadJSON(SAVINGS_SETTINGS_KEY, null)).mealsOut.price;
 
+/* Days with an "Ate out" tap he hasn't filled in: their calories are
+   incomplete. meals.js loads after this file's first render. */
+const tapDates = () => (typeof openTapDates === "function" ? openTapDates() : new Set());
+
 function trayIsMealOut(items) {
   const byId = indexById(foodLibrary());
   const mealsById = indexById(foodMeals());
@@ -375,7 +379,7 @@ function ringData(dateStr) {
   const s = foodSettings();
   const log = foodLog();
   const totals = dayTotals(log, dateStr);
-  const g = dailyGuide(s, log, dateStr);
+  const g = dailyGuide(s, log, dateStr, tapDates());
   const discovery = inDiscovery(s, dateStr);
   const drank = waterTotal(waterLog(), dateStr);
   const waterGoalOz = waterGoalFor(dateStr);
@@ -662,7 +666,7 @@ function renderFood() {
   const days = foodDays();
   const discovery = inDiscovery(s, today);
   const totals = dayTotals(log, today);
-  const g = dailyGuide(s, log, today);
+  const g = dailyGuide(s, log, today, tapDates());
 
   // Hero
   document.getElementById("food-kcal").textContent = fmt(totals.kcal);
@@ -866,13 +870,13 @@ function renderWeek(today, s, log, days, discovery) {
   // dailyGuide about a future date would treat today's half-eaten
   // total as final and inflate everything after it.
   const bankFor = (d) => (s.bank && s.bank[parseLocalDate(d).getDay()]) || 0;
-  const todayGuide = dailyGuide(s, log, today);
+  const todayGuide = dailyGuide(s, log, today, tapDates());
   const base = todayGuide.guide - bankFor(today);
   for (const d of weekDates(today)) {
     const future = d > today;
     const before = s.startDate && d < s.startDate;
     const t = dayTotals(log, d);
-    const guide = future ? Math.max(GUIDE_FLOOR, base + bankFor(d)) : dailyGuide(s, log, d).guide;
+    const guide = future ? Math.max(GUIDE_FLOOR, base + bankFor(d)) : dailyGuide(s, log, d, tapDates()).guide;
     const li = el("li", `week-row${future ? " future" : ""}${d === today ? " today" : ""}`);
     li.appendChild(el("span", "week-day", parseLocalDate(d).toLocaleDateString(undefined, { weekday: "short" })));
     const status = !discovery && t.kcal > guide * 1.1 ? "warn" : "neutral";
@@ -899,7 +903,9 @@ function renderCheckin(today, s, log, days) {
   const week = weekDates(today)[0];
   const seen = loadJSON(FOOD_CHECKIN_KEY, {});
   const isSunday = parseLocalDate(today).getDay() === 0;
-  const p = proposeMaintenance(s, log, days, loadEntries(), today);
+  const short = tapDates();
+  const whole = Object.fromEntries(Object.entries(days).filter(([d]) => !short.has(d)));
+  const p = proposeMaintenance(s, log, whole, loadEntries(), today);
   const goalPrompt = s.goal.mode === "maintain" && !s.goalPromptAnswered && s.startDate &&
     daysBetween(s.startDate, today) >= GOAL_PROMPT_AFTER_DAYS;
   const proposal = p.ready && p.worth && !seen[week];

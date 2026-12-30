@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"></head><body><pre id="out"></pre>
+<script src="test-utils.js"></script>
+<script src="../coach-core.js"></script>
+<script src="../food-data.js"></script>
+<script src="../food-core.js"></script>
+<script src="../savings-core.js"></script>
+<script src="../meals-core.js"></script>
+<script>
+run(() => {
+  const byId = indexById([
+    { id: "cfa", group: "chain" }, { id: "dunkin", group: "chain", habit: "coffee", price: 5 },
+    { id: "usda-1", group: "usda" }, { id: "c4", habit: "energy" },
+  ]);
+  const mealsById = indexById([{ id: "meal-shake", items: [{ foodId: "usda-1", servings: 1 }] }]);
+  const D = "2027-01-05";
+  const at = (date, h, m = 0) => { const [y, mo, d] = date.split("-").map(Number); return new Date(y, mo - 1, d, h, m).getTime(); };
+  let nid = 0;
+  const entry = (date, ref, extra = {}) => ({ id: `e${++nid}`, date, servings: 1, n: { kcal: 100 }, ref, ...extra });
+  const tap = (id, extra = {}) => ({ id, date: D, at: at(D, 12, 40), ...extra });
+  const count = (log, taps = [], dates = [D]) => mealsOutOn(dates, { log, taps, byId, mealsById });
+
+  // ---- the `out` mark ----
+  eq("a home food marked out is a meal out", isMealOutEntry(entry(D, { food: "usda-1" }, { out: true }), byId, mealsById), true);
+  eq("a coffee marked out still isn't", isMealOutEntry(entry(D, { food: "dunkin" }, { out: true }), byId, mealsById), false);
+  eq("nor an energy drink", isMealOutEntry(entry(D, { food: "c4" }, { out: true }), byId, mealsById), false);
+
+  // ---- counting ----
+  const tray = [entry(D, { food: "cfa" }, { mealGroup: "g1" }), entry(D, { food: "cfa" }, { mealGroup: "g1" })];
+  const alone = [entry(D, { food: "cfa" }), entry(D, { food: "cfa" })];
+  eq("two chain items in one tray", count(tray), 1);
+  eq("two logged alone", count(alone), 2);
+  eq("plus one tap", count(alone, [tap("t1")]), 3);
+  eq("a Dunkin' latte", count([entry(D, { food: "dunkin" })]), 0);
+  eq("home food", count([entry(D, { food: "usda-1" }), entry(D, { meal: "meal-shake" })]), 0);
+  eq("only the dates asked for", count([...alone, entry("2027-01-06", { food: "cfa" })], [tap("t1", { date: "2027-01-04" })], [D]), 2);
+
+  // ---- filling a tap ----
+  const filled = tap("t1", { filled: "g9" });
+  const usda = [entry(D, { food: "usda-1" }, { mealGroup: "g9" })];
+  eq("a tap filled with home food counts once", count(usda, [filled]), 1);
+  eq("and isn't open", openTaps([filled], usda), []);
+  eq("a tap filled with a chain meal counts once", count([entry(D, { food: "cfa" }, { mealGroup: "g9" })], [filled]), 1);
+  eq("its food deleted: still one", count([], [filled]), 1);
+  eq("and the tap is open again", openTaps([filled], []).map((t) => t.id), ["t1"]);
+  eq("filled by an entry logged on its own", openTaps([tap("t2", { filled: usda[0].id })], [{ ...usda[0], mealGroup: undefined }]), []);
+  eq("a never-filled tap is open", openTaps([tap("t3")], usda).length, 1);
+
+  // ---- matching a restaurant meal to a tap ----
+  const match = (taps, date, h, m, log = []) => (matchTap(taps, log, { date, at: at(date, h, m) }) || { id: null }).id;
+  eq("12:40 tap, 13:30 meal", match([tap("t1")], D, 13, 30), "t1");
+  eq("12:40 tap, 19:00 meal", match([tap("t1")], D, 19, 0), null);
+  eq("another date", match([tap("t1")], "2027-01-06", 12, 40), null);
+  eq("a filled tap", match([filled], D, 13, 0, usda), null);
+  eq("the nearest of two", match([tap("t1"), tap("t2", { at: at(D, 13, 20) })], D, 13, 30), "t2");
+  eq("two hours apart, across meals", match([tap("t1", { at: at(D, 16, 30) })], D, 18, 30), "t1");
+  eq("same meal, over two hours apart", match([tap("t1", { at: at(D, 17, 5) })], D, 20, 0), "t1");
+  eq("a morning snack isn't an evening one", match([tap("t1", { at: at(D, 10, 30) })], D, 21, 0), null);
+});
+</script></body></html>

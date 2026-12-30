@@ -21,6 +21,8 @@ const MORE_OPEN_KEY = "ui-more-open";
 const SESSIONS_KEY = "coach-sessions";
 const SESSIONS_START_KEY = "coach-sessions-start";
 const ANKLE_KEY = "coach-ankle";
+const MEALS_START_KEY = "coach-meals-start";
+const ATE_OUT_KEY = "coach-ate-out";
 const INJURY_KEY = "coach-injury";
 const INJURY_PAST_KEY = "coach-injury-past";
 
@@ -50,6 +52,9 @@ if (!localStorage.getItem(SESSIONS_START_KEY)) {
   const touched = loadJSON(CHECKINS_KEY, {})[`${now}|lift`] || (o.moved || {}).lift || (o.removed || []).includes("lift");
   localStorage.setItem(SESSIONS_START_KEY, touched ? shiftDate(now, 1) : now);
 }
+/* v43: meals out are counted, and Wednesdays get the no-cook item, from
+   the day this first runs. */
+if (!localStorage.getItem(MEALS_START_KEY)) localStorage.setItem(MEALS_START_KEY, todayLocalDateString());
 if (loadJSON(SEASON_KEY, null) === null) saveJSON(SEASON_KEY, SEASON_SEED);
 
 /* v40: the taper starts over on 2027-01-04, and from the day this first

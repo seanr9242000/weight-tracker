@@ -3,7 +3,7 @@
    costs money here instead of being hidden (only Zyn is clamped per
    day). DOM-free like coach-core, so it's tested on its own; savings.js
    is the UI. Uses shiftDate/parseLocalDate (coach-core) and weekDates
-   (food-core). */
+   (food-core), and openTaps/filledKeys (meals-core). */
 
 const SAVINGS_SETTINGS_KEY = "savings-settings";
 const SAVINGS_START_KEY = "savings-start";
@@ -57,11 +57,12 @@ function entryHabit(entry, byId) {
   return food && food.habit ? food.habit : null;
 }
 
-/* Restaurant food: a chain item, a takeout preset, or a saved meal with
-   a chain item in it. Energy drinks and coffees never count, even from
+/* Restaurant food: a go-to order (`out`), a chain item, a takeout preset,
+   or a saved meal with a chain item in it. Energy drinks and coffees never count, even from
    a chain (a Dunkin' latte isn't a restaurant meal). */
 function isMealOutEntry(entry, byId, mealsById) {
   if (entryHabit(entry, byId)) return false;
+  if (entry.out) return true;
   const ref = entry.ref || {};
   if (ref.takeout) return true;
   const food = entryFood(entry, byId);
@@ -95,8 +96,10 @@ function zynSavings(range, taperStart, pouches, settings) {
   return out;
 }
 
-/* One closed day's food-log counts. */
-function foodDaySavings(entries, byId, mealsById, costs, s) {
+/* One closed day's food-log counts. `openCount` "Ate out" taps have no
+   food yet and cost the default; food whose key is in `filled` fills one,
+   so it's a meal out whatever it is. */
+function foodDaySavings(entries, byId, mealsById, costs, s, openCount = 0, filled = new Set()) {
   let drinks = 0;
   let energy = 0;
   let coffees = 0;
@@ -113,18 +116,18 @@ function foodDaySavings(entries, byId, mealsById, costs, s) {
       coffeeCost += cost;
       coffeeByMeal[mealKey(e)] = (coffeeByMeal[mealKey(e)] || 0) + cost;
     }
-    if (isMealOutEntry(e, byId, mealsById)) {
+    if (filled.has(mealKey(e)) || isMealOutEntry(e, byId, mealsById)) {
       const key = mealKey(e);
       if (!meals.has(key)) meals.set(key, Number.isFinite(costs[key]) ? costs[key] : s.mealsOut.price);
     }
   }
-  let spent = 0;
+  let spent = openCount * s.mealsOut.price;
   for (const [key, cost] of meals) {
     // A typed receipt total includes the latte, which the energy line
     // already charges; a default price is food only.
     spent += Number.isFinite(costs[key]) ? Math.max(0, cost - (coffeeByMeal[key] || 0)) : cost;
   }
-  return { drinks, energy, coffees, coffeeCost, mealsOut: meals.size, spent };
+  return { drinks, energy, coffees, coffeeCost, mealsOut: meals.size + openCount, spent };
 }
 
 /* Dollars per line and the total for a date range (from null = all
@@ -139,6 +142,10 @@ function savingsFor(range, data, settings) {
   const start = laterDate(range.from, data.savingsStart);
   // Energy drinks weren't loggable before v37, so earlier days say nothing.
   const energyFrom = laterDate(data.energyStart, start);
+  const taps = data.taps || [];
+  const filled = filledKeys(taps);
+  const openOn = {};
+  for (const t of openTaps(taps, data.log)) openOn[t.date] = (openOn[t.date] || 0) + 1;
   const byDate = {};
   for (const e of data.log) {
     if (e.date >= start && e.date <= to) (byDate[e.date] = byDate[e.date] || []).push(e);
@@ -149,7 +156,7 @@ function savingsFor(range, data, settings) {
   // Only closed days: a day Sean forgot to log isn't a day he spent nothing.
   for (const d of Object.keys(data.days)) {
     if (!(data.days[d] && data.days[d].complete) || d < start || d > to) continue;
-    const f = foodDaySavings(byDate[d] || [], byId, mealsById, data.costs, s);
+    const f = foodDaySavings(byDate[d] || [], byId, mealsById, data.costs, s, openOn[d], filled);
     alcohol.days++;
     alcohol.baseline += s.alcohol.perWeek / 7;
     alcohol.actual += f.drinks;

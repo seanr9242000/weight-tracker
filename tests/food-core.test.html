@@ -78,6 +78,13 @@ run(() => {
   eq("week starting midweek only budgets active days", dailyGuide(settings({ startDate: "2026-10-14" }), [], "2026-10-14").budget, 15000);
   eq("midweek start Wednesday guide", dailyGuide(settings({ startDate: "2026-10-14" }), [], "2026-10-14").guide, 2600);
 
+  // A past day with an "Ate out" tap he never filled in (v43)
+  const open12 = new Set(["2026-10-12"]);
+  const guide13 = (kcal, open) => dailyGuide(settings(), [entry("2026-10-12", kcal)], "2026-10-13", open).guide;
+  eq("600 logged and an open tap: counts as the plan", guide13(600, open12), dailyGuide(settings(), [], "2026-10-13").guide);
+  eq("without the tap, 600 is 600", guide13(600) > guide13(600, open12), true);
+  eq("more than the plan: what was logged", guide13(4000, open12), guide13(4000));
+
   // ---- discovery + signals ----
   eq("discovery day 1", inDiscovery(settings(), "2026-10-12"), true);
   eq("discovery day 14", inDiscovery(settings(), "2026-10-25"), true);

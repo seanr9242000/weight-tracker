@@ -113,9 +113,11 @@ function defaultSettings(todayStr, weightLb) {
    - Bank days (Sat/Sun by default) get extra; weekdays give it up evenly.
    - Past days with nothing logged count as eaten exactly to plan, so
      forgetting to log doesn't inflate today's number.
+   - A past day in `openDates` has an "Ate out" tap with no food behind
+     it, so what's logged is short: it counts as at least the plan.
    - The guide re-spreads whatever is left over the rest of the week,
      but never drops below GUIDE_FLOOR. */
-function dailyGuide(settings, log, dateStr) {
+function dailyGuide(settings, log, dateStr, openDates = new Set()) {
   const target = targetCalories(settings);
   const bankFor = (d) => (settings.bank && settings.bank[parseLocalDate(d).getDay()]) || 0;
   const active = weekDates(dateStr).filter((d) => !settings.startDate || d >= settings.startDate || d >= dateStr);
@@ -126,7 +128,8 @@ function dailyGuide(settings, log, dateStr) {
   let remaining = budget;
   for (const d of active.filter((d) => d < dateStr)) {
     const logged = log.some((e) => e.date === d);
-    remaining -= logged ? dayTotals(log, d).kcal : plannedFor(d);
+    const kcal = dayTotals(log, d).kcal;
+    remaining -= !logged ? plannedFor(d) : openDates.has(d) ? Math.max(kcal, plannedFor(d)) : kcal;
   }
   const left = active.filter((d) => d >= dateStr);
   const bankLeft = left.reduce((sum, d) => sum + bankFor(d), 0);
