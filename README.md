@@ -40,6 +40,16 @@ training orange).
     added one isn't getting done, it offers to take it back off. It
     asks at most once every 14 days, and added items never decide
     whether a day counts.
+  - *Meals out*: "Ate out" in the + sheet counts a restaurant meal in one
+    tap, without calories. "Add what you ate" fills it in later, on the
+    day it happened, and a restaurant meal logged the normal way fills
+    the tap instead of counting twice. The week's count sits under More
+    against a target of 6 that you can change.
+  - *Special weeks*: "Holiday or trip?" under More (or the weekly check)
+    marks some dates. That week meals out and sessions aren't measured,
+    the Zyn number holds, food pings stop, and a personal-best run skips
+    it instead of ending. "No scale with me" makes "I'm up" enough for a
+    day to count.
 - **Food** — search (past entries first, then saved meals, foods,
   chains, takeout, plus "Search online" against the USDA food
   database; picked results are saved to My foods), calories and protein against a weekly budget with a
@@ -47,7 +57,9 @@ training orange).
   and ultra-processed share of calories: every food is tagged Whole /
   Processed / Ultra, NOVA-style; online results are tagged from their
   ingredient lists),
-  quick add, S/M/L takeout estimates, chain items, one-tap drinks, and
+  quick add, S/M/L takeout estimates, chain items, one-tap drinks, up to
+  three go-to orders (first in line for lunch and dinner; star a saved
+  meal or use "Save as go-to" in the tray), and
   a weekly check-in that proposes a new maintenance estimate from
   logged intake + weight trend (you approve it). The first 14 days are
   "Discovery": numbers show but nothing is judged.
@@ -67,7 +79,9 @@ training orange).
   route map. The **weekly check**, on Sunday or Monday, asks about a
   Thursday game, tip-off times and which days you'll train; those
   answers put games and training on Today. It also asks whether to step the
-  taper down or stay; no answer means stay. Changing the season never
+  taper down or stay (no answer means stay), whether the week's count of
+  meals out is right, and whether anything special is coming. After two
+  confirmed weeks in a row at 6 or under it offers 5. Changing the season never
   changes past days.
 - **Injury mode** (a card on Today) takes games and play off, and offers
   a lift, PT exercises or easy cardio, which count toward the same week.
@@ -81,10 +95,11 @@ recorded is left out, never counted as zero.
 
 Schedule rules live in `coach-core.js`, the shown-up, season, ping and
 growth rules in `loop-core.js`, taper and tracked-day rules in
-`taper-core.js`, and food math in
+`taper-core.js`, meals-out rules in `meals-core.js`, and food math in
 `food-core.js` (no DOM, testable on their own); seed foods and meals
 are in `food-data.js`; the UI is `coach.js` (Today checklist, Habits),
-`food.js` (Food, Today rings), `season.js` (Season card, weekly check),
+`food.js` (Food, Today rings), `meals.js` (Ate out, go-tos, the meals-out
+target), `season.js` (Season card, weekly check), `special.js` (special weeks),
 `reminders.js` (pings), `scale.js` (weight from the scale, with its
 rules in `scale-core.js`), `quickadd.js` (the + sheet) and `ui.js`
 (toast, haptics, celebrations). App data is stored on your device

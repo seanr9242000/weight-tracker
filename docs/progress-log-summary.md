@@ -549,3 +549,30 @@ a saved run didn't reach Today or stop its ping, a Train sheet left open
 overnight logged to the wrong day, and starting a second timer opened the
 first one. Left for later: every Today render re-reads all stored runs,
 GPS paths included, about six times; it could lag with many long routes.
+
+## 2026-12-29 — Batch 2 step 5 built: meals out and special weeks (v43)
+
+"Ate out" in the + sheet counts a restaurant meal in one tap. A tap is
+stored apart from the food log (`coach-ate-out`), so it never adds a
+0 kcal entry, and food added later points back at it. A restaurant meal
+logged the normal way fills the tap from the same meal, or one within two
+hours. The week is counted against 6; the weekly check asks whether the
+count is right and offers 5 after two confirmed weeks at 6 or under. A new
+target starts this week, so finished weeks keep theirs. Rules:
+`meals-core.js`; storage and UI: `meals.js`.
+
+Easier choices: up to three go-to orders, "My Chipotle bowl" without the
+chips and queso, a new name for the shake, and "Grab 2 no-cook meals" on
+Wednesdays.
+
+A special week (`special.js`, rules in `loop-core.js`) marks a holiday or
+trip. Meals out and sessions aren't measured, the Zyn number holds, food
+pings stop, and a run of good weeks skips it. "No scale with me" makes
+"I'm up" enough for a day.
+
+One Opus review of the whole branch, all eight findings fixed test-first.
+The three that mattered: a lunch logged late counted twice, the offer to
+drop a minimum item came too soon after a trip, and a drink saved inside a
+go-to stopped counting as a drink. Left as is: a meal logged first and then
+tapped counts twice (the tap has a Remove), and saved meals can't be
+deleted from My foods.

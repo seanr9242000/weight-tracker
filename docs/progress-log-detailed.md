@@ -286,3 +286,4 @@ Spec only, no app code. Brainstormed 2026-12-20 to 2026-12-26, one reviewer pass
 | 22:41 | Special weeks: a holiday or trip pauses meals out, sessions and the taper (c2fd1f9) | 6 min |
 | 22:50 | Workflow: staged chat-size warnings and a model and effort for every handoff (2609f84) | 9 min |
 | 22:53 | Workflow: detach the new chat and archive the old one after a handoff (efa00dc) | 3 min |
+| 23:02 | Meals out and special weeks: review fixes, each with a test (04bebc2) | 9 min |
