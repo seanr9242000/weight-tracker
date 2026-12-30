@@ -25,6 +25,7 @@ const MEALS_START_KEY = "coach-meals-start";
 const ATE_OUT_KEY = "coach-ate-out";
 const MEALS_TARGET_KEY = "coach-meals-target";
 const MEALS_WEEKS_KEY = "coach-meals-weeks";
+const GO_TOS_KEY = "coach-go-tos";
 const SPECIAL_KEY = "coach-special";
 const INJURY_KEY = "coach-injury";
 const INJURY_PAST_KEY = "coach-injury-past";
@@ -102,6 +103,7 @@ function loadLoop() {
     weeks: loadJSON(WEEKS_KEY, {}),
     overrides: loadJSON(OVERRIDES_KEY, {}),
     sessionsFrom: localStorage.getItem(SESSIONS_START_KEY),
+    mealsFrom: localStorage.getItem(MEALS_START_KEY),
     taper: taperSteps(),
     special: loadJSON(SPECIAL_KEY, []),
     mealsOut: {
@@ -699,7 +701,7 @@ function renderGrowthOffer(dateStr, items, checkins) {
 
 /* Today's three lists: the minimum, today's plan (games, training, the
    injury recheck and the weekly check), and the rest under More. */
-const PLAN_IDS = ["game", "train", "lift", "injury-recheck", "plan-week"];
+const PLAN_IDS = ["game", "train", "lift", "injury-recheck", "no-cook", "plan-week"];
 
 function minimumItems(items) {
   const ids = [...MINIMUM_IDS, ...loadGrowth().items.map((g) => growthItemId(g.id, items))];

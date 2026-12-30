@@ -162,6 +162,7 @@ const FOOD_SEED_MEALS = [
   { id: "meal-pregame", name: "Banana + Oikos Pro", detail: "1–2 hours before tip", items: [{ foodId: "banana", servings: 1 }, { foodId: "oikos-pro", servings: 1 }], slots: ["pregame-snack"], days: ALL_DAYS },
   { id: "meal-oikos", name: "Oikos Pro", detail: "Quick protein between meals", items: [{ foodId: "oikos-pro", servings: 1 }], slots: ["snack-am", "snack-eve"], days: ALL_DAYS },
   { id: "meal-chipotle", name: "My Chipotle order", detail: "Bowl + chili lime chips & queso", items: [{ foodId: "chipotle-my-bowl", servings: 1 }, { foodId: "chipotle-chili-lime-queso", servings: 1 }], slots: [], days: [] },
+  { id: "meal-chipotle-bowl", name: "My Chipotle bowl", detail: "The bowl on its own", items: [{ foodId: "chipotle-my-bowl", servings: 1 }], slots: [], days: [] },
   { id: "meal-postgame", name: "Oikos Pro + banana", detail: "Protein first, not whatever's around", items: [{ foodId: "oikos-pro", servings: 1 }, { foodId: "banana", servings: 1 }], slots: ["postgame"], days: ALL_DAYS },
 ];
 

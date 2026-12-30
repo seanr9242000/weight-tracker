@@ -2407,12 +2407,42 @@ button.pouch-day {
   flex-shrink: 0;
 }
 
-#meals-target-form {
-  margin-bottom: 10px;
+/* My foods: a saved meal with its go-to star */
+.pick-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 
+.pick-line .pick-row {
+  flex: 1;
+  min-width: 0;
+}
+
+.star-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border: none;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--food);
+  font-size: 22px;
+  line-height: 1;
+}
+
+.meal-panel .go-to-row {
+  width: 100%;
+  margin-top: 6px;
+}
+
+#go-to-form[hidden],
 #meals-target-form[hidden] {
   display: none;
+}
+
+#meals-target-form {
+  margin-bottom: 10px;
 }
 
 #meals-out-line {

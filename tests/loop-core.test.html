@@ -120,6 +120,11 @@ run(() => {
   eq("week 1: no row", zynRow("2027-01-04", [S6]), undefined);
   eq("week 2 row", zynRow("2027-01-11", [S6]), { key: "zyn", type: "zyn", date: "2027-01-11", value: 6, confirmed: false, options: [4, 6], current: 6 });
 
+  // The Wednesday item pings only with the Meals switch on.
+  const wed = [{ id: "wake", time: "07:00", kind: "wake", title: "Up" }, { id: "no-cook", time: "18:00", kind: "food", title: "Grab 2" }];
+  const wedPings = (groups) => plan({ itemsFor: () => wed, groups }).some((p) => p.item_id === "no-cook");
+  eq("no-cook pings with Meals", [wedPings(off), wedPings({ ...off, meals: true })], [false, true]);
+
   // ---- meals out (v43) ----
   const weekOf = (count) => ({ count, seen: count, at: 1 });
   const mealsLoop = (over, special = []) => loop({ taper: [S6], special, mealsOut: { from: "2026-12-29", steps: [], weeks: {}, liveOn: () => 4, ...over } });

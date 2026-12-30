@@ -5,13 +5,13 @@ const season = { start: "2020-01-07", weeks: 8, gameDays: [2], playoffsUntil: fa
 await reload({ "coach-injury": null, "coach-loop-start": today, "coach-season": season, "coach-weeks": { [app().weekDates(today)[0]]: { train: [today] } } });
 
 // Breakfast "As planned" from Today
-click(".check-box", item("Protein shake"));
-check("meal panel opens", !!$(".meal-panel", item("Protein shake")));
-clickText("As planned", item("Protein shake"));
+click(".check-box", item("Shake before the energy drink"));
+check("meal panel opens", !!$(".meal-panel", item("Shake before the energy drink")));
+clickText("As planned", item("Shake before the energy drink"));
 eq("1 entry logged", ls("food-log").length, 1);
 eq("As planned gets its slot's meal", ls("food-log")[0].meal, "breakfast");
 eq("shake kcal", Math.round(ls("food-log")[0].n.kcal), 330);
-check("breakfast done", item("Protein shake").classList.contains("done"));
+check("breakfast done", item("Shake before the energy drink").classList.contains("done"));
 eq("checkin stored", ls("coach-checkins")[`${today}|breakfast`]?.status, "done");
 check("fuel row shows food", $("#today-fuel").textContent.includes("330"), $("#today-fuel").textContent);
 

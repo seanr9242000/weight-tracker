@@ -103,10 +103,10 @@ foodSettings();
 /* Every single-tap log goes through here (the tray writes its own group,
    logTray). Logging into a checklist slot (e.g. "lunch") also checks that
    item off, which stops its pings. */
-function logFood({ slot = "extra", name, servings = 1, n, confidence, ref, meal }) {
+function logFood({ slot = "extra", name, servings = 1, n, confidence, ref, meal, out }) {
   const date = todayLocalDateString();
   const log = foodLog();
-  const entry = { id: newId(), date, at: Date.now(), slot, name, servings, n, confidence, ref, meal: meal || mealForSlot(slot, minutesNow()) };
+  const entry = { id: newId(), date, at: Date.now(), slot, name, servings, n, confidence, ref, meal: meal || mealForSlot(slot, minutesNow()), ...(out ? { out: true } : {}) };
   log.push(entry);
   saveJSON(FOOD_LOG_KEY, log);
   if (trayIsMealOut([entry])) fillMatchingTap(entry.id, entry);
@@ -222,6 +222,7 @@ function renderMealPanel(dateStr, item) {
   other.addEventListener("click", () => openFoodSheet({ slot: item.id, title: item.title, mode: item.id === "treat-meal" ? "takeout" : "search" }));
   actions.appendChild(other);
   panel.appendChild(actions);
+  if (typeof renderGoTos === "function") renderGoTos(panel, item);
   renderSnackIdeas(panel, dateStr, item);
   return panel;
 }
@@ -723,7 +724,7 @@ function renderQuickChips(log) {
 }
 
 function relog(e) {
-  logFood({ slot: "extra", name: e.name, servings: e.servings, n: { ...e.n }, confidence: e.confidence, ref: e.ref });
+  logFood({ slot: "extra", name: e.name, servings: e.servings, n: { ...e.n }, confidence: e.confidence, ref: e.ref, out: e.out });
 }
 
 function slotTitles(dateStr) {
@@ -1112,6 +1113,9 @@ const trays = {};
 let sheetTray = null;
 let sheetTrayKey = "extra";
 
+const goToForm = document.getElementById("go-to-form"); // meals.js runs it
+let refreshSearch = null; // redraws the Search tab's results while it's open
+
 const SHEET_MODES = [
   ["search", "Search"], ["quick", "Quick add"], ["takeout", "Takeout"], ["chains", "Chains"], ["mine", "My foods"],
 ];
@@ -1120,6 +1124,7 @@ const SHEET_MODES = [
    the tap's day, at the tap's time unless he changes it. */
 function openFoodSheet({ slot = "extra", title = "Log food", mode = "search", meal, tap } = {}) {
   sheetSlot = slot;
+  goToForm.hidden = true;
   sheetTrayKey = tap ? `ate-out:${tap.id}` : slot;
   const fresh = !trays[sheetTrayKey];
   sheetTray = trays[sheetTrayKey] || (trays[sheetTrayKey] = { items: [], meal: null, at: null });
@@ -1180,6 +1185,7 @@ function renderSheet(mode) {
   }
   const body = document.getElementById("food-sheet-body");
   body.innerHTML = "";
+  refreshSearch = null;
   if (mode === "search") renderSearch(body);
   else if (mode === "quick") renderQuickAdd(body);
   else if (mode === "takeout") renderTakeout(body);
@@ -1207,7 +1213,10 @@ function mealPick(meal) {
 }
 
 /* A past entry comes back with its own servings and numbers. */
-const entryPick = (e) => ({ key: trayKey(e.ref, e.name, e.n), name: e.name, servings: e.servings, n: { ...e.n }, confidence: e.confidence, ref: e.ref });
+const entryPick = (e) => ({
+  key: `${e.out ? "out:" : ""}${trayKey(e.ref, e.name, e.n)}`, name: e.name, servings: e.servings, n: { ...e.n }, confidence: e.confidence, ref: e.ref,
+  ...(e.out ? { out: true } : {}),
+});
 
 function takeoutPick(preset, size, desc) {
   const ref = { takeout: preset.id, size };
@@ -1241,6 +1250,7 @@ function renderTray() {
   // Follows the clock until Sean edits it.
   if (document.activeElement !== atInput) atInput.value = sheetTray.at || timeInputValue(sheetTray.tap ? sheetTray.tap.at : Date.now());
   const empty = !items.length;
+  if (empty) goToForm.hidden = true;
   document.getElementById("food-tray-hint").hidden = !empty;
   for (const id of ["food-tray-summary", "food-tray-details", "food-tray-log"]) document.getElementById(id).hidden = empty;
   const paidInput = document.getElementById("food-tray-paid");
@@ -1284,7 +1294,7 @@ function logTray() {
   const group = newId();
   const log = foodLog();
   for (const it of tray.items) {
-    log.push({ id: newId(), date, at, slot, name: it.name, servings: it.servings, n: it.n, confidence: it.confidence, ref: it.ref, meal: tray.meal, mealGroup: group });
+    log.push({ id: newId(), date, at, slot, name: it.name, servings: it.servings, n: it.n, confidence: it.confidence, ref: it.ref, meal: tray.meal, mealGroup: group, ...(it.out ? { out: true } : {}) });
   }
   saveJSON(FOOD_LOG_KEY, log);
   // A typed price belongs to this meal out; blank means the default.
@@ -1318,6 +1328,7 @@ for (const meal of MEALS) {
   chip.addEventListener("click", () => {
     sheetTray.meal = meal;
     renderTray();
+    if (refreshSearch) refreshSearch(); // go-tos show for lunch and dinner only
   });
   document.getElementById("food-tray-meals").appendChild(chip);
 }
@@ -1369,6 +1380,7 @@ function renderSearch(body) {
   });
   body.append(input, results, online);
   refresh();
+  refreshSearch = () => renderSearchResults(results, input.value);
   setTimeout(() => input.focus(), 0);
 }
 
@@ -1439,8 +1451,17 @@ function saveToLibrary(food) {
 
 function renderSearchResults(wrap, query) {
   wrap.innerHTML = "";
-  const found = searchFoods(query, { log: foodLog(), library: foodLibrary(), meals: foodMeals(), presets: TAKEOUT_PRESETS });
+  // Restaurant orders first when that's likely what he's logging.
+  const listed = !query.trim() && (sheetTray.tap || ["lunch", "dinner"].includes(sheetTray.meal)) ? goTos() : [];
+  if (listed.length) {
+    wrap.appendChild(el("div", "pick-section", "Go-tos"));
+    for (const meal of listed) wrap.appendChild(goToRow(meal, () => addToTray(goToPick(meal))));
+  }
+  const ids = listed.map((m) => m.id);
+  const found = searchFoods(query, { log: foodLog(), library: foodLibrary(), meals: foodMeals(), presets: TAKEOUT_PRESETS })
+    .filter((r) => !(r.type === "recent" && r.item.out && ids.includes((r.item.ref || {}).meal)));
   if (!found.length) {
+    if (listed.length) return;
     wrap.appendChild(el("p", "empty-message", query.trim()
       ? `No match for "${query.trim()}". Try Quick add or Takeout.`
       : "Nothing logged yet. Search above, or try Takeout."));
@@ -1454,7 +1475,7 @@ function renderSearchResults(wrap, query) {
       wrap.appendChild(pickRow(e.name, `Logged before · ${fmt(t.kcal)} kcal · ${fmt(t.protein)} g P`, () => addToTray(entryPick(e))));
     } else if (r.type === "meal") {
       const { n } = mealNutrients(r.item, foodLibrary(), []);
-      wrap.appendChild(pickRow(r.name, `Saved meal · ${fmt(n.kcal)} kcal · ${fmt(n.protein)} g P`, () => addToTray(mealPick(r.item))));
+      wrap.appendChild(pickRow(r.name, `Saved meal · ${fmt(n.kcal)} kcal · ${fmt(n.protein)} g P`, () => addToTray(savedMealPick(r.item))));
     } else if (r.type === "food") {
       const f = r.item;
       wrap.appendChild(pickRow(f.name, `${f.serving} · ${fmt(f.n.kcal)} kcal · ${fmt(f.n.protein)} g P${f.processing === "ultra" ? " · ultra-processed" : ""}`, () => addToTray(foodPick(f))));
@@ -1474,7 +1495,9 @@ function renderMine(body) {
   body.appendChild(el("div", "pick-section", "Saved meals"));
   for (const meal of foodMeals()) {
     const { n } = mealNutrients(meal, foodLibrary(), []);
-    body.appendChild(pickRow(meal.name, `${fmt(n.kcal)} kcal · ${fmt(n.protein)} g P`, () => addToTray(mealPick(meal))));
+    const line = el("div", "pick-line");
+    line.append(pickRow(meal.name, `${fmt(n.kcal)} kcal · ${fmt(n.protein)} g P`, () => addToTray(savedMealPick(meal))), starButton(meal));
+    body.appendChild(line);
   }
   body.appendChild(el("div", "pick-section", "Foods"));
   const foods = foodLibrary().filter((f) => f.group !== "chain").sort((a, b) => (b.favorite ? 1 : 0) - (a.favorite ? 1 : 0));

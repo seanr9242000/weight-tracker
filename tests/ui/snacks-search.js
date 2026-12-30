@@ -44,7 +44,7 @@ eq("search result logs", ls("food-log").at(-1).name, "White Claw");
 // Reminder tap on a closed app: ?item=<id> opens Today on that item.
 await reload({ "coach-started-at": "0" }, "food-panel", "item=breakfast");
 check("Today tab active", !$("#today-panel").hidden);
-check("breakfast log panel open", !!$(".meal-panel", item("Protein shake")));
+check("breakfast log panel open", !!$(".meal-panel", item("Shake before the energy drink")));
 check("URL cleaned up", !app().location.search.includes("item="));
 
 // Reminder tap on an open app: the service worker's message handler.

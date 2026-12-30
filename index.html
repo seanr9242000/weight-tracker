@@ -827,6 +827,11 @@
       <div class="tray-summary" id="food-tray-summary"></div>
       <div class="tray-details" id="food-tray-details">
         <ul class="tray-items" id="food-tray-items"></ul>
+        <button type="button" class="link-btn" id="go-to-save-btn">Save as go-to</button>
+        <form id="go-to-form" class="weigh-inline" hidden>
+          <input id="go-to-name" type="text" maxlength="40" placeholder="Name this order" aria-label="Name this order" autocomplete="off">
+          <button type="submit" class="pill-btn dark">Save</button>
+        </form>
         <div class="chip-row tray-meals" id="food-tray-meals"></div>
         <label class="tray-at"><span>Ate at</span><input type="time" id="food-tray-at"></label>
       </div>

@@ -135,6 +135,142 @@ function mealsTargetControl(row, save) {
   return chips;
 }
 
+/* ---- Go-to orders ---- */
+
+const MAX_GO_TOS = 3;
+const GO_TO_DEFAULT = ["meal-chipotle-bowl"];
+const goToName = document.getElementById("go-to-name");
+
+/* Up to three saved meals he orders out. */
+function goTos() {
+  const meals = foodMeals();
+  return loadJSON(GO_TOS_KEY, GO_TO_DEFAULT).map((id) => meals.find((m) => m.id === id)).filter(Boolean);
+}
+
+const isGoTo = (mealId) => goTos().some((m) => m.id === mealId);
+
+/* Marked `out`, so it counts as a meal out whatever is in it, and with
+   its own tray row, so it never merges with the same meal had at home. */
+function goToPick(meal) {
+  const pick = mealPick(meal);
+  return { ...pick, key: `out:${pick.key}`, out: true };
+}
+
+/* A saved meal picked in the food sheet. */
+const savedMealPick = (meal) => (isGoTo(meal.id) ? goToPick(meal) : mealPick(meal));
+
+function goToRow(meal, onPick) {
+  const { n } = mealNutrients(meal, foodLibrary(), []);
+  const row = pickRow(meal.name, `${fmt(n.kcal)} kcal · ${fmt(n.protein)} g P`, onPick);
+  row.classList.add("go-to-row");
+  return row;
+}
+
+/* Under the planned meal on Today's lunch and dinner: one tap logs it. */
+function renderGoTos(panel, item) {
+  const list = ["lunch", "dinner"].includes(MEAL_BY_SLOT[item.id]) ? goTos() : [];
+  if (!list.length) return;
+  panel.appendChild(el("div", "pick-section", "Go-tos"));
+  for (const meal of list) panel.appendChild(goToRow(meal, () => logGoTo(meal, item)));
+}
+
+function logGoTo(meal, item) {
+  const { name, n, confidence, ref } = goToPick(meal);
+  const date = todayLocalDateString();
+  const before = loadJSON(CHECKINS_KEY, {})[`${date}|${item.id}`] || null;
+  logFood({ slot: item.id, name, n, confidence, ref, out: true });
+  const { id } = foodLog().at(-1);
+  closeMealPanel();
+  renderToday();
+  haptic();
+  showToast(`${name} logged`, () => {
+    saveJSON(FOOD_LOG_KEY, foodLog().filter((e) => e.id !== id));
+    setCheckin(date, item.id, before);
+    refreshFood();
+  });
+}
+
+function goTosFull() {
+  if (goTos().length < MAX_GO_TOS) return false;
+  showToast("Three go-tos at most. Take one off first.");
+  return true;
+}
+
+/* Taking one off keeps the saved meal and everything logged. */
+function toggleGoTo(mealId) {
+  const ids = goTos().map((m) => m.id);
+  if (ids.includes(mealId)) saveJSON(GO_TOS_KEY, ids.filter((id) => id !== mealId));
+  else if (!goTosFull()) saveJSON(GO_TOS_KEY, [...ids, mealId]);
+  renderToday();
+}
+
+function starButton(meal) {
+  const btn = trayButton("star-btn", "", `${meal.name}: go-to`, () => {
+    toggleGoTo(meal.id);
+    sync();
+  });
+  const sync = () => {
+    const on = isGoTo(meal.id);
+    btn.textContent = on ? "★" : "☆";
+    btn.setAttribute("aria-pressed", String(on));
+  };
+  sync();
+  return btn;
+}
+
+/* The tray's items as a saved meal. A food or saved meal whose numbers
+   still match the library is saved as its foods; anything else (takeout,
+   quick add, an entry he corrected) gets a food holding its numbers. */
+function trayAsMealItems(items, library, meals) {
+  const added = [];
+  const same = (a, b) => Math.abs(a.kcal - b.kcal) < 0.5;
+  const parts = items.flatMap((it) => {
+    const ref = it.ref || {};
+    const food = library.find((f) => f.id === ref.food);
+    if (food && same(foodNutrients(food), it.n)) return [{ foodId: food.id, servings: it.servings }];
+    const meal = meals.find((m) => m.id === ref.meal);
+    if (meal && same(mealNutrients(meal, library, ref.addons).n, it.n)) {
+      return [...meal.items, ...(ref.addons || []).map((foodId) => ({ foodId, servings: 1 }))]
+        .map((p) => ({ foodId: p.foodId, servings: p.servings * it.servings }));
+    }
+    const own = { id: `custom-${newId()}`, name: it.name, serving: "1 serving", n: { ...it.n }, confidence: it.confidence, source: "custom", processing: it.n.upf > 0 ? "ultra" : "processed" };
+    added.push(own);
+    return [{ foodId: own.id, servings: it.servings }];
+  });
+  return { parts, added };
+}
+
+function saveTrayAsGoTo(name) {
+  const { parts, added } = trayAsMealItems(sheetTray.items, foodLibrary(), foodMeals());
+  if (added.length) saveJSON(FOOD_LIBRARY_KEY, [...foodLibrary(), ...added]);
+  const meal = { id: `meal-${newId()}`, name, items: parts, slots: [], days: [], source: "custom" };
+  const ids = goTos().map((m) => m.id);
+  saveJSON(FOOD_MEALS_KEY, [...foodMeals(), meal]);
+  saveJSON(GO_TOS_KEY, [...ids, meal.id]);
+  // The tray now holds the order itself, so logging it counts as one.
+  sheetTray.items = [{ ...goToPick(meal), servings: 1 }];
+  goToForm.hidden = true;
+  goToName.blur();
+  renderTray();
+  if (refreshSearch) refreshSearch();
+  renderToday();
+  showToast(`${name} saved as a go-to`);
+}
+
+document.getElementById("go-to-save-btn").addEventListener("click", () => {
+  if (goToForm.hidden && goTosFull()) return;
+  goToForm.hidden = !goToForm.hidden;
+  if (goToForm.hidden) return;
+  goToName.value = "";
+  goToName.focus();
+});
+
+goToForm.addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = goToName.value.trim();
+  if (name) saveTrayAsGoTo(name);
+});
+
 /* ---- Change target ---- */
 
 /* A typed whole number from 0 to `max`, else null. */

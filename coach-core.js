@@ -265,19 +265,22 @@ function injuryOn(injuries, dateStr) {
 /* ---- The schedule from coach-loop-start (v39) ----
    Each weekday keeps its wake, meal and evening items, but games come
    from the season and lifts from the weekly check. `loop` is described
-   in loop-core.js, which also has isGameDay and tipoffFor. */
+   in loop-core.js, which also has isGameDay, tipoffFor and specialOn. */
 
 const LOOP_REMOVED = ["game", "pregame-prep", "pregame-snack", "postgame", "lift", "post-lift"];
 const LOOP_EVENING = ["dinner", "post-dinner", "snack-eve"];
 const LOOP_CHANGES = {
   wake: { title: "I'm up" },
   weigh: { title: "Weigh in before you brush" },
+  breakfast: { title: "Shake before the energy drink" },
   "plan-week": { title: "Weekly check", kind: "check" },
 };
 const LOOP_LIFT_TIMES = ["10:30", "17:15", "17:45", "17:45", "17:45", "17:15", "10:30"]; // by getDay()
 /* From coach-sessions-start (v42) a planned day is any kind of training. */
 const TRAIN_TIMES = ["10:30", "17:45", "17:45", "17:45", "17:45", "17:45", "10:30"]; // by getDay()
 const TRAIN_ITEM = { id: "train", title: "Train today", kind: "train", note: "Any kind counts, and so does a 10-minute version." };
+/* From coach-meals-start (v43), so Thursday and Friday have something easy. */
+const NO_COOK_ITEM = { id: "no-cook", time: "18:00", title: "Grab 2 no-cook meals for Thursday and Friday", kind: "food", note: "Rotisserie chicken, Greek yogurt, a deli wrap." };
 const GAME_OFFSETS = { "pregame-snack": -90, "pregame-prep": -30, game: 0, postgame: 120 };
 
 /* Like addMinutes, but stays on the same day: a post-game snack after
@@ -307,6 +310,7 @@ function loopItems(dateStr, loop, override, injury) {
       });
     }
   }
+  if (weekday === 3 && loop.mealsFrom && dateStr >= loop.mealsFrom && !specialOn(loop.special, dateStr)) items.push({ ...NO_COOK_ITEM });
   const week = (loop.weeks || {})[weekDates(dateStr)[0]];
   if (week && (week.train || []).includes(dateStr)) {
     if (loop.sessionsFrom && dateStr >= loop.sessionsFrom) {

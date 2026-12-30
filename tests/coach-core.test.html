@@ -178,6 +178,18 @@ run(() => {
   eq("pain copy", [painWarning("left ankle"), painWarning("wrist")], [PAIN_WARNING, "Ease off and mention it to your doctor or PT."]);
   eq("short lift notes", [injuryLiftNote("ankle", true), injuryLiftNote("ankle")], [INJURY_LIFT_AVOID, INJURY_LIFT_NOTE]);
   eq("loop days stay sorted and unique", [0, 1, 2, 3, 4, 5, 6].every((n) => { const x = at(shiftDate("2027-01-04", n)); const t = x.map((i) => i.time); return new Set(x.map((i) => i.id)).size === x.length && String(t) === String([...t].sort()); }), true);
+
+  // v43: the shake's title, and Wednesday's no-cook meals
+  const v43 = (over) => ({ start: "2026-12-28", season: SEASON_SEED, pastSeasons: [], weeks: {}, mealsFrom: "2027-01-06", ...over });
+  const day43 = (d, over) => itemsForDate(d, {}, null, v43(over));
+  eq("the shake, every day", [0, 1, 2, 3, 4, 5, 6].map((n) => day43(shiftDate("2027-01-04", n)).find((i) => i.id === "breakfast").title), Array(7).fill("Shake before the energy drink"));
+  eq("before the loop it was Protein shake", day43("2026-12-23").find((i) => i.id === "breakfast").title, "Protein shake");
+  eq("Wednesday, 6 PM", day43("2027-01-06").find((i) => i.id === "no-cook"), { id: "no-cook", time: "18:00", title: "Grab 2 no-cook meals for Thursday and Friday", kind: "food", note: "Rotisserie chicken, Greek yogurt, a deli wrap." });
+  const noCook = (d, over) => day43(d, over).some((i) => i.id === "no-cook");
+  eq("only on Wednesdays", [0, 1, 2, 3, 4, 5, 6].filter((n) => noCook(shiftDate("2027-01-04", n))), [2]);
+  eq("not the Wednesday before v43", noCook("2026-12-30"), false);
+  eq("not on a special day", noCook("2027-01-06", { special: [{ start: "2027-01-05", end: "2027-01-06" }] }), false);
+  eq("back the week after", noCook("2027-01-13", { special: [{ start: "2027-01-05", end: "2027-01-06" }] }), true);
   }
 });
 </script></body></html>
