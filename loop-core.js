@@ -19,15 +19,17 @@ const PLAYOFF_DAYS = 14; // how long after the last regular game we ask, and how
 
 /* ---- Days shown up ---- */
 
-/* Up, plus a weigh-in or any weight entry for that date. */
+/* Up, plus a weigh-in or any weight entry for that date. In the app
+   `weightDates` is coveredDates(), so days without a scale count too. */
 function isShownUp(checkins, weightDates, dateStr) {
   const done = (id) => (checkins[`${dateStr}|${id}`] || {}).status === "done";
   return done("wake") && (done("weigh") || weightDates.has(dateStr));
 }
 
 /* `best` covers the weeks before this one. `run` is the longest run of
-   weeks with 5+ days; this week joins it only once it has 5. */
-function shownUpStats(checkins, weightDates, todayStr) {
+   weeks with 5+ days; this week joins it only once it has 5. A special
+   week with fewer is skipped: it neither ends a run nor adds to it. */
+function shownUpStats(checkins, weightDates, todayStr, special = []) {
   const dates = new Set(Object.keys(checkins).map((k) => k.split("|")[0]));
   const byWeek = {};
   let total = 0;
@@ -42,10 +44,15 @@ function shownUpStats(checkins, weightDates, todayStr) {
   let run = 0;
   let current = 0;
   let previous = null;
+  const weekBefore = (monday) => {
+    let m = shiftDate(monday, -7);
+    while (weekIsSpecial(special, m) && !(byWeek[m] >= GOOD_WEEK_DAYS)) m = shiftDate(m, -7);
+    return m;
+  };
   for (const monday of Object.keys(byWeek).sort()) {
     if (monday !== thisMonday) best = Math.max(best, byWeek[monday]);
     if (byWeek[monday] >= GOOD_WEEK_DAYS) {
-      current = previous === shiftDate(monday, -7) ? current + 1 : 1;
+      current = previous === weekBefore(monday) ? current + 1 : 1;
       previous = monday;
       run = Math.max(run, current);
     }
@@ -154,6 +161,25 @@ function weekIsSpecial(list, monday) {
   return (list || []).some((s) => s.start <= shiftDate(monday, 6) && s.end >= monday);
 }
 
+const SPECIAL_MAX_DAYS = 60;
+
+/* Adds one, or changes `replacing`. They never overlap, so each start
+   date is its own. */
+function saveSpecial(list, next, replacing) {
+  const others = list.filter((s) => !replacing || s.start !== replacing.start);
+  if (!next.start || !next.end) return { error: "Pick a first and a last day." };
+  if (next.end < next.start) return { error: "The last day comes before the first." };
+  if (daysBetween(next.start, next.end) >= SPECIAL_MAX_DAYS) return { error: `${SPECIAL_MAX_DAYS} days at most.` };
+  if (others.some((s) => s.start <= next.end && next.start <= s.end)) return { error: "Those dates overlap one you already have." };
+  return { list: [...others, next].sort((a, b) => a.start.localeCompare(b.start)) };
+}
+
+/* Yesterday becomes its last day; one that hasn't had a full day yet goes. */
+function endSpecial(list, special, todayStr) {
+  if (special.start >= todayStr) return list.filter((s) => s.start !== special.start);
+  return list.map((s) => (s.start === special.start ? { ...s, end: [s.end, shiftDate(todayStr, -1)].sort()[0] } : s));
+}
+
 /* ---- The weekly check ---- */
 
 /* The sheet's rows, each with a default. A row he answered stays while
@@ -163,6 +189,7 @@ function weeklyCheckRows(loop, monday, todayStr) {
   const week = weekAnswers(loop.weeks, monday);
   const row = (key, type, value, date) => ({ key, type, ...(date ? { date } : {}), value, confirmed: Boolean(week.confirmed[key]) });
   const rows = [];
+  if (loop.special) rows.push(row("special", "special", loop.special.find((s) => weekIsSpecial([s], monday)) || null));
   const thursday = shiftDate(monday, 3);
   const season = seasonOn(loop, thursday);
   if (season && !season.gameDays.includes(4)) rows.push(row("thursday", "thursday", isGameDay(loop, thursday), thursday));
@@ -170,7 +197,8 @@ function weeklyCheckRows(loop, monday, todayStr) {
     if (isGameDay(loop, d)) rows.push(row(`tipoff:${d}`, "tipoff", tipoffFor(loop, d), d));
   }
   rows.push(row("train", "train", week.train));
-  const zyn = taperChoice(loop.taper, monday);
+  // The number holds through a special week, so there's nothing to ask.
+  const zyn = weekIsSpecial(loop.special, monday) ? null : taperChoice(loop.taper, monday);
   if (zyn) rows.push({ ...row("zyn", "zyn", zyn.value, monday), options: zyn.options, current: zyn.current });
   if (loop.mealsOut) rows.push(...mealsRows(loop, monday, week, row));
   const state = seasonState(loop.season, todayStr);
@@ -227,11 +255,16 @@ function growthItemId(id, items) {
 }
 
 /* What Today asks, if anything: take the newest one off when it isn't
-   sticking, else add one when showing up is. */
-function growthOffer({ growth, loopStart, todayStr, shown, done }) {
-  if (daysBetween(loopStart, todayStr) < GROWTH_WINDOW) return null;
+   sticking, else add one when showing up is. Special days are left out:
+   it looks at the last 14 that weren't, and never asks on one. */
+function growthOffer({ growth, loopStart, todayStr, shown, done, special = () => false }) {
+  if (special(todayStr)) return null;
+  const days = [];
+  for (let d = shiftDate(todayStr, -1); days.length < GROWTH_WINDOW; d = shiftDate(d, -1)) {
+    if (d < loopStart) return null;
+    if (!special(d)) days.push(d);
+  }
   if (growth.lastOffer && daysBetween(growth.lastOffer, todayStr) < GROWTH_WINDOW) return null;
-  const days = Array.from({ length: GROWTH_WINDOW }, (_, i) => shiftDate(todayStr, -1 - i));
   const shownUp = days.filter(shown).length;
   const newest = growth.items[growth.items.length - 1];
   if (newest && (shownUp < 8 || days.filter((d) => done(d, newest.id)).length < GROWTH_WINDOW / 2)) {
@@ -265,8 +298,9 @@ function pingGroup(item, growthIds) {
 /* What to queue, as if he doesn't open the app again after `from`: a
    week of daily pings, then one gentle one on a few later days, then
    nothing. Opening the app rebuilds the queue from that day. `growthIds`
-   are choice ids ("water-first"), matched to items day by day. */
-function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds }) {
+   are choice ids ("water-first"), matched to items day by day. Special
+   days have no food pings, and none for the scale when he's without it. */
+function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds, special = [] }) {
   const plan = [];
   const wakeOf = (items) => (items.find((i) => i.id === "wake") || { time: "08:00" }).time;
   const comeback = (day, time, title, body) =>
@@ -276,10 +310,12 @@ function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds }) 
     const day = shiftDate(from, n);
     const items = itemsFor(day);
     const wake = wakeOf(items);
+    const away = specialOn(special, day);
     const grown = growthIds.map((id) => growthItemId(id, items));
     for (const item of items) {
       const group = pingGroup(item, grown);
       if (group !== "core" && !groups[group]) continue;
+      if (away && (item.kind === "meal" || item.kind === "food" || (away.noScale && item.id === "weigh"))) continue;
       let time = item.time;
       if (item.id === "wake") time = addMinutesClamped(wake, 10);
       // Moved later with Edit day, the weigh-in pings at its own time.
@@ -300,7 +336,8 @@ function pingPlan({ from, itemsFor, checkins, weightDates, groups, growthIds }) 
     const skipped = (checkins[`${day}|weigh`] || {}).status === "skipped";
     const shown = (d) => isShownUp(checkins, weightDates, d);
     if (!skipped && !shown(day) && !shown(shiftDate(day, -1))) {
-      comeback(day, COMEBACK_TIME, "Two taps and today counts.", "“I'm up” and a weigh-in. That's all.");
+      if (away && away.noScale) comeback(day, COMEBACK_TIME, "One tap and today counts.", "“I'm up”. That's all.");
+      else comeback(day, COMEBACK_TIME, "Two taps and today counts.", "“I'm up” and a weigh-in. That's all.");
     }
   }
   for (const n of AWAY_PING_DAYS) {

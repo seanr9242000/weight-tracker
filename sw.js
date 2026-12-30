@@ -23,6 +23,7 @@ const ASSETS = [
   "./quickadd.js",
   "./injury.js",
   "./season.js",
+  "./special.js",
   "./lift.js",
   "./train.js",
   "./savings.js",

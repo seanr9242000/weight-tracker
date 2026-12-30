@@ -125,7 +125,7 @@ function quickSuggestions() {
   }
 
   const weigh = items.find((i) => i.id === "weigh");
-  if (weigh && open(weigh) && now >= timeToMinutes(weigh.time)) {
+  if (weigh && !noScaleOn(today) && open(weigh) && now >= timeToMinutes(weigh.time)) {
     out.push({
       area: "area-weight", title: "Weigh in", meta: weigh.note || "Log today's weight", go: "Open",
       keepOpen: true, run: () => showQaView("weight"),

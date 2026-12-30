@@ -53,7 +53,8 @@ function pingRows(fromStr) {
     from: fromStr,
     itemsFor: scheduleFor,
     checkins: loadJSON(CHECKINS_KEY, {}),
-    weightDates: weightDates(),
+    weightDates: coveredDates(),
+    special: loadSpecial(),
     groups: loadPingGroups(),
     growthIds: loadGrowth().items.map((g) => g.id),
   }).map(({ time, windowMin, ...row }) => {

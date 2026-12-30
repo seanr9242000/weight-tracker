@@ -57,6 +57,7 @@
       </section>
       <section class="card area-today" id="week-card">
         <div class="week-line" id="week-line"></div>
+        <div class="total-line" id="special-line" hidden></div>
         <div class="week-train">
           <div class="total-line" id="session-line"></div>
           <button type="button" id="train-btn" class="pill-btn dark">Train today</button>
@@ -83,6 +84,15 @@
           <button type="submit" class="pill-btn dark">Save</button>
         </form>
         <ul id="meals-out-taps" class="food-log"></ul>
+        <button type="button" id="busy-week-btn" class="link-btn" hidden>Busy week? Mark it special.</button>
+      </section>
+
+      <section class="card area-today" id="special-card">
+        <div class="card-head">
+          <h2>Special week</h2>
+          <button type="button" id="special-add" class="pill-btn">Holiday or trip?</button>
+        </div>
+        <div id="special-list"></div>
       </section>
 
       <section class="card area-today">
@@ -799,6 +809,14 @@
     <button type="button" id="reason-cancel" class="link-btn">Cancel</button>
   </div>
 
+  <div id="special-sheet" class="sheet glass area-today" role="dialog" aria-label="Special week" hidden>
+    <div class="sheet-handle"></div>
+    <div class="sheet-title">Special week</div>
+    <p class="hint">For a holiday or a trip. Meals out and sessions aren't measured that week, and your Zyn number holds.</p>
+    <div id="special-body"></div>
+    <button type="button" id="special-close" class="link-btn special-close">Close</button>
+  </div>
+
   <div id="weekly-scrim" class="scrim" hidden></div>
   <div id="weekly-sheet" class="sheet glass qa-sheet area-train" role="dialog" aria-label="Weekly check" hidden>
     <div class="sheet-handle"></div>
@@ -865,6 +883,7 @@
 <script src="quickadd.js"></script>
 <script src="injury.js"></script>
 <script src="season.js"></script>
+<script src="special.js"></script>
 <script src="lift.js"></script>
 <script src="train.js"></script>
 <script src="savings.js"></script>

@@ -1,7 +1,7 @@
 /* Taper core: the Zyn step-down that starts 2027-01-04, and which days'
    pouch counts can be trusted. Sean picks every step; nothing here moves
-   on by itself. Free of DOM access; needs coach-core.js and food-core.js
-   loaded first.
+   on by itself. Free of DOM access; needs coach-core.js, food-core.js and
+   loop-core.js loaded first.
 
    `steps` is [{ from, allowance, firstPouch }] sorted by `from`.
    firstPouch is minutes after brushing, "lunch", or null for none.
@@ -46,10 +46,21 @@ function taperChoice(steps, monday) {
 }
 
 /* The Monday "Change step" is about: today if there's something to
-   change today, else the next one. */
-function nextTaperChoice(steps, todayStr) {
+   change today, else the next one. The number holds through a special
+   week (loop-core.js), so those are passed over. */
+function nextTaperChoice(steps, todayStr, special = []) {
   const monday = nextMonday(todayStr);
-  return (monday === todayStr && taperChoice(steps, monday)) || taperChoice(steps, nextMonday(shiftDate(todayStr, 1)));
+  const now = monday === todayStr && !weekIsSpecial(special, monday) && taperChoice(steps, monday);
+  if (now) return now;
+  let next = nextMonday(shiftDate(todayStr, 1));
+  while (weekIsSpecial(special, next)) next = shiftDate(next, 7);
+  return taperChoice(steps, next);
+}
+
+/* Without the steps picked for weeks that turned out special. The first
+   step is where he starts, so it stays, and so does anything begun. */
+function dropTaperStep(steps, special, todayStr) {
+  return steps.filter((s, i) => i === 0 || s.from <= todayStr || !weekIsSpecial(special, s.from));
 }
 
 function setTaperStep(steps, monday, allowance) {
@@ -136,7 +147,7 @@ function taperDayLine(used, step, tomorrowStep) {
 
 if (typeof module !== "undefined") {
   module.exports = {
-    TAPER_PLAN_START, TAPER_BEST_SEED, TAPER_STEPS, taperStepOn, taperLabelOn, taperChoice, nextTaperChoice, setTaperStep,
+    TAPER_PLAN_START, TAPER_BEST_SEED, TAPER_STEPS, taperStepOn, taperLabelOn, taperChoice, nextTaperChoice, setTaperStep, dropTaperStep,
     trackedPouches, bestZynWeek, bestZyn, nicotineFreeDays, firstPouchText, brushTitle, taperDayLine,
   };
 }

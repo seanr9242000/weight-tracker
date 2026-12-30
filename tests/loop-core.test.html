@@ -146,5 +146,57 @@ run(() => {
   eq("special days", ["2026-12-29", "2026-12-30", "2027-01-03", "2027-01-04"].map((d) => Boolean(specialOn(trip, d))), [false, true, true, false]);
   eq("Dec 30 to Jan 3 is one week", ["2026-12-21", "2026-12-28", "2027-01-04"].map((m) => weekIsSpecial(trip, m)), [false, true, false]);
   eq("Jan 2 to 5 is two", ["2026-12-28", "2027-01-04", "2027-01-11"].map((m) => weekIsSpecial([{ start: "2027-01-02", end: "2027-01-05" }], m)), [true, true, false]);
+
+  // Saving, editing and ending one.
+  const xmas = { start: "2026-12-24", end: "2026-12-26", reason: "Holiday", noScale: false };
+  const [trip1] = trip;
+  eq("added in date order", saveSpecial([trip1], xmas).list, [xmas, trip1]);
+  eq("backwards", saveSpecial([], { ...xmas, end: "2026-12-23" }), { error: "The last day comes before the first." });
+  eq("a date left out", Boolean(saveSpecial([], { ...xmas, end: "" }).error), true);
+  eq("60 days fits, 61 doesn't", ["2027-02-27", "2027-02-28"].map((end) => Boolean(saveSpecial([], { ...trip1, end }).error)), [false, true]);
+  eq("one shared day overlaps", saveSpecial([trip1], { ...xmas, end: "2026-12-30" }), { error: "Those dates overlap one you already have." });
+  eq("the day after doesn't", saveSpecial([trip1], { ...xmas, start: "2027-01-04", end: "2027-01-05" }).list.length, 2);
+  eq("editing doesn't overlap itself", saveSpecial([xmas, trip1], { ...trip1, end: "2027-01-05" }, trip1).list, [xmas, { ...trip1, end: "2027-01-05" }]);
+  eq("ended early: yesterday is the last day", endSpecial([xmas, trip1], trip1, "2027-01-02"), [xmas, { ...trip1, end: "2027-01-01" }]);
+  eq("ended on its first day: gone", endSpecial([xmas, trip1], trip1, "2026-12-30"), [xmas]);
+  eq("ended before it starts: gone", endSpecial([trip1], trip1, "2026-12-20"), []);
+
+  // Runs of weeks: a special one under 5 days is skipped.
+  const wk1 = days("2026-11-30", 5), wk3 = days("2026-12-14", 5);
+  const mid = [{ start: "2026-12-09", end: "2026-12-10" }];
+  const runOf = (n, special) => shownUpStats(up(...wk1, ...days("2026-12-07", n), ...wk3), none, "2026-12-24", special).run;
+  eq("5+, special with 2, 5+", runOf(2, mid), 2);
+  eq("special with none", runOf(0, mid), 2);
+  eq("special with 6", runOf(6, mid), 3);
+  eq("not special: the run starts over", runOf(2, []), 1);
+  eq("two special weeks in a row", shownUpStats(up(...wk1, ...days("2026-12-21", 5)), none, "2026-12-27", [{ start: "2026-12-10", end: "2026-12-15" }]).run, 2);
+  eq("days still count in the total", shownUpStats(up(...wk1, ...days("2026-12-07", 2), ...wk3), none, "2026-12-24", mid).total, 12);
+
+  // Pings on special days (Jan 11 to 13).
+  const away = [{ start: "2027-01-11", end: "2027-01-13", reason: "Trip", noScale: true }];
+  const every = { meals: true, water: true, habits: true, sleep: true };
+  const kinds = (o, n) => plan({ groups: every, ...o }).filter((r) => r.day === shiftDate("2027-01-11", n)).map((r) => r.item_id);
+  const foodIds = ["breakfast", "snack-am", "lunch", "close-food-log"];
+  eq("no food pings, even a grown one", foodIds.filter((id) => kinds({ special: away, growthIds: ["lunch"] }, 0).includes(id)), []);
+  eq("they're back the day after", foodIds.every((id) => kinds({ special: away }, 3).includes(id)), true);
+  eq("the game and I'm up still ping", ["wake", "game"].filter((id) => kinds({ special: away }, 1).includes(id)), ["wake", "game"]);
+  eq("no weigh-in ping without a scale", [0, 3].map((n) => kinds({ special: away }, n).includes("weigh")), [false, true]);
+  eq("with a scale it stays", kinds({ special: [{ ...away[0], noScale: false }] }, 0).includes("weigh"), true);
+  const evening = (o) => plan(o).filter((r) => r.item_id === "comeback" && r.day === "2027-01-11").map((r) => r.title);
+  eq("the evening ping asks for one tap", [evening({ special: away }), evening({})], [["One tap and today counts."], ["Two taps and today counts."]]);
+
+  // Growing the minimum.
+  const off5 = (d) => d >= "2027-01-04" && d <= "2027-01-08";
+  eq("no offer on a special day", G({ special: (d) => d === "2027-01-11" }), null);
+  eq("5 special days: 14 others are needed", G({ special: off5 }), null);
+  eq("and then it asks", G({ special: off5, todayStr: "2027-01-16" }).type, "add");
+  eq("special days don't count as days off", G({ special: off5, todayStr: "2027-01-16", shown: (d) => !off5(d) }).shownUp, 14);
+
+  // The weekly check.
+  const row5 = (type, monday, special) => weeklyCheckRows(mealsLoop({}, special), monday, monday).find((r) => r.type === type);
+  const jan12 = { start: "2027-01-12", end: "2027-01-14", reason: "Trip", noScale: false };
+  eq("a special week has no Zyn row, the next one does", ["2027-01-11", "2027-01-18"].map((m) => Boolean(row5("zyn", m, [jan12]))), [false, true]);
+  eq("it asks about the week first", weeklyCheckRows(mealsLoop(), "2027-01-11", "2027-01-10")[0], { key: "special", type: "special", value: null, confirmed: false });
+  eq("and shows what's set", row5("special", "2027-01-11", [jan12]).value, jan12);
 });
 </script></body></html>

@@ -105,7 +105,7 @@ function loadLoop() {
     sessionsFrom: localStorage.getItem(SESSIONS_START_KEY),
     mealsFrom: localStorage.getItem(MEALS_START_KEY),
     taper: taperSteps(),
-    special: loadJSON(SPECIAL_KEY, []),
+    special: loadSpecial(),
     mealsOut: {
       from: localStorage.getItem(MEALS_START_KEY),
       steps: loadJSON(MEALS_TARGET_KEY, []),
@@ -152,6 +152,24 @@ function loadGrowth() {
 /* Every date with a weight entry; any of them counts as that day's weigh-in. */
 function weightDates() {
   return new Set(loadEntries().map((e) => e.date));
+}
+
+function loadSpecial() {
+  return loadJSON(SPECIAL_KEY, []);
+}
+
+/* A special day he has no scale on: "I'm up" is the whole minimum. */
+function noScaleOn(dateStr) {
+  return Boolean((specialOn(loadSpecial(), dateStr) || {}).noScale);
+}
+
+/* Days that don't need a weigh-in to count: weighed, or without a scale. */
+function coveredDates() {
+  const dates = weightDates();
+  for (const s of loadSpecial().filter((x) => x.noScale)) {
+    for (let d = s.start; d <= s.end; d = shiftDate(d, 1)) dates.add(d);
+  }
+  return dates;
 }
 
 /* A day's checklist: the weekly plan, Injury mode, that day's edits, then
@@ -353,11 +371,11 @@ function renderTodaySummary(dateStr, items, checkins) {
 let minimumWasDone = null; // null until the first render, so a reload never celebrates
 
 function renderMinimum(dateStr, checkins) {
-  const done = isShownUp(checkins, weightDates(), dateStr);
+  const done = isShownUp(checkins, coveredDates(), dateStr);
   const welcome = welcomeToday(dateStr, checkins);
   const line = document.getElementById("min-line");
   line.textContent = done ? "That's today's minimum. Anything else is extra."
-    : welcome ? "Good to see you. Just today's two." : "";
+    : welcome ? `Good to see you. Just today's ${noScaleOn(dateStr) ? "one" : "two"}.` : "";
   line.hidden = !line.textContent;
   if (done && minimumWasDone !== true && claimCelebration(dateStr, "minimum") && minimumWasDone === false) {
     celebrate("That's today's minimum 🙌", cssVar("--train"));
@@ -367,10 +385,10 @@ function renderMinimum(dateStr, checkins) {
 
 /* This week against the best one, plus the personal bests on Habits. */
 function renderShownUp(dateStr, checkins) {
-  const { total, thisWeek, best, run } = shownUpStats(checkins, weightDates(), dateStr);
+  const { total, thisWeek, best, run } = shownUpStats(checkins, coveredDates(), dateStr, loadSpecial());
   document.getElementById("week-line").textContent = `This week: ${thisWeek} of 7${best ? ` · best ${best}` : ""}`;
   const { count: sessions, word } = weekSessions(dateStr, loadTraining());
-  document.getElementById("session-line").textContent = `${sessions} ${sessions === 1 ? "session" : "sessions"}${word ? ` · ${word}` : " this week"}`;
+  document.getElementById("session-line").textContent = `${sessions} ${sessions === 1 ? "session" : "sessions"}${word && !weekIsSpecial(loadSpecial(), weekDates(dateStr)[0]) ? ` · ${word}` : " this week"}`;
   document.getElementById("total-line").textContent = total ? `${total} ${total === 1 ? "day" : "days"} shown up` : "Today can be day one.";
   const grid = document.getElementById("bests-stats");
   grid.innerHTML = "";
@@ -661,12 +679,14 @@ function renderZynAsk(dateStr, checkins) {
    isn't sticking. It stays up until he answers. */
 function renderGrowthOffer(dateStr, items, checkins) {
   const growth = loadGrowth();
-  const weights = weightDates();
+  const weights = coveredDates();
+  const special = loadSpecial();
   const offer = growthOffer({
     growth,
     loopStart: localStorage.getItem(LOOP_START_KEY),
     todayStr: dateStr,
     shown: (d) => isShownUp(checkins, weights, d),
+    special: (d) => Boolean(specialOn(special, d)),
     done: (d, id) => (checkins[`${d}|${growthItemId(id, scheduleFor(d))}`] || {}).status === "done",
   });
   // Only what's on today's schedule, so a choice always shows up when tapped.
@@ -704,7 +724,8 @@ function renderGrowthOffer(dateStr, items, checkins) {
 const PLAN_IDS = ["game", "train", "lift", "injury-recheck", "no-cook", "plan-week"];
 
 function minimumItems(items) {
-  const ids = [...MINIMUM_IDS, ...loadGrowth().items.map((g) => growthItemId(g.id, items))];
+  const base = noScaleOn(todayLocalDateString()) ? MINIMUM_IDS.filter((id) => id !== "weigh") : MINIMUM_IDS;
+  const ids = [...base, ...loadGrowth().items.map((g) => growthItemId(g.id, items))];
   return items.filter((item) => ids.includes(item.id));
 }
 
@@ -737,6 +758,7 @@ function renderToday() {
   renderGrowthOffer(dateStr, items, checkins);
   renderShownUp(dateStr, checkins);
   if (typeof renderMealsOut === "function") renderMealsOut(dateStr);
+  if (typeof renderSpecial === "function") renderSpecial(dateStr);
 
   const fillList = (id, listItems) => {
     const list = document.getElementById(id);
@@ -966,7 +988,7 @@ function renderTaperChange(today) {
   const next = document.getElementById("taper-next");
   next.hidden = !pending || !taperStepOn(steps, today);
   next.textContent = next.hidden ? "" : `${pending.allowance} a day from ${weekdayDate(pending.from)}`;
-  const choice = nextTaperChoice(steps, today);
+  const choice = nextTaperChoice(steps, today, loadSpecial());
   const btn = document.getElementById("taper-change-btn");
   const box = document.getElementById("taper-change");
   btn.hidden = !choice;

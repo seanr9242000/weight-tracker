@@ -1830,6 +1830,7 @@ button.pouch-day {
 #food-sheet-tabs,
 #reason-sheet > .sheet-title,
 #savings-sheet > .sheet-title,
+#special-sheet > .sheet-title,
 #weekly-sheet > .sheet-title {
   touch-action: none;
 }
@@ -2434,6 +2435,59 @@ button.pouch-day {
 .meal-panel .go-to-row {
   width: 100%;
   margin-top: 6px;
+}
+
+#go-to-save-btn {
+  margin: 0 auto;
+}
+
+/* Special weeks (v43) */
+.special-row,
+.special-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 10px;
+}
+
+.special-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.special-form .chip-row,
+.special-form .primary-btn {
+  margin-top: 12px;
+}
+
+.special-scale {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  min-height: 32px;
+}
+
+.special-scale input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+}
+
+.special-status:empty {
+  display: none;
+}
+
+.special-exits {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.special-exits .link-btn {
+  width: auto;
+  margin: 10px 0 0;
 }
 
 #go-to-form[hidden],

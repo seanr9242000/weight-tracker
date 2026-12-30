@@ -19,7 +19,7 @@ await reload(seed);
 onSunday("2027-01-03");
 app().openWeeklyCheck(MON);
 check("sheet opens", !$("#weekly-sheet").hidden && !$("#weekly-scrim").hidden);
-eq("four rows", rows().map((r) => r.dataset.key), ["thursday", "tipoff:2027-01-05", "train", "meals-out"]);
+eq("five rows", rows().map((r) => r.dataset.key), ["special", "thursday", "tipoff:2027-01-05", "train", "meals-out"]);
 eq("nothing confirmed", $$(".weekly-ok", $("#weekly-rows")).map((b) => b.textContent), ["OK", "OK", "OK"]);
 eq("defaults selected", [$(".chip.active", row("thursday")).textContent, $("input", row("tipoff:2027-01-05")).value], ["No", "19:00"]);
 click("#weekly-done");

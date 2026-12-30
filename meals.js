@@ -2,6 +2,7 @@
    Today, and filling a tap with food later. The rules are in
    meals-core.js; this file is storage and rendering. Loads after food.js. */
 
+const BUSY_WEEK_OVER = 3; // this many over the target offers to mark the week special
 const ATE_OUT_ASK_DAYS = 7; // how long an unfilled tap keeps its row on Today
 
 const ateOutTaps = () => loadJSON(ATE_OUT_KEY, []);
@@ -65,7 +66,12 @@ function renderMealsOut(dateStr) {
   const data = mealsData();
   const week = weekDates(dateStr);
   const count = mealsWeekCount(mealsWeeks()[week[0]], mealsOutOn(week, data));
-  document.getElementById("meals-out-line").textContent = `Meals out: ${count} of ${mealsTargetOn(mealsTargets(), dateStr)}`;
+  const target = mealsTargetOn(mealsTargets(), dateStr);
+  const special = weekIsSpecial(loadSpecial(), week[0]);
+  document.getElementById("meals-out-line").textContent = special ? `Meals out: ${count} · special week` : `Meals out: ${count} of ${target}`;
+  document.getElementById("meals-target-btn").hidden = special;
+  if (special) mealsTargetForm.hidden = true;
+  document.getElementById("busy-week-btn").hidden = special || count < target + BUSY_WEEK_OVER;
   const from = shiftDate(dateStr, 1 - ATE_OUT_ASK_DAYS);
   const list = document.getElementById("meals-out-taps");
   list.innerHTML = "";
