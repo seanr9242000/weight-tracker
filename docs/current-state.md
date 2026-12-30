@@ -40,6 +40,9 @@ Details: `README.md`.
 
 ## Next
 
+- **NEXT chat:** `NEXT · E · Restaurant database test` (pinned). It is at
+  about 143k tokens, so the build itself goes to a fresh chat, which then
+  becomes the NEXT chat.
 - **Sean checks v43 on their phone**: "Ate out" and filling it in, the
   Chipotle bowl from lunch, the shake's new name, the Wednesday item, a
   special week on and off, and the meals-out question in Sunday's weekly

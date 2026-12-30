@@ -94,6 +94,29 @@ the old chats wake one after another, which uses up the Pro plan.
   which chat to detach in the sidebar.
 - An archived chat can be reopened from the Archived list.
 
+## The NEXT chat
+
+Why it matters: on 2026-12-29 the chat holding the next step was archived
+by accident, because nothing set it apart from the finished ones.
+
+- **One chat holds the next step.** Its title starts with `NEXT ·`, e.g.
+  `NEXT · E · Restaurant database test`, and it is pinned. There is only
+  ever one. Pinning is a label: it doesn't stop Sean archiving the chat
+  by hand.
+- **`docs/current-state.md` names it** under "Next".
+- **Pass it on before archiving.** When the NEXT chat's work is finished
+  or handed off, Claude does this before offering the Archive button:
+  1. starts or picks the chat for the next step, asking Sean first if it
+     would be a new one
+  2. detaches it, adds `NEXT ·` to its title and pins it
+  3. takes `NEXT ·` and the pin off the old chat
+  4. updates the name in `docs/current-state.md`
+- **If there is no next step,** no chat is marked, and
+  `docs/current-state.md` says so.
+- **Big cleanups:** when Sean asks Claude to tidy the sidebar, Claude
+  checks each chat for unfinished work, lists what it would archive, and
+  leaves out the NEXT chat and any chat it is nested under.
+
 ## Startup reading
 
 - A new chat reads only `docs/current-state.md` (one page) at startup,
