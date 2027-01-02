@@ -634,6 +634,9 @@ made at home for about $1 (recipe below), sometimes from Dunkin'.
   still show in the list with their own droplet color.
 
 ### E1. Restaurant database test (after Sean has keys)
+**Dropped 2027-01-01**, before any call was made. Replaced by
+`2027-01-01-restaurant-orders-design.md`.
+
 - **Sean signs up** for both:
   - FatSecret Platform Basic (free, 5,000 calls/day, US data, credit
     required)

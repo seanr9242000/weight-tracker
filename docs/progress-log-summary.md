@@ -576,3 +576,12 @@ drop a minimum item came too soon after a trip, and a drink saved inside a
 go-to stopped counting as a drink. Left as is: a meal logged first and then
 tapped counts twice (the tap has a Remove), and saved meals can't be
 deleted from My foods.
+
+## 2027-01-01 — Restaurant database test dropped, orders designed instead
+
+Step E was going to compare FatSecret and Spoonacular. Both limit how
+long nutrition numbers can be kept, which a food log can't work with,
+and FatSecret Basic refused the open IP setting Supabase would need. So
+the test was dropped before any call. Sean listed his usual orders at
+seven chains instead and picked a "quick check first" button for them.
+The design is approved and not built.
